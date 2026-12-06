@@ -1,0 +1,22 @@
+.agents/mcp.json
+
+# Secrets - never commit
+.env
+.env.*
+!.env.example
+
+# Figma image exports
+figma-images/
+
+# Next.js
+.next/
+out/
+build/
+node_modules/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+Append Next.js build artifacts and dependencies to .gitignore while keeping existing entries.

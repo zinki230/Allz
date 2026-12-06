@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>S'inscrire — Allz</title>
+    <meta name="description" content="Créez votre compte Allz et recevez -10 % sur votre première commande." />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,600;1,700;1,800&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,500&family=Montserrat:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="auth auth--signup">
+      <div class="auth__scrim"></div>
+
+      <div class="wrap auth__inner">
+        <h1 class="auth__heading">Créez votre compte</h1>
+        <p class="auth__sub">Rejoignez-nous et recevez -10 % sur votre première commande.</p>
+
+        <div class="auth__card">
+          <div class="auth__providers">
+            <a class="auth__provider" href="#" aria-label="S'inscrire avec Apple">
+              <img src="images/apple.png" alt="" />
+            </a>
+            <a class="auth__provider" href="#" aria-label="S'inscrire avec Google">
+              <img src="images/google.png" alt="" />
+            </a>
+          </div>
+
+          <div class="auth__divider">Ou s'inscrire avec</div>
+
+          <form action="#" method="post">
+            <label class="field">
+              <span class="field__label">Nom</span>
+              <input class="field__input" type="text" name="name" placeholder="Ex : Michael Olise" autocomplete="name" required />
+            </label>
+
+            <label class="field">
+              <span class="field__label">E mail</span>
+              <input class="field__input" type="email" name="email" placeholder="macalonanaada28@gmail.com" autocomplete="email" required />
+            </label>
+
+            <label class="field field--password">
+              <span class="field__label">Mot de passe</span>
+              <input class="field__input" type="password" name="password" placeholder="••••••••••" autocomplete="new-password" required />
+              <span class="field__reveal" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </span>
+            </label>
+
+            <label class="auth__check" style="margin-top: 14px">
+              <input type="checkbox" name="terms" required />
+              J'accepte les conditions générales
+            </label>
+
+            <button class="auth__submit" type="submit">S'inscrire</button>
+          </form>
+
+          <p class="auth__switch">
+            Déjà un compte ?
+            <a href="connexion.html">Se connecter</a>
+          </p>
+        </div>
+      </div>
+    </div>
+    <script src="script.js" defer></script>
+  </body>
+</html>

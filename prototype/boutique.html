@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Boutique — Allz</title>
+    <meta
+      name="description"
+      content="Toute la boutique Allz : chaussures et vêtements homme, femme et enfant. Filtrez par type, couleur, pointure et prix."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Barlow:ital,wght@0,400;0,500;0,600;0,700;0,800;0,900;1,600;1,700;1,800&family=Inter:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,300;1,500&family=Montserrat:wght@700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body class="shop">
+    <header class="header">
+      <div class="wrap header__inner">
+        <a class="brand" href="index.html">
+          <img class="brand__mark" src="images/logo.png" alt="" width="57" height="57" />
+          <span class="brand__name">Allz</span>
+        </a>
+
+        <div class="shop-bar">
+          <form class="search" role="search" action="#" method="get">
+            <label class="visually-hidden" for="shop-search">Rechercher un produit</label>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="23" height="23" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m16.5 16.5 4 4" stroke-linecap="round" />
+            </svg>
+            <input id="shop-search" name="q" type="search" placeholder="Chercher parmi 100+ produits" />
+          </form>
+
+          <span class="lang">FRA</span>
+
+          <a class="pill-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="21" height="21" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+            </svg>
+            Favoris
+          </a>
+
+          <a class="pill-link" href="#">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="23" height="23" aria-hidden="true">
+              <path d="M5 7h14l-1.2 12.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7z" />
+              <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+            </svg>
+            Panier
+          </a>
+
+          <a href="connexion.html" aria-label="Mon compte">
+            <span class="avatar"></span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="wrap shop__layout">
+      <aside class="filters" aria-label="Filtres">
+        <div class="filters__group">
+          <h2 class="filters__heading filters__heading--big">Collections</h2>
+          <ul class="filters__list">
+            <li><a class="is-active" href="#" aria-current="true">Chaussures</a></li>
+            <li><a href="#">Barbouches</a></li>
+            <li><a href="#">Pulls</a></li>
+            <li><a href="#">Talons</a></li>
+            <li><a href="#">Chemises</a></li>
+          </ul>
+        </div>
+
+        <div class="filters__group">
+          <h2 class="filters__heading">Catégories :</h2>
+          <h3 class="filters__heading">Types</h3>
+          <ul class="checks">
+            <li><label class="check"><input type="checkbox" /> Slip-on</label></li>
+            <li><label class="check"><input type="checkbox" /> Mocassins</label></li>
+            <li><label class="check"><input type="checkbox" /> Basket</label></li>
+            <li><label class="check"><input type="checkbox" /> Sneakers</label></li>
+            <li><label class="check"><input type="checkbox" checked /> Homme</label></li>
+            <li><label class="check"><input type="checkbox" /> Femme</label></li>
+            <li><label class="check"><input type="checkbox" /> Enfant</label></li>
+          </ul>
+        </div>
+
+        <div class="filters__group">
+          <h3 class="filters__heading">Couleur</h3>
+          <ul class="checks">
+            <li><label class="check"><input type="checkbox" /> Rouge</label></li>
+            <li><label class="check"><input type="checkbox" /> Jaune</label></li>
+            <li><label class="check"><input type="checkbox" checked /> Noir</label></li>
+            <li><label class="check"><input type="checkbox" /> Blanc</label></li>
+            <li><label class="check"><input type="checkbox" /> Bleu</label></li>
+            <li><label class="check"><input type="checkbox" /> Vert</label></li>
+          </ul>
+        </div>
+
+        <div class="filters__group">
+          <h3 class="filters__heading">Pointure</h3>
+          <div class="size-scale" role="img" aria-label="Pointure sélectionnée : 39 à 45">
+            <span class="size-scale__bar"></span>
+          </div>
+          <div class="range-actions">
+            <button class="btn-apply" type="button">Appliquer</button>
+            <button class="btn-trash" type="button" aria-label="Réinitialiser la pointure">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="16" height="16" aria-hidden="true">
+                <path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13" stroke-linecap="round" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="filters__group">
+          <h3 class="filters__heading">Prix</h3>
+          <div class="size-scale" role="img" aria-label="Prix sélectionné : 15 000 à 19 300 FCFA">
+            <span class="size-scale__bar"></span>
+          </div>
+        </div>
+      </aside>
+
+      <section aria-labelledby="shop-title">
+        <h1 class="shop__title" id="shop-title">Chaussures</h1>
+
+        <div class="shop__grid" style="margin-top: clamp(18px, 2vw, 28px)">
+          <article class="card">
+            <div class="card__media">
+              <img src="images/product-air-jordan-1.png" alt="Air Jordan 1 bleu, blanc et noir" width="291" height="291" loading="lazy" />
+            </div>
+            <button class="card__fav" type="button" aria-label="Ajouter Air Jordan 1 aux favoris">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <h2 class="card__name">Air Jordan 1</h2>
+            <p class="card__price">18,500 FCFA</p>
+            <p class="card__meta">Tennis homme et femme<br />Pointure 39-45</p>
+            <p class="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>4,5 (266)</span>
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__media">
+              <img src="images/product-air-force-1.png" alt="Air Force 1 blanche" width="291" height="291" loading="lazy" />
+            </div>
+            <button class="card__fav" type="button" aria-label="Ajouter Air Force 1 aux favoris">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <h2 class="card__name">Air Force 1</h2>
+            <p class="card__price">15,000 FCFA</p>
+            <p class="card__meta">Tennis homme et femme<br />Pointure 39-45</p>
+            <p class="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>4,8 (360)</span>
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__media">
+              <img src="images/product-sneakers.png" alt="Sneakers" width="291" height="291" loading="lazy" />
+            </div>
+            <button class="card__fav" type="button" aria-label="Ajouter Sneakers aux favoris">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <h2 class="card__name">Sneakers</h2>
+            <p class="card__price">19,300 FCFA</p>
+            <p class="card__meta">Tennis homme et femme<br />Pointure 39-45</p>
+            <p class="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>4,3 (230)</span>
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__media">
+              <img src="images/boutique-berwick.png" alt="Berwick, chaussure habillée en cuir" width="291" height="291" loading="lazy" />
+            </div>
+            <button class="card__fav" type="button" aria-label="Ajouter Berwick aux favoris">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <h2 class="card__name">Berwick</h2>
+            <p class="card__price">18,500 FCFA</p>
+            <p class="card__meta">Tennis homme et femme<br />Pointure 39-45</p>
+            <p class="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>4,5 (266)</span>
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__media">
+              <img src="images/boutique-slipon.png" alt="Slip-on noire" width="291" height="291" loading="lazy" />
+            </div>
+            <button class="card__fav" type="button" aria-label="Ajouter Slip-on aux favoris">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <h2 class="card__name">Slip-on</h2>
+            <p class="card__price">15,000 FCFA</p>
+            <p class="card__meta">Tennis homme et femme<br />Pointure 39-45</p>
+            <p class="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>4,8 (360)</span>
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card__media">
+              <img src="images/boutique-double-monk.png" alt="Double monk en cuir" width="291" height="291" loading="lazy" />
+            </div>
+            <button class="card__fav" type="button" aria-label="Ajouter Double monk aux favoris">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <h2 class="card__name">Double monk</h2>
+            <p class="card__price">19,300 FCFA</p>
+            <p class="card__meta">Tennis homme et femme<br />Pointure 39-45</p>
+            <p class="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>4,3 (230)</span>
+            </p>
+          </article>
+        </div>
+
+        <nav class="pagination" aria-label="Pagination">
+          <a class="pagination__step" href="#">Précédent</a>
+          <a class="pagination__page" href="#">1</a>
+          <a class="pagination__page" href="#">2</a>
+          <a class="pagination__page is-current" href="#" aria-current="page">3</a>
+          <a class="pagination__page" href="#">4</a>
+          <span class="pagination__page" style="border: 0; background: none">...</span>
+          <a class="pagination__page" href="#">20</a>
+          <a class="pagination__step" href="#">Suivant</a>
+        </nav>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <img class="footer__bg" src="images/footer-bg.png" alt="" width="1440" height="661" loading="lazy" />
+      <div class="wrap footer__inner">
+        <div class="footer__grid">
+          <p class="footer__brand">Allz</p>
+
+          <div>
+            <h2 class="footer__col-title">Boutique</h2>
+            <ul class="footer__list">
+              <li><a href="boutique.html">Tous les produits</a></li>
+              <li><a href="boutique.html#homme">Homme</a></li>
+              <li><a href="boutique.html#femme">Femme</a></li>
+              <li><a href="boutique.html#enfants">Enfants</a></li>
+              <li><a href="boutique.html">Vêtements</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="footer__col-title">Service client</h2>
+            <ul class="footer__list">
+              <li><a href="#">Contactez nous</a></li>
+              <li><a href="#">Shopping info</a></li>
+              <li><a href="#">FAQ</a></li>
+              <li><a href="#">Guide</a></li>
+            </ul>
+          </div>
+
+          <div>
+            <h2 class="footer__news-title">Mettez votre e-mail pour ne manquer aucune nouveauté</h2>
+            <form class="newsletter" action="#" method="post">
+              <label class="visually-hidden" for="newsletter-email">Votre e-mail</label>
+              <input id="newsletter-email" name="email" type="email" placeholder="Votre e-mail" required />
+              <button type="submit" aria-label="S'inscrire à la newsletter">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 12h15M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </form>
+          </div>
+        </div>
+
+        <div class="footer__bottom">
+          <span>© 2026 Allz, tous droits réservés</span>
+          <span class="footer__legal">
+            <a href="#">Terms &amp; Conditions</a>
+            <a href="#">Privacy Policy</a>
+          </span>
+        </div>
+      </div>
+    </footer>
+    <script src="script.js" defer></script>
+  </body>
+</html>
