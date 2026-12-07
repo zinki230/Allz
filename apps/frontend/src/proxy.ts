@@ -1,0 +1,30 @@
+import { NextResponse, type NextRequest } from 'next/server';
+import { SESSION_COOKIE } from '@/features/auth/lib/session';
+
+/**
+ * La boutique est publique : n'importe qui peut consulter les articles.
+ * Seules les routes qui supposent un compte (panier, favoris, compte) exigent une
+ * session : sans cookie, redirection vers `/connexion?next=…` puis retour.
+ * Si la session est déjà enregistrée dans le navigateur, l'accès passe directement.
+ */
+const PROTECTED = ['/panier', '/favoris', '/compte'];
+
+export function proxy(request: NextRequest) {
+  const { pathname, search } = request.nextUrl;
+  const isProtected = PROTECTED.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+
+  if (!isProtected) return NextResponse.next();
+  if (request.cookies.has(SESSION_COOKIE)) return NextResponse.next();
+
+  const loginUrl = request.nextUrl.clone();
+  loginUrl.pathname = '/connexion';
+  loginUrl.search = '';
+  loginUrl.searchParams.set('next', `${pathname}${search}`);
+  return NextResponse.redirect(loginUrl);
+}
+
+export const config = {
+  matcher: ['/panier/:path*', '/favoris/:path*', '/compte/:path*'],
+};

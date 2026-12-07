@@ -1,0 +1,52 @@
+import { Module } from '@nestjs/common';
+import { ConfigModule } from '@nestjs/config';
+import { BullModule } from '@nestjs/bullmq';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { APP_GUARD } from '@nestjs/core';
+import { LoggerModule } from 'nestjs-pino';
+import Joi from 'joi';
+import { PrismaModule } from './database/prisma.module';
+import { AuthModule } from './modules/auth/auth.module';
+import { HealthController } from './modules/health/health.controller';
+const infrastructureModules = [
+  PrismaModule,
+  ...(process.env.SKIP_INFRASTRUCTURE_CONNECTIONS === 'true'
+    ? []
+    : [
+        BullModule.forRoot({
+          connection: (() => {
+            const redis = new URL(process.env.REDIS_URL ?? 'redis://localhost:6379');
+            return {
+              host: redis.hostname,
+              port: Number(redis.port || 6379),
+              ...(redis.password ? { password: decodeURIComponent(redis.password) } : {}),
+            };
+          })(),
+        }),
+      ]),
+];
+@Module({
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      envFilePath: '../../.env',
+      validationSchema: Joi.object({
+        NODE_ENV: Joi.string().valid('development', 'test', 'production').default('development'),
+        PORT: Joi.number().port().default(4000),
+        JWT_ACCESS_SECRET: Joi.string().min(32).required(),
+        JWT_REFRESH_SECRET: Joi.string().min(32).required(),
+        JWT_ACCESS_TTL: Joi.string().default('15m'),
+        DATABASE_URL: Joi.string().uri().required(),
+        REDIS_URL: Joi.string().uri().default('redis://localhost:6379'),
+        CORS_ORIGINS: Joi.string().default('http://localhost:3000'),
+      }),
+    }),
+    LoggerModule.forRoot(),
+    AuthModule,
+    ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
+    ...infrastructureModules,
+  ],
+  controllers: [HealthController],
+  providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
+})
+export class AppModule {}

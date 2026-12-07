@@ -1,17 +1,9 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# Allz e-commerce repository guidance
 
-## This is NOT the Next.js you know
-
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
-
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
-
-<!-- END:nextjs-agent-rules -->
-
-<!-- BEGIN:nextjs-agent-upgrade -->
-
-## Next.js upgrade reminders
-
-Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
-
-<!-- END:nextjs-agent-upgrade -->
+- Keep the backend a modular monolith. Add behavior inside domain modules; do not create cross-domain shortcuts or microservices prematurely.
+- Backend owns the OpenAPI source. Update decorated DTOs/controllers, then regenerate docs and TypeScript contracts. Never hand-edit generated files.
+- Keep web, API and Flutter dependencies inside their respective workspaces/toolchains. Coordinate root and shared package changes.
+- Keep TypeScript strict, validate request DTOs, and avoid committing secrets or local environment files.
+- Use Prisma Decimal for monetary values and restrictive relations for order, payment, stock and audit history.
+- Run the relevant lint, typecheck, build and tests before opening a pull request.
+- Domain module folders are scaffolds. Do not claim endpoints or business behavior until implemented and verified.

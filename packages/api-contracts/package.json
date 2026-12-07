@@ -1,0 +1,15 @@
+{
+  "name": "@allz/api-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "generate": "openapi-typescript ../../apps/backend/src/generated/openapi.json -o src/generated/api.ts"
+  },
+  "dependencies": {
+    "@allz/shared-types": "workspace:*"
+  },
+  "devDependencies": {
+    "openapi-typescript": "^7.8.0",
+    "typescript": "^5.8.3"
+  }
+}
