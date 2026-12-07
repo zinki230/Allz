@@ -16,6 +16,7 @@ export default function AuthScreen({ mode, next }: { mode: "login" | "signup"; n
       <div className="auth__scrim" />
 
       <div className="wrap auth__inner">
+        <img className="auth__logo" src="/images/logo.png" alt="Allz" width={120} height={120} />
         <h1 className="auth__heading">
           {t(isLogin ? "auth.loginHeading" : "auth.signupHeading")}
         </h1>
