@@ -1748,7 +1748,9 @@ input {
    -------------------------------------------------------------------------- */
 
 .product-page {
-  background: var(--paper);
+  /* Le fond de la fiche produit n'est pas blanc pur : zone média blanche
+     posée sur un fond gris très clair (cf. maquette Figma). */
+  background: #f2f2f2;
 }
 
 .product {
@@ -1794,7 +1796,8 @@ input {
   aspect-ratio: 642 / 663;
   padding: clamp(18px, 4vw, 48px);
   border-radius: 24px;
-  background: #f0f0f0;
+  background: var(--paper);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.06);
 }
 
 .product__media img {

@@ -19,16 +19,19 @@ function subscribe(onChange: () => void): () => void {
 function shouldShow(): boolean {
   if (window.localStorage.getItem(ONBOARDED_KEY) === "1") return false;
 
+  /* L'onboarding ne s'affiche qu'en PWA installée (mode standalone), jamais
+     dans le navigateur — même sur mobile. */
   const standalone =
     window.matchMedia("(display-mode: standalone)").matches ||
     (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
 
-  return standalone || window.matchMedia("(max-width: 720px)").matches;
+  return standalone;
 }
 
 /**
- * Premier lancement : en PWA (mode standalone) ou sur petit écran, l'onboarding
- * s'affiche une seule fois — le passage est mémorisé dans le navigateur.
+ * Premier lancement en PWA installée uniquement : l'onboarding s'affiche une
+ * seule fois en mode standalone (application installée), jamais dans le
+ * navigateur. Le passage est mémorisé dans le navigateur.
  */
 export default function OnboardingGate() {
   const router = useRouter();
