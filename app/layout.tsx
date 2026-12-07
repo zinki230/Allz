@@ -1,7 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Barlow, Inter, Montserrat } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
 import LocaleProvider from "@/components/LocaleProvider";
+import OnboardingGate from "@/components/OnboardingGate";
+import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -28,7 +30,18 @@ const montserrat = Montserrat({
 
 export const metadata: Metadata = {
   title: "Allz — Boutique de chaussures",
-  description: "Chaussures pour femmes, hommes et enfants. Collections, nouveautés et promotions.",
+  description:
+    "Chaussures pour femmes, hommes et enfants. Collections, nouveautés et promotions.",
+  applicationName: "Allz",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "Allz" },
+  formatDetection: { telephone: false },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ff8500",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -43,7 +56,11 @@ export default function RootLayout({
     >
       <body>
         <LocaleProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            {children}
+            <OnboardingGate />
+            <PwaRegister />
+          </AuthProvider>
         </LocaleProvider>
       </body>
     </html>

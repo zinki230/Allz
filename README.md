@@ -78,9 +78,15 @@ cp .env.example .env
 │   ├── layout.tsx            # Layout racine : polices, métadonnées, LocaleProvider
 │   ├── page.tsx              # Accueil
 │   ├── boutique/page.tsx     # Boutique (lit ?q= depuis l'URL)
+│   ├── produit/[id]/page.tsx # Fiche produit
+│   ├── panier/page.tsx       # Panier (protégé)
+│   ├── commande/page.tsx     # Paiement / tunnel de commande
+│   ├── commande/resultat/    # Paiement valide / échoué
+│   ├── bienvenue/page.tsx    # Onboarding mobile (rejouable)
 │   ├── connexion/page.tsx    # Connexion
 │   ├── inscription/page.tsx  # Inscription
 │   ├── maintenance/page.tsx  # Page « En maintenance » (cible des liens génériques)
+│   ├── manifest.ts           # Manifeste PWA (nom, icônes, thème, standalone)
 │   ├── [...slug]/page.tsx    # Catch-all : toute route non conçue → maintenance
 │   └── globals.css           # Design system (variables CSS + composants)
 │
@@ -98,28 +104,39 @@ cp .env.example .env
 │   ├── HeroCarousel.tsx      # Carousel héro (autoplay, boucle, reduced-motion)
 │   ├── ProductCard.tsx       # Carte produit (favoris, prix CFA, pointures)
 │   ├── Shop.tsx              # Boutique côté client : filtres, tri, pagination
+│   ├── ProductDetail.tsx     # Fiche produit : galerie, pointures, quantité, achat
+│   ├── CartView.tsx          # Panier : lignes, quantités, totaux
+│   ├── Checkout.tsx          # Paiement : coordonnées, Orange Money / MoMo, récapitulatif
+│   ├── OrderResult.tsx       # Écran paiement valide / échoué
+│   ├── Onboarding.tsx        # Écran de lancement + 3 slides (mobile / PWA)
+│   ├── OnboardingGate.tsx    # Premier lancement : affiche l'onboarding une seule fois
+│   ├── PwaRegister.tsx       # Enregistrement du service worker (production)
 │   ├── Maintenance.tsx       # Écran de maintenance localisé
 │   ├── FormToMaintenance.tsx # Formulaire sans backend → redirige vers /maintenance
 │   └── ClientEffects.tsx     # Animations au scroll (IntersectionObserver)
 │
 ├── lib/
-│   ├── catalog.ts            # Types du catalogue + getCatalog()/formatCfa()
+│   ├── catalog.ts            # Types du catalogue + getCatalog()/findProduct()/formatCfa()
 │   ├── session.ts            # Session (cookie `allz_session`, localStorage, validation)
 │   ├── favorites.ts          # Store de favoris (useSyncExternalStore)
+│   ├── cart.ts               # Store de panier local (productId + pointure → quantité)
 │   └── i18n.ts               # Dictionnaire FR/EN, translate(), libellés de filtres
 │
 ├── data/
-│   └── catalog.json          # Contenu seed (produits, collections, héros, promo…)
+│   └── catalog.json          # Contenu seed (produits, onboarding, livraison…)
 │
 ├── public/images/            # Exports de la maquette Figma
+├── public/icons/             # Icônes PWA 192 / 512
+├── public/sw.js              # Service worker (cache pages publiques + hors ligne)
 ├── scripts/start.sh          # Lanceur (dev / build / prod / lint / check)
 └── prototype/                # Ancienne version statique HTML/CSS/JS (référence)
 ```
 
 ### Couche de données (CMS-ready)
 
-Tout le contenu affiché (produits, prix, collections, catégories, marques, slides du
-héros, promo, bornes de filtres, pagination) vient de **`lib/catalog.ts`** :
+Tout le contenu affiché (produits, prix, descriptions, collections, catégories, marques,
+slides du héros, promo, écrans d'onboarding, frais de livraison, bornes de filtres,
+pagination) vient de **`lib/catalog.ts`** :
 
 ```ts
 getCatalog(): Promise<Catalog>   // utilisé par les pages (async)
@@ -134,6 +151,36 @@ remplacer le corps de `getCatalog()` par un `fetch` vers l'API admin. Les types
 
 > `getCatalogSync()` est une facilité temporaire (accueil rendu sans `await`). Elle devra
 disparaître dès que la source sera distante.
+
+`findProduct(id)` sert la fiche produit (`/produit/[id]`) ; le produit introuvable
+renvoie un 404 (`notFound()`).
+
+### PWA et onboarding
+
+- `app/manifest.ts` expose `/manifest.webmanifest` (`display: standalone`, thème orange,
+icônes `public/icons/`) ; `app/icon.png`, `app/favicon.ico` et `app/apple-icon.png`
+fournissent les favicons.
+- Au **premier lancement** en mode standalone (application installée) ou sur un écran
+≤ 720 px, `components/OnboardingGate.tsx` affiche l'écran de lancement puis les
+3 slides de `catalog.onboarding`. Le passage est mémorisé (`allz_onboarded`).
+- `/bienvenue` rejoue l'onboarding à la demande (utile pour tester sans vider le stockage).
+- Textes et images des slides sont dans le catalogue : l'admin peut les modifier sans
+toucher au code.
+
+**Service worker** (`public/sw.js`, enregistré par `PwaRegister` **en production
+uniquement**, pour ne pas masquer les modifications en développement) :
+
+| Requête | Stratégie |
+| --- | --- |
+| Pages publiques (`/`, `/boutique`, `/bienvenue`, `/hors-ligne`) | réseau d'abord, cache en secours |
+| `/panier`, `/commande`, `/compte`, `/favoris` | réseau seulement — **jamais mises en cache** |
+| `/_next/static/`, `/images/`, `/icons/`, manifeste | cache d'abord |
+| `/api/` et requêtes non-GET | laissées au réseau (le back gère) |
+
+Hors ligne, une page publique déjà visitée s'ouvre depuis le cache, sinon `/hors-ligne`
+s'affiche avec un bouton **Réessayer**. Pour tester : `./scripts/start.sh build` puis
+`./scripts/start.sh prod`, ouvrir le site, puis couper le réseau (DevTools → Network →
+Offline) et naviguer. En développement, aucun service worker n'est enregistré.
 
 ### Internationalisation
 
@@ -155,9 +202,10 @@ disparaître dès que la source sera distante.
 
 ### Authentification et accès protégé
 
-**La boutique est publique** : on peut parcourir l'accueil, la boutique, filtrer et
-rechercher sans compte. Seules les **interactions qui supposent un compte** demandent une
-connexion : ajouter aux favoris, ouvrir le panier, accéder à l'espace client.
+**La boutique est publique** : on peut parcourir l'accueil, la boutique, consulter une
+fiche produit, filtrer et rechercher sans compte. Seules les **actions qui supposent un
+compte** demandent une connexion : acheter (Ajouter au panier, Acheter maintenant),
+ouvrir le panier, voir le paiement, ajouter aux favoris, accéder à l'espace client.
 
 - `middleware.ts` protège `/panier`, `/favoris` et `/compte` en vérifiant la présence du
   cookie `allz_session`. Sans cookie : redirection vers `/connexion?next=…`, puis retour
@@ -169,8 +217,17 @@ connexion : ajouter aux favoris, ouvrir le panier, accéder à l'espace client.
   renvoient vers `next` (par défaut `/boutique`). Si une session existe déjà, la page affiche
   « Connecté en tant que … » avec **Continuer** et **Se déconnecter**.
 - Les favoris (`components/ProductCard.tsx` → `lib/favorites.ts`) exigent une session :
-  sans compte, un clic sur le cœur renvoie vers la connexion. Le panier (`/panier`) est
-  protégé de la même façon.
+  sans compte, un clic sur le cœur renvoie vers la connexion.
+- **Acheter suppose un compte.** Sur la fiche produit, « Acheter maintenant » et
+  « Ajouter au panier » redirigent vers `/connexion?next=<page>` sans session ; le
+  middleware protège `/panier`, `/commande` et `/commande/resultat`. Après connexion,
+  l'utilisateur revient exactement là où il était.
+- Le panier (`lib/cart.ts`) est stocké localement (`allz_cart`) : ajout depuis la fiche
+  produit, quantités, suppression et totaux réels.
+
+> **Démo.** La règle « compte obligatoire » est appliquée côté navigateur/middleware.
+> Le backend devra la faire respecter sur ses endpoints (commande refusée sans session
+> valide) : on ne sécurise jamais un achat avec du code client seul.
 
 > **Démo, pas sécurité.** Aujourd'hui la session est simulée côté client : n'importe quel
 > e-mail valide avec un mot de passe de 6 caractères ouvre une session, et le cookie est
@@ -184,7 +241,7 @@ Aucun `href="#"` ni `action="#"` dans le code. Chaque bouton, lien ou formulaire
 vers une route réelle :
 
 - pages existantes (`/`, `/boutique`, `/connexion`, `/inscription`) ;
-- routes d'attente (`/panier`, `/favoris`, `/contact`, `/faq`, `/guide`, `/livraison`,
+- routes d'attente (`/favoris`, `/contact`, `/faq`, `/guide`, `/livraison`,
   `/conditions`, `/confidentialite`, `/mot-de-passe-oublie`, `/maintenance`) ;
 - ou un formulaire client qui soumet vers `/maintenance` (`FormToMaintenance`).
 
@@ -201,6 +258,12 @@ La recherche du header est un formulaire `GET` vers `/boutique?q=…` : elle fon
 | `/boutique` | Boutique (`2:78`) | ✅ | Filtres collection / types / couleurs / pointure (double range) / prix (double range), tri, recherche `?q=`, bouton Appliquer et Réinitialiser, état vide, pagination, sélecteur de langue, favoris, panier, compte |
 | `/connexion` | Connexion (`75:3179`) | ✅ | Formulaire e-mail / mot de passe **fonctionnel** (session + redirection vers `next`), état « déjà connecté » avec déconnexion, options Apple et Google (→ maintenance), lien mot de passe oublié |
 | `/inscription` | Inscription (`77:3293`) | ✅ | Formulaire de création de compte **fonctionnel** (nom, e-mail, mot de passe, CGU), options Apple et Google (→ maintenance) |
+| `/produit/[id]` | Sélection d'élément (`84:3478`) | ✅ | Galerie, note et nombre d'avis, prix, pointures réelles du produit, quantité, carte promo, **Acheter maintenant** (→ `/commande`) et **Ajouter au panier**, description, « Vous pourriez aussi aimer » (3 produits + Voir plus) |
+| `/panier` | — (déduit de la maquette) | ✅ | Lignes du panier (image, pointure, quantité), suppression, sous-total, frais de livraison, total, accès au paiement — protégé par session |
+| `/commande` | Paiement (`107:433`) | ✅ | **Réservé aux comptes connectés** ; coordonnées (préremplies si connecté), **Orange Money / Mobile Money** avec logos, **code promo applicable/retirable**, récapitulatif (prix, frais, remise, total), validation des champs |
+| `/commande/resultat?statut=succes\|echec` | Paiement valide (`112:720`) / échoué (`111:620`) | ✅ | Écran de confirmation vert ou rouge, **Retour à l'accueil** / **Réessayer**. Le statut viendra du retour du prestataire de paiement |
+| `/bienvenue` | Launch + Onboarding 1-3 (`29:84`) | ✅ | Écran de lancement (logo) puis 3 slides, points de progression, **Suivant / Commencer / Passer** — affiché automatiquement au premier lancement mobile ou PWA |
+| `/hors-ligne` | — | ✅ | Page affichée par le service worker sans réseau, bouton **Réessayer** |
 | `/maintenance` + `/*` | — | ✅ | Écran d'attente localisé FR/EN, chemin demandé affiché, retour à l'accueil |
 
 ### Détail des filtres boutique
@@ -385,6 +448,12 @@ son CMS, sans redéploiement. Elles sont normalisées côté front (`normalizeCa
 | Pas du curseur prix | `priceStep` | entier ≥ 1 | défaut `500` |
 | Produits par page | `pageSize` | entier ≥ 1 | défaut `6` |
 | Facettes | `filterCollections`, `types`, `colors` | `string[]` | défaut `[]` |
+| Frais de livraison | `checkout.deliveryFee` | entier FCFA ≥ 0 | affiché sur `/panier` et `/commande` ; défaut `300` |
+| Code promo | `checkout.promo.code` | chaîne | comparé en majuscules ; vide = aucun code accepté |
+| Remise du code | `checkout.promo.percent` | entier 0-100 | appliqué au sous-total ; défaut `0` |
+| Seuil du code | `checkout.promo.minSubtotal` | entier FCFA ≥ 0 | sous lequel le code est refusé |
+| Slide d'onboarding | `onboarding[]` | `{ image, title: {fr,en}, sub: {fr,en} }[]` | 3 slides attendues pour l'écran de lancement mobile / PWA |
+| Description produit | `products[].description` | `{ fr, en }` | affichée sur la fiche produit ; texte de repli : `alt` |
 
 Validation à faire côté CMS :
 
@@ -424,14 +493,30 @@ Validation à faire côté CMS :
 - OAuth Apple / Google : redirection serveur, ou `GET /api/auth/oauth/{provider}?returnTo=/boutique`.
 - Protéger les mutations par un jeton CSRF si la session est en cookie.
 
-### 6. Panier et favoris
+### 6. Panier, commande et paiement
 
-- Le front fonctionne aujourd'hui sans compte (état local) ; prévoir des endpoints
-  utilisables **anonymement** (panier par cookie) puis fusionnés à la connexion.
+- Le panier (`lib/cart.ts`) est local : `[{ productId, size, quantity }]` dans
+  `localStorage` (`allz_cart`). Une ligne = un produit + une pointure ; la même paire
+  ajoutée deux fois incrémente la quantité. Prévoir des endpoints utilisables
+  **anonymement** (panier par cookie) puis fusionnés à la connexion.
 - Chaque mutation (`POST`, `PATCH`, `DELETE`) doit renvoyer le panier complet recalculé
-  (`{ items: [{ productId, size, color, quantity, unitPriceCfa }], subtotalCfa, count }`)
+  (`{ items: [{ productId, size, quantity, unitPriceCfa }], subtotalCfa, deliveryFeeCfa, count }`)
   pour éviter les désynchronisations.
 - Le prix unitaire fait foi côté serveur : ne jamais accepter un prix envoyé par le client.
+- **Commande** (`/commande`) : le formulaire envoie `{ customer: { name, email, phone },
+  items: [{ productId, size, quantity }], payment: "orange" | "mobile", promoCode? }`.
+  Le total (`subtotal + checkout.deliveryFee - remise`) doit être **recalculé côté serveur**
+  avant d'appeler l'opérateur, y compris la règle `checkout.promo`
+  (`code`, `percent`, `minSubtotal`) : un client peut toujours trafiquer le code promo,
+  la quantité ou le prix affiché.
+- **Compte obligatoire** : l'achat est déjà bloqué côté front (boutons + middleware),
+  mais les endpoints de commande/panier doivent vérifier la session et le rôle côté serveur.
+  Ne jamais faire confiance au cookie posé par JavaScript de la démo.
+- **Paiement mobile money** : déclencher une demande de paiement (Orange Money / MTN MoMo)
+  puis rediriger le navigateur vers `/commande/resultat?statut=succes` ou `?statut=echec`.
+  Le front affiche déjà les deux écrans ; ne jamais se fier au seul retour navigateur pour
+  valider une commande — un webhook opérateur doit marquer la commande payée.
+  Aujourd'hui la soumission vide le panier et affiche l'écran de succès (aucune API).
 
 ### 7. Variables d'environnement (côté front)
 
@@ -566,10 +651,18 @@ Ne jamais renvoyer de stack trace ni de message SQL au client.
 
 ### Pages / parcours à concevoir
 
-- [ ] **Fiche produit** (`/produit/[slug]`) : galerie, variantes, guide des tailles, avis.
-- [ ] **Panier** (`/panier`) : lignes, quantités, total, codes promo.
-- [ ] **Tunnel de commande** : livraison, paiement, confirmation.
-- [ ] **Favoris** (`/favoris`) : persistance réelle (aujourd'hui local/visuel).
+- [x] **Fiche produit** (`/produit/[id]`) : galerie, pointures, quantité, description, produits liés.
+- [x] **Panier** (`/panier`) : lignes, quantités, suppression, frais de livraison, total.
+- [x] **Tunnel de commande** : coordonnées, Orange Money / Mobile Money, confirmation.
+- [ ] **Paiement réel** : appeler l'API opérateur (Orange Money / MTN MoMo), renvoyer
+      `/commande/resultat?statut=succes|echec` depuis le serveur, sécuriser par webhook.
+- [ ] **Code promo** : revalider `checkout.promo` côté serveur (le front le vérifie déjà
+      pour l'affichage, mais un code unique en catalogue ne suffit pas en production :
+      prévoir codes multiples, dates, quotas d'utilisation).
+- [ ] **Compte obligatoire** : faire respecter l'authentification sur les endpoints de
+      commande et de panier, pas seulement dans le middleware Next.
+- [ ] **Guide des tailles** et **avis clients** sur la fiche produit.
+- [ ] **Favoris** (`/favoris`) : page dédiée et persistance réelle (aujourd'hui local/visuel).
 - [ ] **Compte client** (`/compte`) : commandes, adresses, informations.
 - [ ] **Contenus** : `/contact`, `/faq`, `/guide`, `/livraison`, `/conditions`,
       `/confidentialite`, `/mot-de-passe-oublie`.
@@ -588,6 +681,9 @@ Ne jamais renvoyer de stack trace ni de message SQL au client.
 
 ### Qualité & production
 
+- [x] **PWA** : manifeste + service worker (cache pages publiques, page hors ligne).
+- [ ] **Bannière d'installation** PWA (`beforeinstallprompt`) et retour de mise à jour
+      du service worker (nouvelle version disponible → recharger).
 - [ ] Passer les images du catalogue à `next/image` (dimensions à ajouter au modèle).
 - [ ] Tests : unitaires (filtres de la boutique, `formatCfa`, i18n) et E2E du parcours d'achat.
 - [ ] SEO avancé : `sitemap.ts`, `robots.ts`, données structurées `Product`, Open Graph.
@@ -602,9 +698,18 @@ Ne jamais renvoyer de stack trace ni de message SQL au client.
 ./scripts/start.sh check     # lint + tsc --noEmit + build
 ```
 
-État actuel : **0 erreur ESLint** (17 avertissements `@next/next/no-img-element`,
+État actuel : **0 erreur ESLint** (23 avertissements `@next/next/no-img-element`,
 volontaires tant que les dimensions d'images ne sont pas normalisées côté CMS),
-**0 erreur TypeScript**, **build OK** sur les 7 routes.
+**0 erreur TypeScript**, **build OK** sur les 16 routes (`/`, `/boutique`,
+`/produit/[id]`, `/panier`, `/commande`, `/commande/resultat`, `/bienvenue`,
+`/hors-ligne`, `/connexion`, `/inscription`, `/maintenance`, `/*`,
+`manifest.webmanifest`, icônes et `/apple-icon.png`).
+
+Contrôles manuels effectués sur le serveur de développement : `/commande`,
+`/commande/resultat` et `/panier` renvoient bien `307` vers
+`/connexion?next=…` sans session ; `/hors-ligne` et `/sw.js` répondent `200`
+(`application/javascript`). Le rendu mobile/PWA et le cache hors ligne restent à
+valider dans un navigateur.
 
 ---
 
@@ -616,8 +721,14 @@ volontaires tant que les dimensions d'images ne sont pas normalisées côté CMS
 | Allz S | Boutique | `2:78` |
 | Allz S | Connexion | `75:3179` |
 | Allz S | Inscription | `77:3293` |
+| Allz S | Sélection d'élément (fiche produit) | `84:3478` |
+| Allz S | Paiement | `107:433` |
+| Allz S | Paiement échoué | `111:620` |
+| Allz S | Paiement valide | `112:720` |
+| Allz S | Launch / Onboarding 1-3 (mobile) | `29:84` (37:393, 40:441, 46:682, 46:710) |
 
-Les images exportées de la maquette sont dans `public/images/`.
+Les images exportées de la maquette sont dans `public/images/` (onboarding, logos
+Orange Money / MTN MoMo inclus).
 
 ## Historique
 

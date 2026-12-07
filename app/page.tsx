@@ -63,6 +63,7 @@ export default function HomePage() {
                 reviews={product.reviews}
                 image={product.image}
                 alt={product.alt}
+                href={`/produit/${product.id}`}
               />
             ))}
             <Link className="card card--more" href="/boutique">

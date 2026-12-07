@@ -36,12 +36,33 @@ export type Promo = {
   href: string;
 };
 
+export type OnboardingSlide = {
+  image: string;
+  title: LocalizedText;
+  sub: LocalizedText;
+};
+
+export type PromoRule = {
+  /* Code promo unique, réglé dans le CMS ; le backend doit le revalider. */
+  code: string;
+  percent: number;
+  minSubtotal: number;
+};
+
+export type CheckoutSettings = {
+  /* Frais de livraison et règle de code promo (réglages CMS) */
+  deliveryFee: number;
+  promo: PromoRule;
+};
+
 export type Product = {
   id: string;
   name: string;
   priceCfa: number;
   image: string;
   alt: string;
+  description?: LocalizedText;
+  gallery?: string[];
   rating: number;
   reviews: number;
   collection: string;
@@ -59,6 +80,8 @@ export type Catalog = {
   homeCollections: HomeCollection[];
   categories: HomeCategory[];
   promo: Promo;
+  onboarding: OnboardingSlide[];
+  checkout: CheckoutSettings;
   filterCollections: string[];
   types: string[];
   colors: string[];
@@ -86,6 +109,26 @@ function boundsFrom(values: number[]): CatalogRange | null {
   return { min: Math.min(...usable), max: Math.max(...usable) };
 }
 
+const DEFAULT_DELIVERY_FEE = 300;
+
+function resolveCheckout(raw: CheckoutSettings | undefined): CheckoutSettings {
+  const promo = raw?.promo;
+  return {
+    deliveryFee: Math.max(0, toInt(raw?.deliveryFee, DEFAULT_DELIVERY_FEE)),
+    promo: {
+      code: typeof promo?.code === "string" ? promo.code.trim().toUpperCase() : "",
+      percent: Math.min(100, Math.max(0, toInt(promo?.percent, 0))),
+      minSubtotal: Math.max(0, toInt(promo?.minSubtotal, 0)),
+    },
+  };
+}
+
+/** Remise du code promo pour un sous-total donné. */
+export function promoDiscount(promo: PromoRule, subtotal: number): number {
+  if (!promo.code || promo.percent <= 0 || subtotal < promo.minSubtotal) return 0;
+  return Math.round((subtotal * promo.percent) / 100);
+}
+
 function resolveRange(raw: CatalogRange | undefined, fallback: CatalogRange | null): CatalogRange {
   const min = toInt(raw?.min, fallback?.min ?? 0);
   const max = toInt(raw?.max, fallback?.max ?? min + 1);
@@ -108,6 +151,8 @@ export function normalizeCatalog(raw: Catalog): Catalog {
   return {
     ...raw,
     products,
+    onboarding: Array.isArray(raw.onboarding) ? raw.onboarding : [],
+    checkout: resolveCheckout(raw.checkout),
     filterCollections: raw.filterCollections ?? [],
     types: raw.types ?? [],
     colors: raw.colors ?? [],
@@ -132,6 +177,10 @@ export async function getCatalog(): Promise<Catalog> {
 
 export function getCatalogSync(): Catalog {
   return catalog;
+}
+
+export function findProduct(id: string): Product | undefined {
+  return catalog.products.find((product) => product.id === id);
 }
 
 export function formatCfa(value: number): string {

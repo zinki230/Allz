@@ -20,3 +20,4 @@ yarn-debug.log*
 yarn-error.log*
 .DS_Store
 Append Next.js build artifacts and dependencies to .gitignore while keeping existing entries.
+.vercel

@@ -390,6 +390,7 @@ export default function Shop({ catalog, initialQuery = "" }: { catalog: Catalog;
                   reviews={product.reviews}
                   image={product.image}
                   alt={product.alt}
+                  href={`/produit/${product.id}`}
                 />
               ))
             )}

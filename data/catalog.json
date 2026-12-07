@@ -73,6 +73,40 @@
   "filterCollections": ["Chaussures", "Barbouches", "Pulls", "Talons", "Chemises"],
   "types": ["Slip-on", "Mocassins", "Basket", "Sneakers", "Homme", "Femme", "Enfant"],
   "colors": ["Rouge", "Jaune", "Noir", "Blanc", "Bleu", "Vert"],
+  "onboarding": [
+    {
+      "image": "/images/onboarding-pair.png",
+      "title": { "fr": "Trouvez votre paire", "en": "Find your pair" },
+      "sub": {
+        "fr": "Des centaines de modèles pour toutes vos envies, du quotidien à la sortie.",
+        "en": "Hundreds of styles for every mood, from everyday to going out."
+      }
+    },
+    {
+      "image": "/images/onboarding-promo.png",
+      "title": { "fr": "Des promos chaque semaine", "en": "New deals every week" },
+      "sub": {
+        "fr": "Profitez de réductions jusqu'à -50 % sur vos marques préférées.",
+        "en": "Enjoy up to 50% off your favourite brands."
+      }
+    },
+    {
+      "image": "/images/onboarding-delivery.png",
+      "title": { "fr": "Livré chez vous, simplement", "en": "Delivered to your door, simply" },
+      "sub": {
+        "fr": "Commandez en quelques clics et suivez votre colis en direct.",
+        "en": "Order in a few taps and track your parcel live."
+      }
+    }
+  ],
+  "checkout": {
+    "deliveryFee": 300,
+    "promo": {
+      "code": "ALLZ15",
+      "percent": 15,
+      "minSubtotal": 50000
+    }
+  },
   "sizeRange": { "min": 36, "max": 46 },
   "sizeStep": 1,
   "priceRange": { "min": 10000, "max": 25000 },
@@ -85,6 +119,10 @@
       "priceCfa": 18500,
       "image": "/images/product-air-jordan-1.png",
       "alt": "Air Jordan 1 bleu, blanc et noir",
+      "description": {
+        "fr": "La Air Jordan 1 associe un cuir premium à une silhouette devenue incontournable. Son maintien, son amorti et ses finitions soignées en font la paire idéale au quotidien comme pour vos sorties.",
+        "en": "The Air Jordan 1 pairs premium leather with a silhouette that needs no introduction. Its support, cushioning and clean finish make it the ideal pair for everyday wear and nights out."
+      },
       "rating": 4.5,
       "reviews": 266,
       "collection": "Chaussures",
@@ -99,6 +137,10 @@
       "priceCfa": 15000,
       "image": "/images/product-air-force-1.png",
       "alt": "Air Force 1 blanche",
+      "description": {
+        "fr": "Un classique intemporel en cuir blanc, avec sa semelle Air iconique. Confortable dès le premier pas, la Air Force 1 s'accorde avec toutes vos tenues.",
+        "en": "A timeless white leather classic with its iconic Air sole. Comfortable from the very first step, the Air Force 1 goes with every outfit you own."
+      },
       "rating": 4.8,
       "reviews": 360,
       "collection": "Chaussures",
@@ -113,6 +155,10 @@
       "priceCfa": 19300,
       "image": "/images/product-sneakers.png",
       "alt": "Sneakers",
+      "description": {
+        "fr": "Une sneaker noire au design épuré, pensée pour accompagner chaque déplacement. Sa tige respirante et sa semelle souple assurent un confort durable du matin au soir.",
+        "en": "A black sneaker with a pared-back design, made to follow you everywhere. Its breathable upper and flexible sole keep you comfortable from morning to night."
+      },
       "rating": 4.3,
       "reviews": 230,
       "collection": "Chaussures",
@@ -127,6 +173,10 @@
       "priceCfa": 18500,
       "image": "/images/boutique-berwick.png",
       "alt": "Berwick, chaussure habillée en cuir",
+      "description": {
+        "fr": "La Berwick est une chaussure habillée en cuir lisse, montée sur une semelle résistante. Elle apporte une touche élégante à vos tenues de bureau comme à vos grandes occasions.",
+        "en": "The Berwick is a dress shoe in smooth leather with a sturdy sole. It brings an elegant touch to office outfits and special occasions alike."
+      },
       "rating": 4.5,
       "reviews": 266,
       "collection": "Chaussures",
@@ -140,6 +190,10 @@
       "priceCfa": 15000,
       "image": "/images/boutique-slipon.png",
       "alt": "Slip-on noire",
+      "description": {
+        "fr": "Un slip-on noir sans lacets, facile à enfiler et léger à porter. Sa toile souple épouse le pied pour un confort immédiat, été comme hiver.",
+        "en": "A laceless black slip-on that is easy to put on and light to wear. Its supple canvas hugs the foot for instant comfort, all year round."
+      },
       "rating": 4.8,
       "reviews": 360,
       "collection": "Chaussures",
@@ -153,6 +207,10 @@
       "priceCfa": 19300,
       "image": "/images/boutique-double-monk.png",
       "alt": "Double monk en cuir",
+      "description": {
+        "fr": "Le Double monk séduit par ses deux brides et sa finition en cuir patiné. Une chaussure habillée au caractère affirmé, aussi à l'aise au bureau qu'en soirée.",
+        "en": "The Double monk stands out for its two straps and burnished leather finish. A dress shoe with real character, as much at home in the office as at an evening event."
+      },
       "rating": 4.3,
       "reviews": 230,
       "collection": "Chaussures",

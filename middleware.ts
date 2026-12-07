@@ -3,11 +3,11 @@ import { SESSION_COOKIE } from "@/lib/session";
 
 /**
  * La boutique est publique : n'importe qui peut consulter les articles.
- * Seules les routes qui supposent un compte (panier, favoris, compte) exigent une
- * session : sans cookie, redirection vers `/connexion?next=…` puis retour.
+ * Les routes qui supposent un compte (panier, commande/paiement, favoris, compte)
+ * exigent une session : sans cookie, redirection vers `/connexion?next=…` puis retour.
  * Si la session est déjà enregistrée dans le navigateur, l'accès passe directement.
  */
-const PROTECTED = ["/panier", "/favoris", "/compte"];
+const PROTECTED = ["/panier", "/commande", "/favoris", "/compte"];
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
@@ -26,5 +26,5 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/panier/:path*", "/favoris/:path*", "/compte/:path*"],
+  matcher: ["/panier/:path*", "/commande/:path*", "/favoris/:path*", "/compte/:path*"],
 };

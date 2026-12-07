@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
@@ -13,6 +14,7 @@ type ProductCardProps = {
   reviews: number;
   image: string;
   alt: string;
+  href?: string;
   headingLevel?: "h2" | "h3";
 };
 
@@ -24,6 +26,7 @@ export default function ProductCard({
   reviews,
   image,
   alt,
+  href,
   headingLevel = "h3",
 }: ProductCardProps) {
   const { t } = useLocale();
@@ -45,7 +48,13 @@ export default function ProductCard({
   return (
     <article className="card">
       <div className="card__media">
-        <img src={image} alt={alt} width={291} height={291} loading="lazy" />
+        {href ? (
+          <Link href={href} aria-label={name} tabIndex={-1}>
+            <img src={image} alt={alt} width={291} height={291} loading="lazy" />
+          </Link>
+        ) : (
+          <img src={image} alt={alt} width={291} height={291} loading="lazy" />
+        )}
       </div>
       <button
         className={`card__fav${favorite ? " is-fav" : ""}`}
@@ -64,7 +73,9 @@ export default function ProductCard({
           <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
         </svg>
       </button>
-      <Heading className="card__name">{name}</Heading>
+      <Heading className="card__name">
+        {href ? <Link href={href}>{name}</Link> : name}
+      </Heading>
       <p className="card__price">{price}</p>
       <p className="card__meta">
         {meta.split("\n").map((line, i) => (
