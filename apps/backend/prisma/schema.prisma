@@ -117,6 +117,9 @@ model User {
   passwordResetTokens PasswordResetToken[]
   addresses           Address[]
   carts               Cart[]
+  managedWarehouses   Warehouse[]          @relation("WarehouseManager")
+  createdDeliveryZones DeliveryZone[]      @relation("DeliveryZoneCreator")
+  managedAffiliates   AffiliateProfile[]   @relation("AffiliateManager")
   orders              Order[]              @relation("CustomerOrders")
   confirmedOrders     Order[]              @relation("OrderConfirmedBy")
   stockMovements      StockMovement[]      @relation("StockMovementActor")
@@ -317,6 +320,7 @@ model Warehouse {
   code        String                 @unique @db.VarChar(60)
   name        String                 @db.VarChar(160)
   city        String                 @db.VarChar(120)
+  managerId   String?                @db.Uuid
   address     String?                @db.VarChar(500)
   isActive    Boolean                @default(true)
   createdAt   DateTime               @default(now())
@@ -324,8 +328,10 @@ model Warehouse {
   stocks      InventoryStock[]
   reservations InventoryReservation[]
   movements   StockMovement[]
+  manager     User?                  @relation("WarehouseManager", fields: [managerId], references: [id], onDelete: SetNull)
 
   @@index([city, isActive])
+  @@index([managerId])
   @@map("warehouses")
 }
 
@@ -509,9 +515,11 @@ model DeliveryZone {
   city       String     @db.VarChar(120)
   fee        Decimal    @db.Decimal(14, 0)
   isActive   Boolean    @default(true)
+  createdById String?   @db.Uuid
   createdAt  DateTime   @default(now())
   updatedAt  DateTime   @updatedAt
   deliveries Delivery[]
+  createdBy  User?      @relation("DeliveryZoneCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([city, isActive])
   @@map("delivery_zones")
@@ -559,11 +567,13 @@ model AffiliateProfile {
   code           String                 @unique @db.VarChar(40)
   commissionRate Decimal                @db.Decimal(5, 2)
   isActive       Boolean                @default(true)
+  managedById    String?                @db.Uuid
   createdAt      DateTime               @default(now())
   updatedAt      DateTime               @updatedAt
   user           User                   @relation(fields: [userId], references: [id], onDelete: Restrict)
   referrals      AffiliateAttribution[]
   commissions    Commission[]
+  managedBy      User?                  @relation("AffiliateManager", fields: [managedById], references: [id], onDelete: SetNull)
 
   @@map("affiliate_profiles")
 }

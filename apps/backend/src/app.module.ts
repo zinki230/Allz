@@ -11,6 +11,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
 import { OrdersModule } from './modules/orders/orders.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { HealthController } from './modules/health/health.controller';
+import { OperationsModule } from './modules/operations/operations.module';
 const infrastructureModules = [
   PrismaModule,
   ...(process.env.SKIP_INFRASTRUCTURE_CONNECTIONS === 'true'
@@ -54,6 +55,7 @@ const infrastructureModules = [
     CatalogModule,
     OrdersModule,
     AddressesModule,
+    OperationsModule,
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     ...infrastructureModules,
   ],
