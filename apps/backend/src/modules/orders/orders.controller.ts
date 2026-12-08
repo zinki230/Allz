@@ -1,0 +1,55 @@
+import { Body, Controller, Get, Inject, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import type { Request } from 'express';
+import { AccessTokenGuard } from '../auth/guards/access-token.guard';
+import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
+// Runtime DTO metadata is required by Nest's ValidationPipe.
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import { CreateMobileOrderDto, CreateWebOrderDto } from './dto/create-order.dto';
+import { OrdersService } from './orders.service';
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import { ConfirmOrderDto } from './dto/confirm-order.dto';
+import { Roles } from '../auth/guards/roles.decorator';
+import { RolesGuard } from '../auth/guards/roles.guard';
+import { Permissions } from '../auth/guards/permissions.decorator';
+import { PermissionsGuard } from '../auth/guards/permissions.guard';
+
+@ApiTags('orders')
+@Controller('orders')
+export class OrdersController {
+  constructor(@Inject(OrdersService) private readonly orders: OrdersService) {}
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard)
+  @Get('mine')
+  listMine(@Req() req: Request & { user: AuthenticatedUser }) {
+    return this.orders.listForCustomer(req.user.id);
+  }
+
+  @Post('web-whatsapp') createWebOrder(@Body() body: CreateWebOrderDto) {
+    return this.orders.createWebWhatsApp(body);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard)
+  @Post('mobile')
+  createMobileOrder(
+    @Body() body: CreateMobileOrderDto,
+    @Req() req: Request & { user: AuthenticatedUser },
+  ) {
+    return this.orders.createMobile(req.user.id, body);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'ORDER_MANAGER')
+  @Permissions('orders:confirm')
+  @Post(':id/confirm-web')
+  confirmWebOrder(
+    @Param('id') id: string,
+    @Body() body: ConfirmOrderDto,
+    @Req() req: Request & { user: AuthenticatedUser },
+  ) {
+    return this.orders.confirmWebOrder(id, req.user.id, body.note);
+  }
+}

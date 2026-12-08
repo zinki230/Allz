@@ -1,0 +1,48 @@
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Type } from 'class-transformer';
+import {
+  ArrayMinSize,
+  IsArray,
+  IsBoolean,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  MaxLength,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+
+export class CreateVariantDto {
+  @ApiProperty({ maxLength: 100 }) @IsString() @MaxLength(100) sku!: string;
+  @ApiProperty({ maxLength: 160 }) @IsString() @MaxLength(160) name!: string;
+  @ApiPropertyOptional({ description: 'Whole XAF amount; omitted to inherit the product price.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  priceOverride?: number;
+  @ApiPropertyOptional({ type: 'object', additionalProperties: true })
+  @IsOptional()
+  @IsObject()
+  attributes?: Record<string, unknown>;
+}
+
+export class CreateProductDto {
+  @ApiProperty({ maxLength: 180 }) @IsString() @MaxLength(180) slug!: string;
+  @ApiProperty({ maxLength: 200 }) @IsString() @MaxLength(200) name!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiProperty({ minimum: 0, description: 'Whole XAF amount.' }) @IsInt() @Min(0) price!: number;
+  @ApiPropertyOptional() @IsOptional() @IsBoolean() isFeatured?: boolean;
+  @ApiPropertyOptional({ type: [String], format: 'uuid' })
+  @IsOptional()
+  @IsArray()
+  @ArrayMinSize(1)
+  @IsString({ each: true })
+  categoryIds?: string[];
+  @ApiProperty({ type: [CreateVariantDto] })
+  @IsArray()
+  @ArrayMinSize(1)
+  @ValidateNested({ each: true })
+  @Type(() => CreateVariantDto)
+  variants!: CreateVariantDto[];
+}

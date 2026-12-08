@@ -14,7 +14,7 @@ Fondations d’une plateforme e-commerce dans un dépôt unique, conçues pour l
 
 Le frontend reprend l’interface existante (accueil, boutique, connexion/inscription, navigation FR/EN) et l’organise par fonctionnalités. Son catalogue et son authentification sont encore locaux et servent uniquement à la démonstration; voir [l’analyse frontend](docs/frontend/analysis.md). Le raccordement réel doit suivre l’OpenAPI généré par le backend.
 
-Les domaines backend sont des points d’extension. Le schéma métier et les fonctionnalités e-commerce seront définis dans leurs étapes dédiées.
+Le backend comprend les premiers parcours d'authentification, de catalogue, d'adresses et de commandes. Le schéma Prisma et la migration initiale sont une base évolutive, à valider avec les règles métier avant production. Les intégrations marchandes MTN/Orange et les traitements de notifications restent à configurer et implémenter.
 
 ## Prérequis
 

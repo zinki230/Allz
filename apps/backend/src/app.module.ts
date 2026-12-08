@@ -7,6 +7,9 @@ import { LoggerModule } from 'nestjs-pino';
 import Joi from 'joi';
 import { PrismaModule } from './database/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
+import { CatalogModule } from './modules/catalog/catalog.module';
+import { OrdersModule } from './modules/orders/orders.module';
+import { AddressesModule } from './modules/addresses/addresses.module';
 import { HealthController } from './modules/health/health.controller';
 const infrastructureModules = [
   PrismaModule,
@@ -36,6 +39,11 @@ const infrastructureModules = [
         JWT_ACCESS_SECRET: Joi.string().min(32).required(),
         JWT_REFRESH_SECRET: Joi.string().min(32).required(),
         JWT_ACCESS_TTL: Joi.string().default('15m'),
+        JWT_REFRESH_TTL: Joi.string().default('7d'),
+        WHATSAPP_BUSINESS_NUMBER: Joi.string()
+          .pattern(/^[+0-9 ]{8,20}$/)
+          .optional(),
+        INITIAL_ADMIN_EMAIL: Joi.string().email().optional(),
         DATABASE_URL: Joi.string().uri().required(),
         REDIS_URL: Joi.string().uri().default('redis://localhost:6379'),
         CORS_ORIGINS: Joi.string().default('http://localhost:3000'),
@@ -43,6 +51,9 @@ const infrastructureModules = [
     }),
     LoggerModule.forRoot(),
     AuthModule,
+    CatalogModule,
+    OrdersModule,
+    AddressesModule,
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     ...infrastructureModules,
   ],
