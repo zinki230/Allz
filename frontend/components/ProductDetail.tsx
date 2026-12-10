@@ -115,7 +115,9 @@ export default function ProductDetail({
         <div className="product__grid">
           <div className="product__gallery">
             <div className="product__media">
-              <img src={gallery[index]} alt={product.alt} width={345} height={345} />
+              <div className="product__media-frame">
+                <img src={gallery[index]} alt={product.alt} width={1500} height={1500} />
+              </div>
               {gallery.length > 1 ? (
                 <div className="product__arrows">
                   <button
@@ -249,11 +251,13 @@ export default function ProductDetail({
                   {error}
                 </p>
               ) : null}
-              <button className="product__buy" type="button" onClick={handleBuy}>
-                {t("product.buyNow")}
-              </button>
+              {/* Mobile (maquette) : retrait en contour + achat plein, empilés.
+                  Sur desktop, l'ordre et le style restent inchangés. */}
               <button className="product__add" type="button" onClick={handleAdd}>
                 {added ? t("product.added") : t("product.addToCart")}
+              </button>
+              <button className="product__buy" type="button" onClick={handleBuy}>
+                {t("product.buyNow")}
               </button>
             </div>
 
@@ -292,12 +296,13 @@ export default function ProductDetail({
                   key={item.id}
                   name={item.name}
                   price={formatCfa(item.priceCfa)}
-                  meta={`${item.types.map(tv).join(" · ")}\n${t("product.sizes")} ${productSizesLabel(item)}`}
+                    meta={`${item.types.map(tv).join(" · ")}\n${t("product.sizes")} ${productSizesLabel(item)}`}
                   rating={String(item.rating).replace(".", ",")}
                   reviews={item.reviews}
                   image={item.image}
                   alt={item.alt}
                   tier={item.tier}
+                  compact
                   href={`/produit/${item.id}`}
                 />
               ))}

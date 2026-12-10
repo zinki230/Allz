@@ -214,8 +214,18 @@ export function findProduct(id: string): Product | undefined {
   return catalog.products.find((product) => product.id === id);
 }
 
+/* Espace insécable fine (U+202F) rendue par fr-FR : on la remplace par une
+   espace insécable standard (U+00A0) pour que le montant et « FCFA » ne se
+   coupent jamais en fin de ligne. */
+const NBSP = "\u00a0";
+
+const cfaFormatter = new Intl.NumberFormat("fr-FR", {
+  maximumFractionDigits: 0,
+});
+
+/** Prix affiché partout sur le site : « 15 000 FCFA ». */
 export function formatCfa(value: number): string {
-  return `${value.toLocaleString("en-US")} FCFA`;
+  return `${cfaFormatter.format(value).replace(/[\u202f\u00a0]/g, NBSP)}${NBSP}FCFA`;
 }
 
 export function productSizesLabel(product: Product): string {
