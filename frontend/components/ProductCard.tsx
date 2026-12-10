@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/components/AuthProvider";
+import CertifiedBadge from "@/components/CertifiedBadge";
 import { useLocale } from "@/components/LocaleProvider";
 import { toggleFavorite, useIsFavorite } from "@/lib/favorites";
 
@@ -14,6 +15,7 @@ type ProductCardProps = {
   reviews: number;
   image: string;
   alt: string;
+  tier?: string;
   href?: string;
   headingLevel?: "h2" | "h3";
 };
@@ -26,6 +28,7 @@ export default function ProductCard({
   reviews,
   image,
   alt,
+  tier,
   href,
   headingLevel = "h3",
 }: ProductCardProps) {
@@ -48,6 +51,7 @@ export default function ProductCard({
   return (
     <article className="card">
       <div className="card__media">
+        <CertifiedBadge tier={tier} />
         {href ? (
           <Link href={href} aria-label={name} tabIndex={-1}>
             <img src={image} alt={alt} width={291} height={291} loading="lazy" />

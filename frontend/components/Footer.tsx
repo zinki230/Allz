@@ -36,7 +36,20 @@ export default function Footer() {
           </div>
 
           <div>
-            <h2 className="footer__news-title">{t("footer.newsletterTitle")}</h2>
+            <h2 className="footer__news-title">
+              {/* « e-mail » est insécable : il ne doit jamais se couper après le tiret. */}
+              {t("footer.newsletterTitle")
+                .split(/(e-mail)/i)
+                .map((part, i) =>
+                  /^e-mail$/i.test(part) ? (
+                    <span className="footer__nowrap" key={i}>
+                      {part}
+                    </span>
+                  ) : (
+                    part
+                  ),
+                )}
+            </h2>
             <FormToMaintenance className="newsletter">
               <label className="visually-hidden" htmlFor="newsletter-email">{t("footer.emailLabel")}</label>
               <input id="newsletter-email" name="email" type="email" placeholder={t("footer.emailPlaceholder")} required />

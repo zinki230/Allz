@@ -3,6 +3,7 @@ import { Barlow, Inter, Montserrat } from "next/font/google";
 import AuthProvider from "@/components/AuthProvider";
 import LocaleProvider from "@/components/LocaleProvider";
 import OnboardingGate from "@/components/OnboardingGate";
+import MobileTabBar from "@/components/MobileTabBar";
 import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
@@ -41,6 +42,9 @@ export const viewport: Viewport = {
   themeColor: "#ff8500",
   width: "device-width",
   initialScale: 1,
+  minimumScale: 0.25,
+  maximumScale: 5,
+  userScalable: true,
   viewportFit: "cover",
 };
 
@@ -58,6 +62,7 @@ export default function RootLayout({
         <LocaleProvider>
           <AuthProvider>
             {children}
+            <MobileTabBar />
             <OnboardingGate />
             <PwaRegister />
           </AuthProvider>

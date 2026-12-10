@@ -7,6 +7,7 @@ données décrite plus bas.
 
 - Maquette Figma : `CNXlw2mjXnT6ioHknzmG4b`
 - Dépôt distant : <https://github.com/zinki230/Allz>
+- Spécification complète du back-office : [`docs/CMS.md`](docs/CMS.md)
 
 ---
 
@@ -85,6 +86,7 @@ cp .env.example .env
 │   ├── bienvenue/page.tsx    # Onboarding mobile (rejouable)
 │   ├── connexion/page.tsx    # Connexion
 │   ├── inscription/page.tsx  # Inscription
+│   ├── verification/page.tsx # Vérification du code à 4 chiffres (mobile)
 │   ├── maintenance/page.tsx  # Page « En maintenance » (cible des liens génériques)
 │   ├── manifest.ts           # Manifeste PWA (nom, icônes, thème, standalone)
 │   ├── [...slug]/page.tsx    # Catch-all : toute route non conçue → maintenance
@@ -96,7 +98,8 @@ cp .env.example .env
 │   ├── AuthProvider.tsx      # Contexte de session (user, signIn, signUp, signOut)
 │   ├── AuthScreen.tsx        # Écran connexion / inscription partagé
 │   ├── LoginForm.tsx         # Formulaire de connexion + redirection `next`
-│   ├── SignupForm.tsx        # Formulaire d'inscription + redirection `next`
+│   ├── SignupForm.tsx        # Formulaire d'inscription → /verification
+│   ├── VerificationForm.tsx  # Code de vérification à 4 chiffres (mobile)
 │   ├── LocaleProvider.tsx    # Contexte de langue (FR/EN) + persistance localStorage
 │   ├── LanguageSwitcher.tsx  # Sélecteur FRA / ENG
 │   ├── Header.tsx            # Barre de recherche, nav, favoris, panier, compte
@@ -110,6 +113,7 @@ cp .env.example .env
 │   ├── OrderResult.tsx       # Écran paiement valide / échoué
 │   ├── Onboarding.tsx        # Écran de lancement + 3 slides (mobile / PWA)
 │   ├── OnboardingGate.tsx    # Premier lancement : affiche l'onboarding une seule fois
+│   ├── MobileTabBar.tsx      # Barre d'onglets mobile (Accueil / Boutique / Panier / Compte)
 │   ├── PwaRegister.tsx       # Enregistrement du service worker (production)
 │   ├── Maintenance.tsx       # Écran de maintenance localisé
 │   ├── FormToMaintenance.tsx # Formulaire sans backend → redirige vers /maintenance
@@ -257,10 +261,11 @@ La recherche du header est un formulaire `GET` vers `/boutique?q=…` : elle fon
 | `/` | Accueil (`1:2`) | ✅ | Carousel héro, marques, collections, produits populaires, bannière promo, catégories femme — tout alimenté par le catalogue |
 | `/boutique` | Boutique (`2:78`) | ✅ | Filtres collection / types / couleurs / pointure (double range) / prix (double range), tri, recherche `?q=`, bouton Appliquer et Réinitialiser, état vide, pagination, sélecteur de langue, favoris, panier, compte |
 | `/connexion` | Connexion (`75:3179`) | ✅ | Formulaire e-mail / mot de passe **fonctionnel** (session + redirection vers `next`), état « déjà connecté » avec déconnexion, options Apple et Google (→ maintenance), lien mot de passe oublié |
-| `/inscription` | Inscription (`77:3293`) | ✅ | Formulaire de création de compte **fonctionnel** (nom, e-mail, mot de passe, CGU), options Apple et Google (→ maintenance) |
+| `/inscription` | Inscription (`77:3293`) | ✅ | Formulaire de création de compte **fonctionnel** (nom, e-mail, mot de passe, CGU), options Apple et Google (→ maintenance), redirection vers `/verification` |
+| `/verification` | Vérification (`29:84`) | ✅ | Code à 4 chiffres (saisie auto-avance, retour arrière, collage), e-mail affiché, **Renvoyer le code**, **Vérifier** → page `next` |
 | `/produit/[id]` | Sélection d'élément (`84:3478`) | ✅ | Galerie, note et nombre d'avis, prix, pointures réelles du produit, quantité, carte promo, **Acheter maintenant** (→ `/commande`) et **Ajouter au panier**, description, « Vous pourriez aussi aimer » (3 produits + Voir plus) |
 | `/panier` | — (déduit de la maquette) | ✅ | Lignes du panier (image, pointure, quantité), suppression, sous-total, frais de livraison, total, accès au paiement — protégé par session |
-| `/commande` | Paiement (`107:433`) | ✅ | **Réservé aux comptes connectés** ; coordonnées (préremplies si connecté), **Orange Money / Mobile Money** avec logos, **code promo applicable/retirable**, récapitulatif (prix, frais, remise, total), validation des champs |
+| `/commande` | Paiement (`107:433`) | ✅ | **Réservé aux comptes connectés** ; onglets **Mobile / Carte** (Orange Money, Mobile Money ou carte bancaire), coordonnées (préremplies si connecté), **code promo applicable/retirable**, récapitulatif (prix, frais, remise, total), validation des champs |
 | `/commande/resultat?statut=succes\|echec` | Paiement valide (`112:720`) / échoué (`111:620`) | ✅ | Écran de confirmation vert ou rouge, **Retour à l'accueil** / **Réessayer**. Le statut viendra du retour du prestataire de paiement |
 | `/bienvenue` | Launch + Onboarding 1-3 (`29:84`) | ✅ | Écran de lancement (logo) puis 3 slides, points de progression, **Suivant / Commencer / Passer** — affiché automatiquement au premier lancement mobile ou PWA |
 | `/hors-ligne` | — | ✅ | Page affichée par le service worker sans réseau, bouton **Réessayer** |
@@ -270,13 +275,13 @@ La recherche du header est un formulaire `GET` vers `/boutique?q=…` : elle fon
 
 | Filtre | Comportement |
 | --- | --- |
-| Collection | Sélection unique (« Toutes » par défaut) |
-| Types | Multi-sélection (Slip-on, Mocassins, Basket, Sneakers, Homme, Femme, Enfant) |
-| Couleurs | Multi-sélection, pastilles cliquables |
-| Pointure | Double range borné par `sizeRange` + `sizeStep` — **réglé dans le CMS** (seed : 36 → 46, pas 1) |
-| Prix | Double range borné par `priceRange` + `priceStep` — **réglé dans le CMS** (seed : 10 000 → 25 000 FCFA, pas 500) |
-| Appliquer / corbeille | Les deux curseurs (pointure, prix) modifient un **brouillon** : « Appliquer » le valide, la corbeille remet les bornes par défaut. Les deux boutons sont désactivés quand rien n'a changé, et les poignées ne peuvent ni se croiser ni sortir des bornes |
-| Recherche | `?q=` filtré sur le nom, la collection et les types |
+| Collection | Sélection unique (« Toutes » par défaut), liste `filterCollections` |
+| Catégories | Multi-sélection (Femme, Homme, Enfant), liste `productCategories` |
+| Types | Multi-sélection (Slip-on, Mocassins, Basket, Sneakers...), liste `types` |
+| Gamme | Multi-sélection (entrée, milieu, haut, ultra haut de gamme), liste `tiers` |
+| Couleurs | Multi-sélection, liste `colors` |
+| Pointure | Liste déroulante (« Toutes les pointures » par défaut) bornée par `sizeRange` + `sizeStep` |
+| Recherche | `?q=` filtré sur le nom, la collection, les catégories et les types |
 | Pagination | Calculée depuis `pageSize` (6 produits par page dans le seed) |
 
 ---
@@ -447,7 +452,9 @@ son CMS, sans redéploiement. Elles sont normalisées côté front (`normalizeCa
 | Prix min / max | `priceRange.min` / `priceRange.max` | entiers FCFA | `min < max` ; défaut : extrêmes des `priceCfa` |
 | Pas du curseur prix | `priceStep` | entier ≥ 1 | défaut `500` |
 | Produits par page | `pageSize` | entier ≥ 1 | défaut `6` |
-| Facettes | `filterCollections`, `types`, `colors` | `string[]` | défaut `[]` |
+| Facettes | `filterCollections`, `productCategories`, `types`, `tiers`, `colors` | `string[]` | défaut `[]` (l'admin y ajoute / retire des valeurs) |
+| Gamme d'un produit | `products[].tier` | `entree` \| `milieu` \| `haut` \| `ultra` | étiquette « Certified » or pour `ultra`, bleue pour `haut` |
+| Champs produit | `products[].categories`, `.types`, `.colors`, `.sizes`, `.tier` | `string[]` / `number[]` | tous requis à l'enregistrement : ce sont les valeurs des filtres boutique |
 | Frais de livraison | `checkout.deliveryFee` | entier FCFA ≥ 0 | affiché sur `/panier` et `/commande` ; défaut `300` |
 | Code promo | `checkout.promo.code` | chaîne | comparé en majuscules ; vide = aucun code accepté |
 | Remise du code | `checkout.promo.percent` | entier 0-100 | appliqué au sous-total ; défaut `0` |
@@ -700,10 +707,16 @@ Ne jamais renvoyer de stack trace ni de message SQL au client.
 
 État actuel : **0 erreur ESLint** (23 avertissements `@next/next/no-img-element`,
 volontaires tant que les dimensions d'images ne sont pas normalisées côté CMS),
-**0 erreur TypeScript**, **build OK** sur les 16 routes (`/`, `/boutique`,
+**0 erreur TypeScript**, **build OK** sur les 17 routes (`/`, `/boutique`,
 `/produit/[id]`, `/panier`, `/commande`, `/commande/resultat`, `/bienvenue`,
-`/hors-ligne`, `/connexion`, `/inscription`, `/maintenance`, `/*`,
+`/hors-ligne`, `/connexion`, `/inscription`, `/verification`, `/maintenance`, `/*`,
 `manifest.webmanifest`, icônes et `/apple-icon.png`).
+
+La barre d'onglets mobile (Accueil / Boutique / Panier / Compte) est montée dans
+le layout et ne s'affiche qu'en dessous de 720 px. Le paiement propose les onglets
+**Mobile** (Orange Money / MTN MoMo) et **Carte** (numéro, expiration, CVV). Le fond
+`public/images/background.png` est appliqué au `body` et transparaît sous les
+surfaces blanches translucides.
 
 Contrôles manuels effectués sur le serveur de développement : `/commande`,
 `/commande/resultat` et `/panier` renvoient bien `307` vers
@@ -725,7 +738,7 @@ valider dans un navigateur.
 | Allz S | Paiement | `107:433` |
 | Allz S | Paiement échoué | `111:620` |
 | Allz S | Paiement valide | `112:720` |
-| Allz S | Launch / Onboarding 1-3 (mobile) | `29:84` (37:393, 40:441, 46:682, 46:710) |
+| Allz S | Mobile / PWA : launch, onboarding, accueil, boutique, panier, fiche, paiement, vérification | `29:84` (37:393, 40:441, 46:682, 46:710) |
 
 Les images exportées de la maquette sont dans `public/images/` (onboarding, logos
 Orange Money / MTN MoMo inclus).

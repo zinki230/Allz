@@ -21,18 +21,30 @@ export default function HomePage() {
       <HeroCarousel slides={catalog.heroSlides} />
 
       <main>
-        <div className="wrap section">
-          <div className="brands">
-            <span className="brands__label">{t("home.brands")}</span>
-            <div className="brands__logos">
-              {catalog.brands.map((brand) => (
-                <img key={brand.src} src={brand.src} alt={brand.alt} width={brand.size} height={brand.size} loading="lazy" />
+        <section className="brands-section" aria-label={t("home.brands")}>
+          <div className="brands__logos">
+            <div className="brands__track">
+              {/* Plusieurs copies : la piste reste toujours plus large que
+                  l'écran, même sur un très grand moniteur ou en dézoom. */}
+              {[0, 1, 2, 3].map((group) => (
+                <div className="brands__group" key={group} aria-hidden={group === 0 ? undefined : true}>
+                  {catalog.brands.map((brand) => (
+                    <img
+                      key={`${group}-${brand.src}`}
+                      src={brand.src}
+                      alt={group === 0 ? brand.alt : ""}
+                      width={brand.size}
+                      height={brand.size}
+                    />
+                  ))}
+                </div>
               ))}
             </div>
-            <Link className="brands__more" href="/boutique">{t("home.seeAll")}</Link>
           </div>
+        </section>
 
-          <div className="section-head" style={{ marginTop: "clamp(32px, 4vw, 60px)" }}>
+        <div className="wrap section">
+          <div className="section-head">
             <h2 className="section-title">{t("home.collections")}</h2>
             <Link className="link-quiet" href="/boutique">{t("home.seeAll")}</Link>
           </div>
@@ -63,6 +75,7 @@ export default function HomePage() {
                 reviews={product.reviews}
                 image={product.image}
                 alt={product.alt}
+                tier={product.tier}
                 href={`/produit/${product.id}`}
               />
             ))}

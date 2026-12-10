@@ -55,6 +55,22 @@ export type CheckoutSettings = {
   promo: PromoRule;
 };
 
+/* Gammes éditées dans l'admin : une valeur par gamme. */
+export type ProductTier = "entree" | "milieu" | "haut" | "ultra";
+
+/* Couleur de l'étiquette « Certified » selon la gamme. */
+export type TierBadge = "gold" | "blue";
+
+export const DEFAULT_TIERS: ProductTier[] = ["entree", "milieu", "haut", "ultra"];
+
+const TIER_BADGES: Record<string, TierBadge> = { haut: "blue", ultra: "gold" };
+
+/** Étiquette affichée pour une gamme (or = ultra haut de gamme, bleu = haut de gamme). */
+export function tierBadge(tier?: string): TierBadge | null {
+  if (!tier) return null;
+  return TIER_BADGES[tier] ?? null;
+}
+
 export type Product = {
   id: string;
   name: string;
@@ -66,9 +82,14 @@ export type Product = {
   rating: number;
   reviews: number;
   collection: string;
+  /* Catégories d'acheteur (Femme, Homme, Enfant), liste gérée par l'admin */
+  categories: string[];
+  /* Types d'articles (Basket, Mocassins, ...), liste gérée par l'admin */
   types: string[];
   colors: string[];
   sizes: number[];
+  /* Gamme du produit, choisie à l'enregistrement dans l'admin */
+  tier?: ProductTier;
   popular?: boolean;
 };
 
@@ -83,8 +104,12 @@ export type Catalog = {
   onboarding: OnboardingSlide[];
   checkout: CheckoutSettings;
   filterCollections: string[];
+  /* Listes éditables dans l'admin : ajout / retrait pilotent les filtres boutique */
+  productCategories: string[];
   types: string[];
   colors: string[];
+  /* Gammes proposées dans le formulaire produit et le filtre boutique */
+  tiers: ProductTier[];
   /* Réglages édités par l'admin dans le CMS */
   sizeRange: CatalogRange;
   priceRange: CatalogRange;
@@ -144,7 +169,11 @@ function resolveRange(raw: CatalogRange | undefined, fallback: CatalogRange | nu
  * plutôt que de casser les curseurs.
  */
 export function normalizeCatalog(raw: Catalog): Catalog {
-  const products = Array.isArray(raw.products) ? raw.products : [];
+  const products = (Array.isArray(raw.products) ? raw.products : []).map((product) => ({
+    ...product,
+    categories: product.categories ?? [],
+    types: product.types ?? [],
+  }));
   const sizes = boundsFrom(products.flatMap((product) => product.sizes ?? []));
   const prices = boundsFrom(products.map((product) => product.priceCfa));
 
@@ -154,8 +183,10 @@ export function normalizeCatalog(raw: Catalog): Catalog {
     onboarding: Array.isArray(raw.onboarding) ? raw.onboarding : [],
     checkout: resolveCheckout(raw.checkout),
     filterCollections: raw.filterCollections ?? [],
+    productCategories: raw.productCategories ?? [],
     types: raw.types ?? [],
     colors: raw.colors ?? [],
+    tiers: Array.isArray(raw.tiers) && raw.tiers.length ? raw.tiers : DEFAULT_TIERS,
     sizeRange: resolveRange(raw.sizeRange, sizes),
     priceRange: resolveRange(raw.priceRange, prices),
     sizeStep: Math.max(1, toInt(raw.sizeStep, DEFAULT_SIZE_STEP)),

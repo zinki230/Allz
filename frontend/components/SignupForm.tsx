@@ -17,10 +17,11 @@ export default function SignupForm({ next }: { next: string }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
+    const email = String(data.get("email") ?? "");
     setBusy(true);
     const failure = await signUp(
       String(data.get("name") ?? ""),
-      String(data.get("email") ?? ""),
+      email,
       String(data.get("password") ?? "")
     );
     setBusy(false);
@@ -29,7 +30,11 @@ export default function SignupForm({ next }: { next: string }) {
       setError(failure as MessageKey);
       return;
     }
-    router.replace(next);
+
+    // Étape de vérification par code (maquette mobile) avant d'ouvrir la session.
+    router.replace(
+      `/verification?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+    );
   }
 
   if (user) {

@@ -11,6 +11,7 @@ import { clearCart, useCart } from "@/lib/cart";
 import { formatCfa, promoDiscount, type Catalog } from "@/lib/catalog";
 
 type Method = "orange" | "mobile";
+type PaymentMode = "mobile" | "card";
 
 export default function Checkout({ catalog }: { catalog: Catalog }) {
   const { t } = useLocale();
@@ -29,6 +30,8 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
   const [email, setEmail] = useState(user?.email ?? "");
   const [phone, setPhone] = useState("");
   const [method, setMethod] = useState<Method>("mobile");
+  const [mode, setMode] = useState<PaymentMode>("mobile");
+  const [card, setCard] = useState({ number: "", expiry: "", cvv: "" });
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const [promoInput, setPromoInput] = useState("");
@@ -69,6 +72,12 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
   function validate(): string | null {
     if (names.trim().length < 2) return t("checkout.errorNames");
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return t("checkout.errorEmail");
+    if (mode === "card") {
+      if (card.number.replace(/\s/g, "").length !== 16) return t("checkout.errorCardNumber");
+      if (!/^(0[1-9]|1[0-2])\/\d{2}$/.test(card.expiry.trim())) return t("checkout.errorCardExpiry");
+      if (!/^\d{3,4}$/.test(card.cvv.trim())) return t("checkout.errorCardCvv");
+      return null;
+    }
     if (!/^\+?[0-9 ()-]{8,}$/.test(phone.trim())) return t("checkout.errorPhone");
     return null;
   }
@@ -86,7 +95,7 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
     // Aucun paiement réel n'est branché : le backend (Orange Money / MTN MoMo)
     // revalidera le code promo, recalculera le total et renverra `succes` ou
     // `echec` dans l'URL de retour.
-    // À envoyer à l'API : { customer, items, payment: method, promoCode }.
+    // À envoyer à l'API : { customer, items, payment: mode === "card" ? "card" : method, promoCode }.
     clearCart();
     router.push("/commande/resultat?statut=succes");
   }
@@ -117,6 +126,27 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
           ) : (
             <form className="checkout__grid" onSubmit={handleSubmit} noValidate>
               <div className="checkout__fields">
+                <div className="pay-tabs" role="tablist" aria-label={t("checkout.method")}>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === "mobile"}
+                    className={`pay-tabs__tab${mode === "mobile" ? " is-active" : ""}`}
+                    onClick={() => setMode("mobile")}
+                  >
+                    {t("checkout.mobileTab")}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={mode === "card"}
+                    className={`pay-tabs__tab${mode === "card" ? " is-active" : ""}`}
+                    onClick={() => setMode("card")}
+                  >
+                    {t("checkout.cardTab")}
+                  </button>
+                </div>
+
                 <label className="checkout__label" htmlFor="checkout-names">
                   {t("checkout.names")}
                 </label>
@@ -142,21 +172,85 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
                   autoComplete="email"
                 />
 
-                <label className="checkout__label" htmlFor="checkout-phone">
-                  {t("checkout.phone")}
-                </label>
-                <input
-                  id="checkout-phone"
-                  className="checkout__input"
-                  type="tel"
-                  value={phone}
-                  onChange={(event) => setPhone(event.target.value)}
-                  placeholder={t("checkout.phonePlaceholder")}
-                  autoComplete="tel"
-                />
+                {mode === "mobile" ? (
+                  <>
+                    <label className="checkout__label" htmlFor="checkout-phone">
+                      {t("checkout.phone")}
+                    </label>
+                    <input
+                      id="checkout-phone"
+                      className="checkout__input"
+                      type="tel"
+                      value={phone}
+                      onChange={(event) => setPhone(event.target.value)}
+                      placeholder={t("checkout.phonePlaceholder")}
+                      autoComplete="tel"
+                    />
+                  </>
+                ) : null}
 
-                <span className="checkout__label">{t("checkout.method")}</span>
-                <div className="methods" role="radiogroup" aria-label={t("checkout.method")}>
+                {mode === "card" ? (
+                  <div className="card-fields">
+                    <label className="checkout__label" htmlFor="checkout-card-number">
+                      {t("checkout.cardNumber")}
+                    </label>
+                    <input
+                      id="checkout-card-number"
+                      className="checkout__input"
+                      inputMode="numeric"
+                      value={card.number}
+                      onChange={(event) =>
+                        setCard({
+                          ...card,
+                          number: event.target.value
+                            .replace(/\D/g, "")
+                            .slice(0, 16)
+                            .replace(/(.{4})/g, "$1 ")
+                            .trim(),
+                        })
+                      }
+                      placeholder="0000 0000 0000 0000"
+                      autoComplete="cc-number"
+                    />
+                    <div className="card-fields__row">
+                      <label className="checkout__label" htmlFor="checkout-card-expiry">
+                        {t("checkout.cardExpiry")}
+                        <input
+                          id="checkout-card-expiry"
+                          className="checkout__input"
+                          inputMode="numeric"
+                          value={card.expiry}
+                          onChange={(event) => {
+                            const digits = event.target.value.replace(/\D/g, "").slice(0, 4);
+                            const formatted = digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+                            setCard({ ...card, expiry: formatted });
+                          }}
+                          placeholder={t("checkout.cardExpiryPlaceholder")}
+                          autoComplete="cc-exp"
+                        />
+                      </label>
+                      <label className="checkout__label" htmlFor="checkout-card-cvv">
+                        {t("checkout.cardCvv")}
+                        <input
+                          id="checkout-card-cvv"
+                          className="checkout__input"
+                          inputMode="numeric"
+                          value={card.cvv}
+                          onChange={(event) =>
+                            setCard({ ...card, cvv: event.target.value.replace(/\D/g, "").slice(0, 4) })
+                          }
+                          placeholder="CVV"
+                          autoComplete="cc-csc"
+                        />
+                      </label>
+                    </div>
+                  </div>
+                ) : null}
+
+                {mode === "mobile" ? (
+                  <>
+                    <span className="checkout__label">{t("checkout.method")}</span>
+                    <div className="methods" role="radiogroup" aria-label={t("checkout.method")}>
                   <button
                     type="button"
                     role="radio"
@@ -178,6 +272,8 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
                     <span>{t("checkout.mobileMoney")}</span>
                   </button>
                 </div>
+                  </>
+                ) : null}
 
                 {error ? (
                   <p className="checkout__error" role="alert">

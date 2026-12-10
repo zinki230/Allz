@@ -5,10 +5,12 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import CertifiedBadge from "@/components/CertifiedBadge";
 import ProductCard from "@/components/ProductCard";
 import { useAuth } from "@/components/AuthProvider";
 import { useLocale } from "@/components/LocaleProvider";
 import { addToCart } from "@/lib/cart";
+import ReviewForm from "@/components/ReviewForm";
 import { toggleFavorite, useIsFavorite } from "@/lib/favorites";
 import { formatCfa, productSizesLabel, type Product } from "@/lib/catalog";
 
@@ -30,6 +32,7 @@ export default function ProductDetail({
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState(false);
+  const [shared, setShared] = useState(false);
 
   const description = product.description?.[locale] ?? product.description?.fr ?? "";
 
@@ -63,6 +66,27 @@ export default function ProductDetail({
     if (chosen === null || !requireAccount()) return;
     addToCart(product.id, chosen, quantity);
     router.push("/commande");
+  }
+
+  /** Partage natif (Web Share API) avec repli : copie du lien dans le presse-papiers. */
+  async function handleShare() {
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: product.name, text: product.name, url });
+        return;
+      } catch {
+        // Partage annulé par l'utilisateur : on ne copie pas le lien à sa place.
+        return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setShared(true);
+      window.setTimeout(() => setShared(false), 2500);
+    } catch {
+      setError(t("product.shareError"));
+    }
   }
 
   function handleFavorite() {
@@ -117,15 +141,13 @@ export default function ProductDetail({
                 </div>
               ) : null}
             </div>
-
-            <div className="product__description">
-              <h2 className="product__description-title">{t("product.description")}</h2>
-              <p className="product__description-text">{description}</p>
-            </div>
           </div>
 
           <div className="product__info">
-            <h1 className="product__name">{product.name}</h1>
+            <div className="product__title-row">
+              <h1 className="product__name">{product.name}</h1>
+              <CertifiedBadge tier={product.tier} />
+            </div>
 
             <div className="product__rating">
               <span className="product__stars" aria-hidden="true">
@@ -140,24 +162,48 @@ export default function ProductDetail({
 
             <p className="product__price">{formatCfa(product.priceCfa)}</p>
             <p className="product__meta">
-              {product.types.map(tv).join(" · ")} · {t("product.sizes")} {productSizesLabel(product)}
+              {[...product.categories, ...product.types].map(tv).join(" · ")} · {t("product.sizes")} {
+                productSizesLabel(product)
+              }
             </p>
+
+            <div className="product__description">
+              <h2 className="product__description-title">{t("product.description")}</h2>
+              <p className="product__description-text">{description}</p>
+            </div>
 
             <div className="product__field">
               <div className="product__field-head">
                 <span className="product__label">{t("product.size")}</span>
-                <button
-                  className={`product__fav${favorite ? " is-fav" : ""}`}
-                  type="button"
-                  aria-label={t("product.addFavorite", { name: product.name })}
-                  aria-pressed={favorite}
-                  onClick={handleFavorite}
-                >
-                  <svg viewBox="0 0 24 24" fill={favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
-                  </svg>
-                </button>
+                <div className="product__field-tools">
+                  <button
+                    className={`product__share${shared ? " is-done" : ""}`}
+                    type="button"
+                    aria-label={t("product.share", { name: product.name })}
+                    title={t("product.share", { name: product.name })}
+                    onClick={handleShare}
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M12 15V3m0 0L8.5 6.5M12 3l3.5 3.5" />
+                      <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
+                    </svg>
+                  </button>
+                  <button
+                    className={`product__fav${favorite ? " is-fav" : ""}`}
+                    type="button"
+                    aria-label={t("product.addFavorite", { name: product.name })}
+                    aria-pressed={favorite}
+                    onClick={handleFavorite}
+                  >
+                    <svg viewBox="0 0 24 24" fill={favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
+                    </svg>
+                  </button>
+                </div>
               </div>
+              <span className="visually-hidden" role="status" aria-live="polite">
+                {shared ? t("product.linkCopied") : ""}
+              </span>
               <div className="product__sizes" role="group" aria-label={t("product.size")}>
                 {product.sizes.map((value) => (
                   <button
@@ -197,18 +243,12 @@ export default function ProductDetail({
               </div>
             </div>
 
-            <div className="product__promo">
-              <p className="product__promo-title">{t("product.promoTitle")}</p>
-              <p className="product__promo-text">{t("product.promoText")}</p>
-            </div>
-
-            {error ? (
-              <p className="product__error" role="alert">
-                {error}
-              </p>
-            ) : null}
-
             <div className="product__actions">
+              {error ? (
+                <p className="product__error" role="alert">
+                  {error}
+                </p>
+              ) : null}
               <button className="product__buy" type="button" onClick={handleBuy}>
                 {t("product.buyNow")}
               </button>
@@ -216,6 +256,15 @@ export default function ProductDetail({
                 {added ? t("product.added") : t("product.addToCart")}
               </button>
             </div>
+
+            <div className="product__promo">
+              <p className="product__promo-title">{t("product.promoTitle")}</p>
+              <p className="product__promo-text">{t("product.promoText")}</p>
+            </div>
+
+            {user ? (
+              <ReviewForm productId={product.id} />
+            ) : null}
 
             {user ? (
               <Link className="product__cart-link" href="/panier">
@@ -248,6 +297,7 @@ export default function ProductDetail({
                   reviews={item.reviews}
                   image={item.image}
                   alt={item.alt}
+                  tier={item.tier}
                   href={`/produit/${item.id}`}
                 />
               ))}

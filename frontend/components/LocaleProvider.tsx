@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import {
   translate,
@@ -19,23 +19,37 @@ type LocaleContextValue = {
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
 const STORAGE_KEY = "allz-locale";
+const LOCALE_EVENT = "allz:locale";
 
+function readLocale(): Locale {
+  const stored = window.localStorage.getItem(STORAGE_KEY);
+  return stored === "en" ? "en" : "fr";
+}
+
+function subscribe(onChange: () => void): () => void {
+  window.addEventListener(LOCALE_EVENT, onChange);
+  window.addEventListener("storage", onChange);
+  return () => {
+    window.removeEventListener(LOCALE_EVENT, onChange);
+    window.removeEventListener("storage", onChange);
+  };
+}
+
+/**
+ * Le snapshot serveur est toujours « fr » : le premier rendu client est donc
+ * identique au HTML SSR. La langue mémorisée est appliquée juste après
+ * l'hydratation via `useSyncExternalStore`, sans mismatch.
+ */
 export default function LocaleProvider({ children }: { children: ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>(() => {
-    if (typeof window !== "undefined") {
-      const stored = window.localStorage.getItem(STORAGE_KEY);
-      if (stored === "fr" || stored === "en") return stored as Locale;
-    }
-    return "fr";
-  });
+  const locale = useSyncExternalStore(subscribe, readLocale, () => "fr" as Locale);
 
   useEffect(() => {
     document.documentElement.lang = locale;
   }, [locale]);
 
   const setLocale = useCallback((next: Locale) => {
-    setLocaleState(next);
     window.localStorage.setItem(STORAGE_KEY, next);
+    window.dispatchEvent(new Event(LOCALE_EVENT));
   }, []);
 
   const t = useCallback(
