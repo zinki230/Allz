@@ -108,7 +108,7 @@ export default function Shop({ catalog, initialQuery = "" }: { catalog: Catalog;
 
   return (
     <div className="shop">
-      <Header variant="shop" />
+      <Header variant="shop" filtersOpen={filtersOpen} onToggleFilters={() => setFiltersOpen((open) => !open)} initialQuery={initialQuery} />
       <main className={`wrap shop__layout${filtersOpen ? "" : " shop__layout--full"}`}>
         <div className="shop__toolbar">
           <button
@@ -116,12 +116,15 @@ export default function Shop({ catalog, initialQuery = "" }: { catalog: Catalog;
             type="button"
             aria-expanded={filtersOpen}
             aria-controls="shop-filters"
+            aria-label={t("shop.filters")}
             onClick={() => setFiltersOpen((open) => !open)}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" aria-hidden="true">
-              <path d="M4 7h16M4 12h16M4 17h10" />
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" aria-hidden="true">
+              <path d="M4 7h10M4 12h16M4 17h6" />
+              <circle cx="16" cy="7" r="2" />
+              <circle cx="8" cy="17" r="2" />
             </svg>
-            {t("shop.filters")}
+            <span className="visually-hidden">{t("shop.filters")}</span>
           </button>
         </div>
 
@@ -251,7 +254,16 @@ export default function Shop({ catalog, initialQuery = "" }: { catalog: Catalog;
         ) : null}
 
         <section aria-labelledby="shop-title">
-          <h1 className="shop__title" id="shop-title">{t("shop.title")}</h1>
+          <h1 className="shop__title" id="shop-title">
+            {query.trim() ? (
+              <>
+                {t("shop.searchResultsFor")}{" "}
+                <span className="shop__title-query">{query.trim()}</span>
+              </>
+            ) : (
+              t("shop.title")
+            )}
+          </h1>
           <div className="shop__grid" style={{ marginTop: "clamp(18px, 2vw, 28px)" }}>
             {slice.length === 0 ? (
               <div className="shop__empty">
@@ -274,6 +286,7 @@ export default function Shop({ catalog, initialQuery = "" }: { catalog: Catalog;
                   image={product.image}
                   alt={product.alt}
                   tier={product.tier}
+                  compact
                   href={`/produit/${product.id}`}
                 />
               ))

@@ -288,6 +288,24 @@ input {
   color: var(--line);
 }
 
+.search__filter {
+  display: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.search__filter svg {
+  width: 20px;
+  height: 20px;
+}
+
 .lang {
   font-size: clamp(14px, 1.6vw, 24px);
   font-weight: 500;
@@ -722,6 +740,32 @@ input {
   font-style: italic;
   font-weight: 300;
   line-height: 1.35;
+}
+
+.card__price-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 6px;
+}
+
+.card__price-row .card__price {
+  font-size: clamp(14px, 1.25vw, 18px);
+  white-space: nowrap;
+}
+
+.card__price-row .card__rating {
+  margin-top: 0;
+  padding-top: 0;
+  font-size: clamp(11px, 1vw, 14px);
+  white-space: nowrap;
+}
+
+.card__price-row .card__rating svg {
+  width: 15px;
+  height: 15px;
 }
 
 .card__rating {
@@ -1197,6 +1241,10 @@ input {
   font-weight: 700;
   font-size: clamp(24px, 2.2vw, 32px);
   line-height: 0.92;
+}
+
+.shop__title-query {
+  color: var(--orange);
 }
 
 .shop__layout {
@@ -3105,10 +3153,57 @@ input {
   }
 
   .grid-products,
-  .shop__grid,
   .categories,
   .footer__grid {
     grid-template-columns: 1fr;
+  }
+
+  .shop__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  /* Figma — résultats de recherche mobile : une seule carte gris clair,
+     image directement dessus, sans fond interne ni ombre supplémentaire. */
+  .shop__grid .card--compact {
+    gap: 3px;
+    padding: 14px 14px 16px;
+    border-radius: 24px;
+    background: #f4f4f4;
+    box-shadow: none;
+  }
+
+  .shop__grid .card--compact .card__media {
+    aspect-ratio: 1.35;
+    border-radius: 0;
+    background: transparent;
+    overflow: visible;
+  }
+
+  .shop__grid .card--compact .card__media img {
+    object-fit: contain;
+    filter: drop-shadow(0 8px 8px rgba(0, 0, 0, 0.14));
+  }
+
+  .shop__grid .card--compact .card__name {
+    margin-top: 8px;
+    font-family: var(--font-body);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  .shop__grid .card--compact .card__meta {
+    display: block;
+    font-size: 11px;
+    font-style: normal;
+    font-weight: 400;
+    color: var(--grey-1);
+    line-height: 1.3;
+  }
+
+  .shop__grid .card--compact .card__meta span {
+    display: block;
   }
 
   .collections {
@@ -3152,6 +3247,106 @@ input {
 
   .footer__legal {
     margin-left: 0;
+  }
+
+  /* Boutique mobile : en-tête épuré, barre de recherche pleine largeur,
+     icône de filtre intégrée, grille 2 colonnes. */
+  .shop .brand,
+  .shop .lang-switcher,
+  .shop .pill-link,
+  .shop .avatar {
+    display: none;
+  }
+
+  .shop .header__inner {
+    padding-block: 12px;
+    gap: 12px;
+  }
+
+  .shop .shop-bar {
+    width: 100%;
+    margin-left: 0;
+    flex-wrap: nowrap;
+  }
+
+  .shop .search {
+    width: 100%;
+    height: 48px;
+    border-radius: 16px;
+    border-color: transparent;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+  }
+
+  .search__filter {
+    display: inline-grid;
+    place-items: center;
+  }
+
+  /* Le bouton d'en-tête n'est affiché qu'en mobile. Le bouton « Filtres »
+     reste présent dans la page sur desktop, mais devient une icône seule
+     sur mobile : le panneau contient exactement les filtres desktop. */
+  .shop__toolbar {
+    display: none;
+  }
+
+  .shop .shop__layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+    padding-block: 16px 44px;
+  }
+
+  .shop .filters {
+    display: block;
+    padding: 18px;
+    border-radius: 20px;
+    background: #fff;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  }
+
+  .shop .filters__group {
+    margin-top: 0;
+  }
+
+  .shop .filters__group + .filters__group {
+    margin-top: 18px;
+    padding-top: 18px;
+    border-top: 1px solid #e5e5e5;
+  }
+
+  .shop__title {
+    font-family: var(--font-body);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.25;
+  }
+
+  .filters-toggle {
+    display: inline-flex;
+    align-items: center;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .shop .search__filter {
+    display: inline-grid;
+  }
+
+  .shop .pagination {
+    margin-top: 24px;
+  }
+
+  .shop .pagination__page {
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+  }
+
+  .shop .pagination__page.is-current {
+    background: var(--orange);
+    color: #fff;
   }
 
   .auth__providers {

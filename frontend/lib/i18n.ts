@@ -9,7 +9,7 @@ const fr = {
   "nav.kids": "Enfants",
 
   "header.searchLabel": "Rechercher un produit",
-  "header.searchPlaceholder": "Rechercher un produit",
+  "header.searchPlaceholder": "Rechercher une chaussure, un style...",
   "header.favorites": "Favoris",
   "header.cart": "Panier",
   "header.account": "Mon compte",
@@ -45,6 +45,7 @@ const fr = {
   "home.womenCategories": "Catégories femme",
 
   "shop.title": "Chaussures",
+  "shop.searchResultsFor": "Recherche trouvées pour",
   "shop.filters": "Filtres",
   "shop.collections": "Collections",
   "shop.categories": "Catégories",
@@ -220,7 +221,7 @@ const en: Record<MessageKey, string> = {
   "nav.kids": "Kids",
 
   "header.searchLabel": "Search for a product",
-  "header.searchPlaceholder": "Search for a product",
+  "header.searchPlaceholder": "Search for a shoe, a style...",
   "header.favorites": "Favorites",
   "header.cart": "Cart",
   "header.account": "My account",
@@ -256,6 +257,7 @@ const en: Record<MessageKey, string> = {
   "home.womenCategories": "Women's categories",
 
   "shop.title": "Shoes",
+  "shop.searchResultsFor": "Search results for",
   "shop.filters": "Filters",
   "shop.collections": "Collections",
   "shop.categories": "Categories",

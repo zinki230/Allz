@@ -1,0 +1,9 @@
+# Références design locales — ne pas envoyer sur GitHub
+/design/
+
+# Outils Freebuff (local)
+/.freebuff/
+frontend/.freebuff/
+/*.png
+/*.jpg
+/*.jpeg
