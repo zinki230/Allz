@@ -1,9 +1,9 @@
-import AuthScreen from '@/features/auth/components/AuthScreen';
-import { safeNextPath } from '@/features/auth/lib/session';
+import AuthScreen from "@/components/AuthScreen";
+import { safeNextPath } from "@/lib/session";
 
 export const metadata = {
-  title: 'Inscription — Allz',
-  description: 'Créez votre compte Allz et recevez -10 % sur votre première commande.',
+  title: "Inscription — Allz",
+  description: "Créez votre compte Allz et recevez -10 % sur votre première commande.",
 };
 
 export default async function InscriptionPage({

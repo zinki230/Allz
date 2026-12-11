@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useRouter } from 'next/navigation';
-import type { ReactNode } from 'react';
+import { useRouter } from "next/navigation";
+import type { ReactNode } from "react";
 
 type FormToMaintenanceProps = {
   className?: string;
@@ -18,7 +18,7 @@ export default function FormToMaintenance({ className, role, children }: FormToM
       role={role}
       onSubmit={(event) => {
         event.preventDefault();
-        router.push('/maintenance');
+        router.push("/maintenance");
       }}
     >
       {children}

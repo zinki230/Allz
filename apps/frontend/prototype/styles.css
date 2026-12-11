@@ -27,9 +27,9 @@
   --shadow-card: 0 4px 14.7px rgba(0, 0, 0, 0.16);
   --shadow-panel: 0 3px 17.7px rgba(0, 0, 0, 0.31);
 
-  --font-display: 'Barlow', 'Helvetica Neue', Arial, sans-serif;
-  --font-body: 'Inter', 'Helvetica Neue', Arial, sans-serif;
-  --font-brand: 'Montserrat', 'Helvetica Neue', Arial, sans-serif;
+  --font-display: "Barlow", "Helvetica Neue", Arial, sans-serif;
+  --font-body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --font-brand: "Montserrat", "Helvetica Neue", Arial, sans-serif;
 }
 
 *,
@@ -207,7 +207,7 @@ input {
 }
 
 .nav__link.is-active::after {
-  content: '';
+  content: "";
   position: absolute;
   left: 0;
   right: 0;
@@ -231,9 +231,7 @@ input {
   display: grid;
   place-items: center;
   color: var(--paper);
-  transition:
-    transform 0.18s ease,
-    background 0.18s ease;
+  transition: transform 0.18s ease, background 0.18s ease;
 }
 
 .socials__link:hover {
@@ -303,9 +301,7 @@ input {
   font-weight: 700;
   font-size: clamp(14px, 1.7vw, 20px);
   white-space: nowrap;
-  transition:
-    background 0.18s ease,
-    color 0.18s ease;
+  transition: background 0.18s ease, color 0.18s ease;
 }
 
 .pill-link:hover {
@@ -344,10 +340,7 @@ input {
   font-style: italic;
   font-size: clamp(15px, 1.65vw, 24px);
   white-space: nowrap;
-  transition:
-    transform 0.16s ease,
-    background 0.16s ease,
-    color 0.16s ease;
+  transition: transform 0.16s ease, background 0.16s ease, color 0.16s ease;
 }
 
 .btn:hover {
@@ -440,13 +433,14 @@ input {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.88) 0%,
-    rgba(0, 0, 0, 0.62) 38%,
-    rgba(0, 0, 0, 0.12) 72%,
-    rgba(0, 0, 0, 0.05) 100%
-  );
+  background:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.88) 0%,
+      rgba(0, 0, 0, 0.62) 38%,
+      rgba(0, 0, 0, 0.12) 72%,
+      rgba(0, 0, 0, 0.05) 100%
+    );
 }
 
 .hero__content {
@@ -531,9 +525,7 @@ input {
   border-radius: 50%;
   filter: grayscale(1) contrast(1.05);
   opacity: 0.85;
-  transition:
-    filter 0.2s ease,
-    opacity 0.2s ease;
+  transition: filter 0.2s ease, opacity 0.2s ease;
 }
 
 .brands__logos img:hover {
@@ -596,9 +588,7 @@ input {
   padding: clamp(12px, 1.2vw, 16px) clamp(12px, 1.2vw, 16px) clamp(18px, 1.6vw, 24px);
   border-radius: var(--r-card);
   background: var(--card);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .card:hover {
@@ -669,9 +659,7 @@ input {
   width: clamp(20px, 1.9vw, 27px);
   height: clamp(20px, 1.9vw, 27px);
   color: #1d1d1d;
-  transition:
-    color 0.16s ease,
-    transform 0.16s ease;
+  transition: color 0.16s ease, transform 0.16s ease;
 }
 
 .card__fav:hover {
@@ -745,12 +733,7 @@ input {
 .promo__scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.72) 0%,
-    rgba(0, 0, 0, 0.18) 62%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.72) 0%, rgba(0, 0, 0, 0.18) 62%, transparent 100%);
 }
 
 .promo > *:not(.promo__bg):not(.promo__scrim) {
@@ -791,10 +774,7 @@ input {
   font-size: clamp(14px, 1.4vw, 20px);
   font-weight: 500;
   box-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
-  transition:
-    background 0.18s ease,
-    color 0.18s ease,
-    transform 0.16s ease;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.16s ease;
 }
 
 .promo__cta:hover {
@@ -839,15 +819,10 @@ input {
 }
 
 .category::after {
-  content: '';
+  content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(
-    90deg,
-    rgba(0, 0, 0, 0.68) 0%,
-    rgba(0, 0, 0, 0.15) 70%,
-    transparent 100%
-  );
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.68) 0%, rgba(0, 0, 0, 0.15) 70%, transparent 100%);
 }
 
 .category__label {
@@ -1102,7 +1077,7 @@ input {
 }
 
 .check input:checked::after {
-  content: '';
+  content: "";
   width: 8px;
   height: 8px;
   background: var(--paper);
@@ -1124,13 +1099,7 @@ input {
   flex: 1;
   height: 4px;
   border-radius: 3px;
-  background: linear-gradient(
-    90deg,
-    var(--orange) 0%,
-    var(--orange) 45%,
-    var(--grey-4) 45%,
-    var(--grey-4) 100%
-  );
+  background: linear-gradient(90deg, var(--orange) 0%, var(--orange) 45%, var(--grey-4) 45%, var(--grey-4) 100%);
 }
 
 .range-actions {
@@ -1233,11 +1202,11 @@ input {
 }
 
 .auth--login {
-  background-image: url('images/auth-login-bg.png');
+  background-image: url("images/auth-login-bg.png");
 }
 
 .auth--signup {
-  background-image: url('images/auth-signup-bg.png');
+  background-image: url("images/auth-signup-bg.png");
 }
 
 .auth__scrim {
@@ -1297,9 +1266,7 @@ input {
   place-items: center;
   background: var(--paper);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-  transition:
-    border-color 0.18s ease,
-    transform 0.18s ease;
+  transition: border-color 0.18s ease, transform 0.18s ease;
 }
 
 .auth__provider:hover {
@@ -1324,7 +1291,7 @@ input {
 
 .auth__divider::before,
 .auth__divider::after {
-  content: '';
+  content: "";
   flex: 1;
   height: 2px;
   background: #cccccc;
@@ -1352,9 +1319,7 @@ input {
   font-size: 13px;
   color: var(--ink);
   box-shadow: 0 2px 11.3px rgba(0, 0, 0, 0.11);
-  transition:
-    border-color 0.16s ease,
-    box-shadow 0.16s ease;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .field__input::placeholder {
@@ -1418,7 +1383,7 @@ input {
 }
 
 .auth__check input::after {
-  content: '';
+  content: "";
   width: 10px;
   height: 10px;
   background: var(--paper);
@@ -1447,9 +1412,7 @@ input {
   font-size: 15px;
   font-weight: 500;
   box-shadow: var(--shadow-card);
-  transition:
-    background 0.18s ease,
-    transform 0.16s ease;
+  transition: background 0.18s ease, transform 0.16s ease;
 }
 
 .auth__submit:hover {
@@ -1608,8 +1571,7 @@ html {
 .reveal {
   opacity: 0;
   transform: translateY(22px);
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
+  transition: opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
     transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
   transition-delay: var(--reveal-delay, 0ms);
 }
@@ -1647,3 +1609,4 @@ html {
 .field__reveal.is-on {
   color: var(--orange);
 }
+

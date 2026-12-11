@@ -1,10 +1,10 @@
-import type { NextConfig } from 'next';
-import { resolve } from 'node:path';
+import type { NextConfig } from "next";
+import { resolve } from "node:path";
 
-const config: NextConfig = {
+const nextConfig: NextConfig = {
   turbopack: {
-    root: resolve(process.cwd(), '../..'),
+    root: resolve(process.cwd(), "../.."),
   },
 };
 
-export default config;
+export default nextConfig;

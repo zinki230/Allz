@@ -1,0 +1,36 @@
+import { notFound } from "next/navigation";
+import ProductDetail from "@/components/ProductDetail";
+import { findProduct, getCatalogSync, type Product } from "@/lib/catalog";
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const product = findProduct(id);
+  if (!product) return { title: "Produit introuvable — Allz" };
+  return {
+    title: `${product.name} — Allz`,
+    description: product.description?.fr ?? product.alt,
+  };
+}
+
+/** Les 3 produits liés : même collection d'abord, puis les autres. */
+function relatedProducts(id: string): Product[] {
+  const { products } = getCatalogSync();
+  const product = products.find((item) => item.id === id);
+  if (!product) return [];
+
+  const sameCollection = products.filter(
+    (item) => item.id !== id && item.collection === product.collection
+  );
+  const others = products.filter(
+    (item) => item.id !== id && item.collection !== product.collection
+  );
+  return [...sameCollection, ...others].slice(0, 3);
+}
+
+export default async function ProduitPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const product = findProduct(id);
+  if (!product) notFound();
+
+  return <ProductDetail product={product} related={relatedProducts(id)} />;
+}

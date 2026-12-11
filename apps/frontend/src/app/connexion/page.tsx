@@ -1,9 +1,9 @@
-import AuthScreen from '@/features/auth/components/AuthScreen';
-import { safeNextPath } from '@/features/auth/lib/session';
+import AuthScreen from "@/components/AuthScreen";
+import { safeNextPath } from "@/lib/session";
 
 export const metadata = {
-  title: 'Connexion — Allz',
-  description: 'Connectez-vous à votre compte Allz pour retrouver vos favoris et vos commandes.',
+  title: "Connexion — Allz",
+  description: "Connectez-vous à votre compte Allz pour retrouver vos favoris et vos commandes.",
 };
 
 export default async function ConnexionPage({

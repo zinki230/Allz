@@ -1,11 +1,11 @@
-import Shop from '@/features/catalog/components/Shop';
-import { getCatalog } from '@/features/catalog/lib/catalog';
+import Shop from "@/components/Shop";
+import { getCatalog } from "@/lib/catalog";
 
 export async function generateMetadata() {
   return {
-    title: 'Boutique — Allz',
+    title: "Boutique — Allz",
     description:
-      'Chaussures, mocassins et sneakers pour femmes, hommes et enfants. Collections, nouveautés et promotions.',
+      "Chaussures, mocassins et sneakers pour femmes, hommes et enfants. Collections, nouveautés et promotions.",
   };
 }
 
@@ -17,5 +17,5 @@ export default async function BoutiquePage({
   const { q } = await searchParams;
   const catalog = await getCatalog();
 
-  return <Shop catalog={catalog} initialQuery={q ?? ''} />;
+  return <Shop catalog={catalog} initialQuery={q ?? ""} />;
 }
