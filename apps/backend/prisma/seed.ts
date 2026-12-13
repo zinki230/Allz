@@ -15,6 +15,24 @@ const roleDefinitions = [
     description: 'Manage categories and products',
   },
   { code: 'ORDER_MANAGER', name: 'Order manager', description: 'Review and confirm orders' },
+  {
+    code: 'INVENTORY_MANAGER',
+    name: 'Inventory manager',
+    description: 'Manage warehouses and stock',
+  },
+  {
+    code: 'DELIVERY_MANAGER',
+    name: 'Delivery manager',
+    description: 'Manage delivery zones and deliveries',
+  },
+  { code: 'COURIER', name: 'Courier', description: 'Update assigned deliveries' },
+  {
+    code: 'AFFILIATE_MANAGER',
+    name: 'Affiliate manager',
+    description: 'Manage affiliates and commissions',
+  },
+  { code: 'REPORTS_MANAGER', name: 'Reports manager', description: 'Read operational reports' },
+  { code: 'SUPPORT', name: 'Customer support', description: 'Manage notification requests' },
 ] as const;
 
 const permissionCodes = [
@@ -23,6 +41,16 @@ const permissionCodes = [
   'orders:read',
   'orders:confirm',
   'users:manage',
+  'inventory:read',
+  'inventory:write',
+  'delivery:read',
+  'delivery:write',
+  'delivery:update',
+  'affiliates:read',
+  'affiliates:write',
+  'reports:read',
+  'notifications:read',
+  'notifications:write',
 ] as const;
 
 async function main() {
@@ -74,14 +102,25 @@ async function main() {
     });
   }
   const orderManager = roles.find(({ code }) => code === 'ORDER_MANAGER')!;
-  for (const permission of permissions.filter(
-    ({ code }) => code === 'orders:read' || code === 'orders:confirm',
-  )) {
-    await prisma.rolePermission.upsert({
-      where: { roleId_permissionId: { roleId: orderManager.id, permissionId: permission.id } },
-      update: {},
-      create: { roleId: orderManager.id, permissionId: permission.id },
-    });
+  const roleGrants: Record<string, string[]> = {
+    PRODUCT_MANAGER: ['catalog:read', 'catalog:write'],
+    ORDER_MANAGER: ['orders:read', 'orders:confirm'],
+    INVENTORY_MANAGER: ['inventory:read', 'inventory:write'],
+    DELIVERY_MANAGER: ['delivery:read', 'delivery:write', 'delivery:update'],
+    COURIER: ['delivery:read', 'delivery:update'],
+    AFFILIATE_MANAGER: ['affiliates:read', 'affiliates:write'],
+    REPORTS_MANAGER: ['reports:read'],
+    SUPPORT: ['notifications:read', 'notifications:write'],
+  };
+  for (const [roleCode, grants] of Object.entries(roleGrants)) {
+    const role = roles.find(({ code }) => code === roleCode)!;
+    for (const permission of permissions.filter(({ code }) => grants.includes(code))) {
+      await prisma.rolePermission.upsert({
+        where: { roleId_permissionId: { roleId: role.id, permissionId: permission.id } },
+        update: {},
+        create: { roleId: role.id, permissionId: permission.id },
+      });
+    }
   }
 }
 

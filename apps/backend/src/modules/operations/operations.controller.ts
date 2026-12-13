@@ -1,8 +1,11 @@
 import {
   Body,
+  BadRequestException,
   Controller,
+  ConflictException,
   Get,
   Inject,
+  NotFoundException,
   Param,
   Patch,
   Post,
@@ -11,7 +14,16 @@ import {
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
-import { IsInt, IsOptional, IsString, IsUUID, MaxLength, Min } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsObject,
+  IsOptional,
+  IsString,
+  IsUUID,
+  MaxLength,
+  Min,
+} from 'class-validator';
 import type { Request } from 'express';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
@@ -46,11 +58,23 @@ class ZoneDto {
   @IsInt() @Min(0) fee!: number;
 }
 class StatusDto {
-  @IsString() status!: string;
+  @IsIn([
+    'TO_PREPARE',
+    'READY',
+    'ASSIGNED',
+    'IN_TRANSIT',
+    'DELIVERED',
+    'FAILED',
+    'CANCELED',
+    'RETURNED',
+    'APPROVED',
+    'PAID',
+  ])
+  status!: string;
   @IsOptional() @IsString() @MaxLength(500) note?: string;
 }
 class UserStatusDto {
-  @IsString() status!: 'ACTIVE' | 'SUSPENDED';
+  @IsIn(['ACTIVE', 'SUSPENDED']) status!: 'ACTIVE' | 'SUSPENDED';
 }
 class RoleDto {
   @IsUUID() roleId!: string;
@@ -62,6 +86,19 @@ class AffiliateDto {
 }
 class AttributionDto {
   @IsString() @MaxLength(40) code!: string;
+}
+class CheckoutDto {
+  @IsUUID() addressId!: string;
+}
+class DeliveryCreateDto {
+  @IsUUID() zoneId!: string;
+  @IsOptional() @IsUUID() courierId?: string;
+}
+class NotificationDto {
+  @IsOptional() @IsUUID() userId?: string;
+  @IsIn(['EMAIL', 'SMS', 'PUSH', 'WHATSAPP']) channel!: 'EMAIL' | 'SMS' | 'PUSH' | 'WHATSAPP';
+  @IsString() @MaxLength(120) template!: string;
+  @IsObject() payload!: Record<string, unknown>;
 }
 
 @ApiTags('operations')
@@ -100,7 +137,7 @@ export class OperationsController {
     const variant = await this.db.productVariant.findFirst({
       where: { id: body.variantId, isActive: true, product: { status: 'ACTIVE' } },
     });
-    if (!variant) return { error: 'Variant unavailable' };
+    if (!variant) throw new NotFoundException('Variant unavailable');
     const cart = await this.db.cart.upsert({
       where: { guestKey: `user:${req.user.id}` },
       create: { userId: req.user.id, guestKey: `user:${req.user.id}` },
@@ -119,9 +156,9 @@ export class OperationsController {
     @Param('variantId') variantId: string,
     @Body() body: CartLineDto,
   ) {
-    if (body.variantId !== variantId) return { error: 'Variant mismatch' };
+    if (body.variantId !== variantId) throw new BadRequestException('Variant mismatch');
     const cart = await this.db.cart.findFirst({ where: { userId: req.user.id } });
-    if (!cart) return { error: 'Cart not found' };
+    if (!cart) throw new NotFoundException('Cart not found');
     return this.db.cartItem.update({
       where: { cartId_variantId: { cartId: cart.id, variantId } },
       data: { quantity: body.quantity },
@@ -129,15 +166,13 @@ export class OperationsController {
   }
 
   @Post('cart/checkout')
-  async checkoutCart(
-    @Req() req: Request & { user: AuthenticatedUser },
-    @Body() body: { addressId: string },
-  ) {
+  async checkoutCart(@Req() req: Request & { user: AuthenticatedUser }, @Body() body: CheckoutDto) {
     const [cart, address] = await Promise.all([
       this.db.cart.findFirst({ where: { userId: req.user.id }, include: { items: true } }),
       this.db.address.findFirst({ where: { id: body.addressId, userId: req.user.id } }),
     ]);
-    if (!cart?.items.length || !address) return { error: 'Cart or address unavailable' };
+    if (!cart?.items.length || !address)
+      throw new BadRequestException('Cart or address unavailable');
     const lines = cart.items.map(({ variantId, quantity }) => ({ variantId, quantity }));
     const result = await this.orders.createMobile(req.user.id, {
       addressId: body.addressId,
@@ -183,7 +218,7 @@ export class OperationsController {
     @Req() req: Request & { user: AuthenticatedUser },
   ) {
     if (id === req.user.id && body.status === 'SUSPENDED')
-      return { error: 'Administrators cannot suspend their own account' };
+      throw new ConflictException('Administrators cannot suspend their own account');
     const user = await this.db.user.update({
       where: { id },
       data: { status: body.status },
@@ -244,7 +279,7 @@ export class OperationsController {
   @Roles('ADMIN', 'INVENTORY_MANAGER')
   @Permissions('inventory:write')
   async adjustStock(@Body() b: StockDto, @Req() req: Request & { user: AuthenticatedUser }) {
-    if (!b.quantity) return { error: 'Quantity must be greater than zero' };
+    if (!b.quantity) throw new BadRequestException('Quantity must be greater than zero');
     return this.db.$transaction(async (tx) => {
       const stock = await tx.inventoryStock.upsert({
         where: { variantId_warehouseId: { variantId: b.variantId, warehouseId: b.warehouseId } },
@@ -289,7 +324,7 @@ export class OperationsController {
   @Permissions('delivery:write')
   async createDelivery(
     @Param('id') id: string,
-    @Body() b: { zoneId: string; courierId?: string },
+    @Body() b: DeliveryCreateDto,
     @Req() req: Request & { user: AuthenticatedUser },
   ) {
     const delivery = await this.db.delivery.create({
@@ -320,11 +355,11 @@ export class OperationsController {
     };
     return this.db.$transaction(async (tx) => {
       const old = await tx.delivery.findUnique({ where: { id } });
-      if (!old) return { error: 'Delivery not found' };
+      if (!old) throw new NotFoundException('Delivery not found');
       if (!allowed[old.status]?.includes(b.status))
-        return { error: 'Invalid delivery status transition' };
+        throw new ConflictException('Invalid delivery status transition');
       if (req.user.roles.includes('COURIER') && old.courierId !== req.user.id)
-        return { error: 'Not assigned to this courier' };
+        throw new ConflictException('Not assigned to this courier');
       const next = await tx.delivery.update({
         where: { id },
         data: {
@@ -358,12 +393,13 @@ export class OperationsController {
   @Roles('ADMIN', 'AFFILIATE_MANAGER')
   @Permissions('affiliates:write')
   createAffiliate(@Body() b: AffiliateDto, @Req() req: Request & { user: AuthenticatedUser }) {
-    if (b.commissionRate > 10000) return { error: 'Rate is basis points; max 10000' };
+    if (b.commissionRate > 10000)
+      throw new BadRequestException('Commission rate is basis points; max 10000');
     return this.db.affiliateProfile.create({
       data: {
         ...(b.userId ? { userId: b.userId } : {}),
         code: b.code,
-        commissionRate: new Prisma.Decimal(b.commissionRate).div(100),
+        commissionRate: new Prisma.Decimal(b.commissionRate).div(10000),
         managedById: req.user.id,
       },
     });
@@ -375,7 +411,8 @@ export class OperationsController {
     const profile = await this.db.affiliateProfile.findFirst({
       where: { code: b.code, isActive: true },
     });
-    if (!profile || profile.userId === req.user.id) return { error: 'Affiliate code unavailable' };
+    if (!profile || profile.userId === req.user.id)
+      throw new BadRequestException('Affiliate code unavailable');
     return this.db.affiliateAttribution.create({
       data: { affiliateId: profile.id, referredUserId: req.user.id },
     });
@@ -427,15 +464,7 @@ export class OperationsController {
   @Post('admin/notifications')
   @Roles('ADMIN', 'SUPPORT')
   @Permissions('notifications:write')
-  queueNotification(
-    @Body()
-    b: {
-      userId?: string;
-      channel: 'EMAIL' | 'SMS' | 'PUSH' | 'WHATSAPP';
-      template: string;
-      payload: Record<string, unknown>;
-    },
-  ) {
+  queueNotification(@Body() b: NotificationDto) {
     return this.db.notification.create({
       data: {
         ...(b.userId ? { userId: b.userId } : {}),
@@ -469,7 +498,20 @@ export class OperationsController {
     @Req() req: Request & { user: AuthenticatedUser },
   ) {
     if (!['APPROVED', 'PAID', 'CANCELED'].includes(b.status))
-      return { error: 'Invalid commission status' };
+      throw new BadRequestException('Invalid commission status');
+    const current = await this.db.commission.findUnique({
+      where: { id },
+      select: { status: true },
+    });
+    if (!current) throw new NotFoundException('Commission not found');
+    const allowed =
+      current.status === 'PENDING'
+        ? ['APPROVED', 'CANCELED']
+        : current.status === 'APPROVED'
+          ? ['PAID', 'CANCELED']
+          : [];
+    if (!allowed.includes(b.status))
+      throw new ConflictException('Invalid commission status transition');
     const data = {
       status: b.status as 'APPROVED' | 'PAID' | 'CANCELED',
       ...(b.status === 'APPROVED' ? { approvedAt: new Date() } : {}),

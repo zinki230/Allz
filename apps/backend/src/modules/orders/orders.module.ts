@@ -10,5 +10,6 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
   imports: [AuthModule],
   controllers: [OrdersController],
   providers: [OrdersService, AccessTokenGuard, RolesGuard, PermissionsGuard],
+  exports: [OrdersService],
 })
 export class OrdersModule {}
