@@ -12,7 +12,9 @@ Roles staff :
 - `affilie` (dropshippeur) : acces a `/dropshipper`, partage des liens produits.
 - `client` : compte acheteur.
 
-Compte admin de demonstration : `admin@allz.cm` / `allz2026`.
+Compte admin de demonstration (mockup local) : `admin@allz.cm` / `allz2026`.
+
+Ce compte est simule cote frontend et devra etre remplace par l authentification backend.
 
 Quand l'admin cree un compte staff, le frontend cree un mot de passe initial `allz2026` et force le changement a la premiere connexion (`mustChangePassword = true`). Le backend doit :
 
