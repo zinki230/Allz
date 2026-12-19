@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/AuthProvider";
-import { useLocale } from "@/components/LocaleProvider";
-import type { MessageKey } from "@/lib/i18n";
+import Link from 'next/link';
+import { useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/AuthProvider';
+import { useLocale } from '@/components/LocaleProvider';
+import type { MessageKey } from '@/lib/i18n';
 
 export default function SignupForm({ next }: { next: string }) {
   const { t } = useLocale();
@@ -17,12 +17,12 @@ export default function SignupForm({ next }: { next: string }) {
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const email = String(data.get("email") ?? "");
+    const email = String(data.get('email') ?? '');
     setBusy(true);
     const failure = await signUp(
-      String(data.get("name") ?? ""),
+      String(data.get('name') ?? ''),
       email,
-      String(data.get("password") ?? "")
+      String(data.get('password') ?? ''),
     );
     setBusy(false);
 
@@ -33,7 +33,7 @@ export default function SignupForm({ next }: { next: string }) {
 
     // Étape de vérification par code (maquette mobile) avant d'ouvrir la session.
     router.replace(
-      `/verification?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`
+      `/verification?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`,
     );
   }
 
@@ -41,14 +41,14 @@ export default function SignupForm({ next }: { next: string }) {
     return (
       <div className="auth__connected">
         <p className="auth__notice">
-          {t("auth.signedInAs")} <strong>{user.name}</strong>
+          {t('auth.signedInAs')} <strong>{user.name}</strong>
           <span className="auth__notice-mail">{user.email}</span>
         </p>
         <button className="auth__submit" type="button" onClick={() => router.replace(next)}>
-          {t("auth.continue")}
+          {t('auth.continue')}
         </button>
         <button className="auth__linkbtn" type="button" onClick={signOut}>
-          {t("auth.logout")}
+          {t('auth.logout')}
         </button>
       </div>
     );
@@ -58,12 +58,12 @@ export default function SignupForm({ next }: { next: string }) {
     <>
       <form className="auth__form" onSubmit={handleSubmit} noValidate>
         <label className="field">
-          <span className="field__label">{t("auth.name")}</span>
+          <span className="field__label">{t('auth.name')}</span>
           <input
             className="field__input"
             type="text"
             name="name"
-            placeholder={t("auth.namePlaceholder")}
+            placeholder={t('auth.namePlaceholder')}
             autoComplete="name"
             minLength={2}
             required
@@ -71,7 +71,7 @@ export default function SignupForm({ next }: { next: string }) {
         </label>
 
         <label className="field">
-          <span className="field__label">{t("auth.email")}</span>
+          <span className="field__label">{t('auth.email')}</span>
           <input
             className="field__input"
             type="email"
@@ -83,7 +83,7 @@ export default function SignupForm({ next }: { next: string }) {
         </label>
 
         <label className="field field--password">
-          <span className="field__label">{t("auth.password")}</span>
+          <span className="field__label">{t('auth.password')}</span>
           <input
             className="field__input"
             type="password"
@@ -94,7 +94,14 @@ export default function SignupForm({ next }: { next: string }) {
             required
           />
           <span className="field__reveal" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={1.6}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" />
               <circle cx={12} cy={12} r={3} />
             </svg>
@@ -103,18 +110,23 @@ export default function SignupForm({ next }: { next: string }) {
 
         <label className="auth__check" style={{ marginTop: 14 }}>
           <input type="checkbox" name="terms" required />
-          {t("auth.acceptTerms")}
+          {t('auth.acceptTerms')}
         </label>
 
-        {error ? <p className="auth__error" role="alert">{t(error)}</p> : null}
+        {error ? (
+          <p className="auth__error" role="alert">
+            {t(error)}
+          </p>
+        ) : null}
 
         <button className="auth__submit" type="submit" disabled={busy}>
-          {busy ? t("auth.creating") : t("auth.signup")}
+          {busy ? t('auth.creating') : t('auth.signup')}
         </button>
       </form>
 
       <p className="auth__switch">
-        {t("auth.already")} <Link href={`/connexion?next=${encodeURIComponent(next)}`}>{t("auth.login")}</Link>
+        {t('auth.already')}{' '}
+        <Link href={`/connexion?next=${encodeURIComponent(next)}`}>{t('auth.login')}</Link>
       </p>
     </>
   );

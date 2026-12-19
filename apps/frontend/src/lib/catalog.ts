@@ -1,4 +1,4 @@
-import seed from "@/data/catalog.json";
+import seed from '@/data/catalog.json';
 
 export type LocalizedText = {
   fr: string;
@@ -56,14 +56,14 @@ export type CheckoutSettings = {
 };
 
 /* Gammes éditées dans l'admin : une valeur par gamme. */
-export type ProductTier = "entree" | "milieu" | "haut" | "ultra";
+export type ProductTier = 'entree' | 'milieu' | 'haut' | 'ultra';
 
 /* Couleur de l'étiquette « Certified » selon la gamme. */
-export type TierBadge = "gold" | "blue";
+export type TierBadge = 'gold' | 'blue';
 
-export const DEFAULT_TIERS: ProductTier[] = ["entree", "milieu", "haut", "ultra"];
+export const DEFAULT_TIERS: ProductTier[] = ['entree', 'milieu', 'haut', 'ultra'];
 
-const TIER_BADGES: Record<string, TierBadge> = { haut: "blue", ultra: "gold" };
+const TIER_BADGES: Record<string, TierBadge> = { haut: 'blue', ultra: 'gold' };
 
 /** Étiquette affichée pour une gamme (or = ultra haut de gamme, bleu = haut de gamme). */
 export function tierBadge(tier?: string): TierBadge | null {
@@ -124,7 +124,7 @@ const DEFAULT_PRICE_STEP = 500;
 const DEFAULT_PAGE_SIZE = 6;
 
 function toInt(value: unknown, fallback: number): number {
-  const n = typeof value === "number" ? value : Number(value);
+  const n = typeof value === 'number' ? value : Number(value);
   return Number.isFinite(n) ? Math.round(n) : fallback;
 }
 
@@ -141,7 +141,7 @@ function resolveCheckout(raw: CheckoutSettings | undefined): CheckoutSettings {
   return {
     deliveryFee: Math.max(0, toInt(raw?.deliveryFee, DEFAULT_DELIVERY_FEE)),
     promo: {
-      code: typeof promo?.code === "string" ? promo.code.trim().toUpperCase() : "",
+      code: typeof promo?.code === 'string' ? promo.code.trim().toUpperCase() : '',
       percent: Math.min(100, Math.max(0, toInt(promo?.percent, 0))),
       minSubtotal: Math.max(0, toInt(promo?.minSubtotal, 0)),
     },
@@ -217,9 +217,9 @@ export function findProduct(id: string): Product | undefined {
 /* Espace insécable fine (U+202F) rendue par fr-FR : on la remplace par une
    espace insécable standard (U+00A0) pour que le montant et « FCFA » ne se
    coupent jamais en fin de ligne. */
-const NBSP = "\u00a0";
+const NBSP = '\u00a0';
 
-const cfaFormatter = new Intl.NumberFormat("fr-FR", {
+const cfaFormatter = new Intl.NumberFormat('fr-FR', {
   maximumFractionDigits: 0,
 });
 

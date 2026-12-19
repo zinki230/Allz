@@ -15,15 +15,42 @@ export type SessionUser = {
   id: string;
   name: string;
   email: string;
+  role?: 'admin' | 'client' | 'livreur' | 'affilie' | 'comptable';
+  mustChangePassword?: boolean;
 };
 
-export const SESSION_COOKIE = "allz_session";
-export const USER_STORAGE_KEY = "allz_user";
-const SESSION_EVENT = "allz:session";
+/**
+ * Compte administrateur de démonstration (front uniquement).
+ * À supprimer quand la connexion passera par `/api/auth/login` et les rôles
+ * backend (ADMIN, PRODUCT_MANAGER, ORDER_MANAGER).
+ */
+export const ADMIN_EMAIL = 'admin@allz.cm';
+export const ADMIN_PASSWORD = 'allz2026';
+export const ADMIN_NAME = 'Franck ZAME';
+
+export function isAdminUser(user: SessionUser | null): boolean {
+  return Boolean(user && (user.role === 'admin' || user.email === ADMIN_EMAIL));
+}
+
+export function isCourierUser(user: SessionUser | null): boolean {
+  return Boolean(user && user.role === 'livreur');
+}
+
+export function isDropshipperUser(user: SessionUser | null): boolean {
+  return Boolean(user && user.role === 'affilie');
+}
+
+export function isComptableUser(user: SessionUser | null): boolean {
+  return Boolean(user && user.role === 'comptable');
+}
+
+export const SESSION_COOKIE = 'allz_session';
+export const USER_STORAGE_KEY = 'allz_user';
+const SESSION_EVENT = 'allz:session';
 
 /** Chemin de retour sûr : uniquement une route interne. */
-export function safeNextPath(next: string | null | undefined, fallback = "/boutique"): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//")) return fallback;
+export function safeNextPath(next: string | null | undefined, fallback = '/boutique'): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//')) return fallback;
   return next;
 }
 
@@ -40,19 +67,19 @@ export function parseSessionUser(raw: string): SessionUser | null {
 
 export function subscribeSession(onChange: () => void): () => void {
   window.addEventListener(SESSION_EVENT, onChange);
-  window.addEventListener("storage", onChange);
+  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(SESSION_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener('storage', onChange);
   };
 }
 
 export function sessionSnapshot(): string {
-  return window.localStorage.getItem(USER_STORAGE_KEY) ?? "";
+  return window.localStorage.getItem(USER_STORAGE_KEY) ?? '';
 }
 
 export function sessionServerSnapshot(): string {
-  return "";
+  return '';
 }
 
 function notify(): void {
@@ -72,17 +99,95 @@ export function clearSession(): void {
   notify();
 }
 
+const ACCOUNTS_KEY = 'allz_accounts_v1';
+
+type StoredAccount = {
+  email: string;
+  password: string;
+  name: string;
+  role?: 'admin' | 'client' | 'livreur' | 'affilie' | 'comptable';
+  mustChangePassword?: boolean;
+};
+
+function readAccounts(): StoredAccount[] {
+  try {
+    const parsed = JSON.parse(window.localStorage.getItem(ACCOUNTS_KEY) ?? '[]');
+    return Array.isArray(parsed) ? (parsed as StoredAccount[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeAccounts(accounts: StoredAccount[]): void {
+  window.localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(accounts));
+}
+
+/** Enregistre le mot de passe local d'un compte (démo, sans backend). */
+export function rememberAccount(
+  email: string,
+  password: string,
+  name: string,
+  role?: 'admin' | 'client' | 'livreur' | 'affilie' | 'comptable',
+  mustChangePassword = false,
+): void {
+  const normalized = email.trim().toLowerCase();
+  const accounts = readAccounts().filter((account) => account.email !== normalized);
+  accounts.push({
+    email: normalized,
+    password,
+    name,
+    ...(role ? { role } : {}),
+    mustChangePassword,
+  });
+  writeAccounts(accounts);
+}
+
+export function readStoredAccount(email: string): StoredAccount | null {
+  const normalized = email.trim().toLowerCase();
+  return readAccounts().find((account) => account.email === normalized) ?? null;
+}
+
+/** Vérifie le mot de passe local. `null` = aucun mot de passe enregistré. */
+export function checkStoredPassword(email: string, password: string): boolean | null {
+  const normalized = email.trim().toLowerCase();
+  const account = readAccounts().find((item) => item.email === normalized);
+  if (!account) return null;
+  return account.password === password;
+}
+
+/**
+ * Change le mot de passe du compte connecté.
+ * Retourne une clé i18n d'erreur, ou `null` si le changement a réussi.
+ */
+export function changePassword(
+  email: string,
+  current: string,
+  next: string,
+  name: string,
+  role?: 'admin' | 'client' | 'livreur' | 'affilie' | 'comptable',
+): string | null {
+  const normalized = email.trim().toLowerCase();
+  const known = checkStoredPassword(normalized, current);
+  const fallbackOk = normalized === ADMIN_EMAIL && current === ADMIN_PASSWORD;
+  if (known === false || (known === null && !fallbackOk)) {
+    return 'account.errorCurrentPassword';
+  }
+  if (next.length < 6) return 'auth.errorShortPassword';
+  rememberAccount(normalized, next, name, role, false);
+  return null;
+}
+
 /** « jean.dupont@mail.com » → « Jean Dupont » */
 export function nameFromEmail(email: string): string {
-  const base = email.split("@")[0] ?? "Client";
-  const cleaned = base.replace(/[._-]+/g, " ").trim();
-  if (!cleaned) return "Client";
+  const base = email.split('@')[0] ?? 'Client';
+  const cleaned = base.replace(/[._-]+/g, ' ').trim();
+  if (!cleaned) return 'Client';
   return cleaned.replace(/\b\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
 /** Retourne la clé i18n de l'erreur, ou `null` si les identifiants sont valides. */
 export function validateCredentials(email: string, password: string): string | null {
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return "auth.errorInvalidEmail";
-  if (password.length < 6) return "auth.errorShortPassword";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return 'auth.errorInvalidEmail';
+  if (password.length < 6) return 'auth.errorShortPassword';
   return null;
 }

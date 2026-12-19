@@ -1,13 +1,13 @@
-import { notFound } from "next/navigation";
-import ProductDetail from "@/components/ProductDetail";
-import { findProduct, getCatalogSync, type Product } from "@/lib/catalog";
+import { notFound } from 'next/navigation';
+import ProductDetail from '@/components/ProductDetail';
+import { findProduct, getCatalogSync, type Product } from '@/lib/catalog';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const product = findProduct(id);
-  if (!product) return { title: "Produit introuvable — Allz" };
+  if (!product) return { title: 'Produit introuvable Allz' };
   return {
-    title: `${product.name} — Allz`,
+    title: `${product.name} Allz`,
     description: product.description?.fr ?? product.alt,
   };
 }
@@ -19,10 +19,10 @@ function relatedProducts(id: string): Product[] {
   if (!product) return [];
 
   const sameCollection = products.filter(
-    (item) => item.id !== id && item.collection === product.collection
+    (item) => item.id !== id && item.collection === product.collection,
   );
   const others = products.filter(
-    (item) => item.id !== id && item.collection !== product.collection
+    (item) => item.id !== id && item.collection !== product.collection,
   );
   return [...sameCollection, ...others].slice(0, 3);
 }

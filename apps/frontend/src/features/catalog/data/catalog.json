@@ -38,25 +38,80 @@
     }
   ],
   "brands": [
-    { "src": "/images/brand-1.png", "size": 97, "alt": "Marque partenaire" },
-    { "src": "/images/brand-5.png", "size": 113, "alt": "Marque partenaire" },
-    { "src": "/images/brand-3.png", "size": 127, "alt": "Marque partenaire" },
-    { "src": "/images/brand-4.png", "size": 112, "alt": "Marque partenaire" },
-    { "src": "/images/brand-2.png", "size": 105, "alt": "Marque partenaire" },
-    { "src": "/images/brand-6.png", "size": 120, "alt": "Marque partenaire" }
+    {
+      "src": "/images/brand-1.png",
+      "size": 97,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-5.png",
+      "size": 113,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-3.png",
+      "size": 127,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-4.png",
+      "size": 112,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-2.png",
+      "size": 105,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-6.png",
+      "size": 120,
+      "alt": "Marque partenaire"
+    }
   ],
   "homeCollections": [
-    { "src": "/images/collection-1.png", "label": "Tennis" },
-    { "src": "/images/collection-2.png", "label": "Barbouches" },
-    { "src": "/images/collection-3.png", "label": "Pulls" },
-    { "src": "/images/collection-4.png", "label": "Talons" },
-    { "src": "/images/collection-5.png", "label": "Chemises" }
+    {
+      "src": "/images/collection-1.png",
+      "label": "Tennis"
+    },
+    {
+      "src": "/images/collection-2.png",
+      "label": "Barbouches"
+    },
+    {
+      "src": "/images/collection-3.png",
+      "label": "Pulls"
+    },
+    {
+      "src": "/images/collection-4.png",
+      "label": "Talons"
+    },
+    {
+      "src": "/images/collection-5.png",
+      "label": "Chemises"
+    }
   ],
   "categories": [
-    { "src": "/images/category-talons.png", "label": "Talons", "left": false },
-    { "src": "/images/category-tennis.png", "label": "Tennis", "left": false },
-    { "src": "/images/category-sandales.png", "label": "Sandales", "left": true },
-    { "src": "/images/category-ballerines.png", "label": "Ballerines", "left": true }
+    {
+      "src": "/images/category-talons.png",
+      "label": "Talons",
+      "left": false
+    },
+    {
+      "src": "/images/category-tennis.png",
+      "label": "Tennis",
+      "left": false
+    },
+    {
+      "src": "/images/category-sandales.png",
+      "label": "Sandales",
+      "left": true
+    },
+    {
+      "src": "/images/category-ballerines.png",
+      "label": "Ballerines",
+      "left": true
+    }
   ],
   "promo": {
     "image": "/images/promo-women.png",
@@ -73,9 +128,15 @@
   "filterCollections": ["Chaussures", "Barbouches", "Pulls", "Talons", "Chemises"],
   "types": ["Slip-on", "Mocassins", "Basket", "Sneakers", "Homme", "Femme", "Enfant"],
   "colors": ["Rouge", "Jaune", "Noir", "Blanc", "Bleu", "Vert"],
-  "sizeRange": { "min": 36, "max": 46 },
+  "sizeRange": {
+    "min": 36,
+    "max": 46
+  },
   "sizeStep": 1,
-  "priceRange": { "min": 10000, "max": 25000 },
+  "priceRange": {
+    "min": 10000,
+    "max": 25000
+  },
   "priceStep": 500,
   "pageSize": 6,
   "products": [

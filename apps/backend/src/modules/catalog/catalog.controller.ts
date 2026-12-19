@@ -1,4 +1,16 @@
-import { Body, Controller, Get, Inject, Patch, Param, Post, Query, UseGuards, NotFoundException, ConflictException } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Patch,
+  Param,
+  Post,
+  Query,
+  UseGuards,
+  NotFoundException,
+  ConflictException,
+} from '@nestjs/common';
 import { ApiQuery, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../database/prisma.service';
@@ -155,9 +167,21 @@ export class CatalogController {
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
   async publishProduct(@Param('id') id: string) {
-    const product = await this.prisma.product.findUnique({ where: { id }, select: { id: true, status: true, variants: { where: { isActive: true }, select: { id: true } } } });
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        variants: { where: { isActive: true }, select: { id: true } },
+      },
+    });
     if (!product) throw new NotFoundException('Product not found');
-    if (product.status !== 'DRAFT' || product.variants.length === 0) throw new ConflictException('A draft product with at least one active variant is required');
-    return this.prisma.product.update({ where: { id }, data: { status: 'ACTIVE', publishedAt: new Date() }, select: { id: true, slug: true, name: true, status: true, publishedAt: true } });
+    if (product.status !== 'DRAFT' || product.variants.length === 0)
+      throw new ConflictException('A draft product with at least one active variant is required');
+    return this.prisma.product.update({
+      where: { id },
+      data: { status: 'ACTIVE', publishedAt: new Date() },
+      select: { id: true, slug: true, name: true, status: true, publishedAt: true },
+    });
   }
 }

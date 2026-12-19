@@ -1,13 +1,8 @@
-"use client";
+'use client';
 
-import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from "react";
-import type { ReactNode } from "react";
-import {
-  translate,
-  translateValue,
-  type Locale,
-  type MessageKey,
-} from "@/lib/i18n";
+import { createContext, useCallback, useContext, useEffect, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { translate, translateValue, type Locale, type MessageKey } from '@/lib/i18n';
 
 type LocaleContextValue = {
   locale: Locale;
@@ -18,20 +13,20 @@ type LocaleContextValue = {
 
 const LocaleContext = createContext<LocaleContextValue | null>(null);
 
-const STORAGE_KEY = "allz-locale";
-const LOCALE_EVENT = "allz:locale";
+const STORAGE_KEY = 'allz-locale';
+const LOCALE_EVENT = 'allz:locale';
 
 function readLocale(): Locale {
   const stored = window.localStorage.getItem(STORAGE_KEY);
-  return stored === "en" ? "en" : "fr";
+  return stored === 'en' ? 'en' : 'fr';
 }
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(LOCALE_EVENT, onChange);
-  window.addEventListener("storage", onChange);
+  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(LOCALE_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener('storage', onChange);
   };
 }
 
@@ -41,7 +36,7 @@ function subscribe(onChange: () => void): () => void {
  * l'hydratation via `useSyncExternalStore`, sans mismatch.
  */
 export default function LocaleProvider({ children }: { children: ReactNode }) {
-  const locale = useSyncExternalStore(subscribe, readLocale, () => "fr" as Locale);
+  const locale = useSyncExternalStore(subscribe, readLocale, () => 'fr' as Locale);
 
   useEffect(() => {
     document.documentElement.lang = locale;
@@ -53,24 +48,21 @@ export default function LocaleProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const t = useCallback(
-    (key: MessageKey, vars?: Record<string, string | number>) =>
-      translate(locale, key, vars),
-    [locale]
+    (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars),
+    [locale],
   );
 
   const tv = useCallback((value: string) => translateValue(locale, value), [locale]);
 
   return (
-    <LocaleContext.Provider value={{ locale, setLocale, t, tv }}>
-      {children}
-    </LocaleContext.Provider>
+    <LocaleContext.Provider value={{ locale, setLocale, t, tv }}>{children}</LocaleContext.Provider>
   );
 }
 
 export function useLocale() {
   const context = useContext(LocaleContext);
   if (!context) {
-    throw new Error("useLocale must be used inside LocaleProvider");
+    throw new Error('useLocale must be used inside LocaleProvider');
   }
   return context;
 }

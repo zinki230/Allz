@@ -1,6 +1,6 @@
-"use client";
+'use client';
 
-import { useMemo, useSyncExternalStore } from "react";
+import { useMemo, useSyncExternalStore } from 'react';
 
 /**
  * Panier local en attendant l'API panier.
@@ -16,24 +16,24 @@ export type CartLine = {
   quantity: number;
 };
 
-const CART_KEY = "allz_cart";
-const CART_EVENT = "allz:cart";
+const CART_KEY = 'allz_cart';
+const CART_EVENT = 'allz:cart';
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CART_EVENT, onChange);
-  window.addEventListener("storage", onChange);
+  window.addEventListener('storage', onChange);
   return () => {
     window.removeEventListener(CART_EVENT, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener('storage', onChange);
   };
 }
 
 function snapshot(): string {
-  return window.localStorage.getItem(CART_KEY) ?? "";
+  return window.localStorage.getItem(CART_KEY) ?? '';
 }
 
 function serverSnapshot(): string {
-  return "";
+  return '';
 }
 
 function notify(): void {
@@ -47,10 +47,10 @@ function parse(raw: string): CartLine[] {
     if (!Array.isArray(parsed)) return [];
     return parsed.filter(
       (line) =>
-        typeof line?.productId === "string" &&
+        typeof line?.productId === 'string' &&
         Number.isFinite(line.size) &&
         Number.isFinite(line.quantity) &&
-        line.quantity > 0
+        line.quantity > 0,
     );
   } catch {
     return [];
@@ -86,7 +86,7 @@ export function setLineQuantity(productId: string, size: number, quantity: numbe
     .map((line) =>
       line.productId === productId && line.size === size
         ? { ...line, quantity: Math.max(0, Math.min(99, quantity)) }
-        : line
+        : line,
     )
     .filter((line) => line.quantity > 0);
   write(next);
@@ -94,6 +94,10 @@ export function setLineQuantity(productId: string, size: number, quantity: numbe
 
 export function removeLine(productId: string, size: number): void {
   write(parse(snapshot()).filter((line) => !(line.productId === productId && line.size === size)));
+}
+
+export function removeProductFromCart(productId: string): void {
+  write(parse(snapshot()).filter((line) => line.productId !== productId));
 }
 
 export function clearCart(): void {

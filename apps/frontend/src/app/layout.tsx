@@ -1,67 +1,61 @@
-import type { Metadata, Viewport } from "next";
-import { Barlow, Inter, Montserrat } from "next/font/google";
-import AuthProvider from "@/components/AuthProvider";
-import LocaleProvider from "@/components/LocaleProvider";
-import OnboardingGate from "@/components/OnboardingGate";
-import MobileTabBar from "@/components/MobileTabBar";
-import PwaRegister from "@/components/PwaRegister";
-import "./globals.css";
+import type { Metadata, Viewport } from 'next';
+import { Barlow, Inter, Montserrat } from 'next/font/google';
+import AuthProvider from '@/components/AuthProvider';
+import LocaleProvider from '@/components/LocaleProvider';
+import OnboardingGate from '@/components/OnboardingGate';
+import ClientEffects from '@/components/ClientEffects';
+import MobileTabBar from '@/components/MobileTabBar';
+import PwaRegister from '@/components/PwaRegister';
+import './globals.css';
 
 const barlow = Barlow({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700", "800"],
-  style: ["normal", "italic"],
-  variable: "--font-display",
-  display: "swap",
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  style: ['normal', 'italic'],
+  variable: '--font-display',
+  display: 'swap',
 });
 
 const inter = Inter({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-body",
-  display: "swap",
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700'],
+  variable: '--font-body',
+  display: 'swap',
 });
 
 const montserrat = Montserrat({
-  subsets: ["latin"],
-  weight: ["600", "700", "800"],
-  variable: "--font-brand",
-  display: "swap",
+  subsets: ['latin'],
+  weight: ['600', '700', '800'],
+  variable: '--font-brand',
+  display: 'swap',
 });
 
 export const metadata: Metadata = {
-  title: "Allz — Boutique de chaussures",
-  description:
-    "Chaussures pour femmes, hommes et enfants. Collections, nouveautés et promotions.",
-  applicationName: "Allz",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "Allz" },
+  title: 'Allz Boutique de chaussures',
+  description: 'Chaussures pour femmes, hommes et enfants. Collections, nouveautés et promotions.',
+  applicationName: 'Allz',
+  appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Allz' },
   formatDetection: { telephone: false },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#ff8500",
-  width: "device-width",
+  themeColor: '#ff8500',
+  width: 'device-width',
   initialScale: 1,
   minimumScale: 0.25,
   maximumScale: 5,
   userScalable: true,
-  viewportFit: "cover",
+  viewportFit: 'cover',
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html
-      lang="fr"
-      className={`${barlow.variable} ${inter.variable} ${montserrat.variable}`}
-    >
+    <html lang="fr" className={`${barlow.variable} ${inter.variable} ${montserrat.variable}`}>
       <body>
         <LocaleProvider>
           <AuthProvider>
             {children}
+            <ClientEffects />
             <MobileTabBar />
             <OnboardingGate />
             <PwaRegister />

@@ -38,25 +38,80 @@
     }
   ],
   "brands": [
-    { "src": "/images/brand-1.png", "size": 97, "alt": "Marque partenaire" },
-    { "src": "/images/brand-5.png", "size": 113, "alt": "Marque partenaire" },
-    { "src": "/images/brand-3.png", "size": 127, "alt": "Marque partenaire" },
-    { "src": "/images/brand-4.png", "size": 112, "alt": "Marque partenaire" },
-    { "src": "/images/brand-2.png", "size": 105, "alt": "Marque partenaire" },
-    { "src": "/images/brand-6.png", "size": 120, "alt": "Marque partenaire" }
+    {
+      "src": "/images/brand-1.png",
+      "size": 97,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-5.png",
+      "size": 113,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-3.png",
+      "size": 127,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-4.png",
+      "size": 112,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-2.png",
+      "size": 105,
+      "alt": "Marque partenaire"
+    },
+    {
+      "src": "/images/brand-6.png",
+      "size": 120,
+      "alt": "Marque partenaire"
+    }
   ],
   "homeCollections": [
-    { "src": "/images/collection-1.png", "label": "Tennis" },
-    { "src": "/images/collection-2.png", "label": "Barbouches" },
-    { "src": "/images/collection-3.png", "label": "Pulls" },
-    { "src": "/images/collection-4.png", "label": "Talons" },
-    { "src": "/images/collection-5.png", "label": "Chemises" }
+    {
+      "src": "/images/collection-1.png",
+      "label": "Tennis"
+    },
+    {
+      "src": "/images/collection-2.png",
+      "label": "Barbouches"
+    },
+    {
+      "src": "/images/collection-3.png",
+      "label": "Pulls"
+    },
+    {
+      "src": "/images/collection-4.png",
+      "label": "Talons"
+    },
+    {
+      "src": "/images/collection-5.png",
+      "label": "Chemises"
+    }
   ],
   "categories": [
-    { "src": "/images/category-talons.png", "label": "Talons", "left": false },
-    { "src": "/images/category-tennis.png", "label": "Tennis", "left": false },
-    { "src": "/images/category-sandales.png", "label": "Sandales", "left": true },
-    { "src": "/images/category-ballerines.png", "label": "Ballerines", "left": true }
+    {
+      "src": "/images/category-talons.png",
+      "label": "Talons",
+      "left": false
+    },
+    {
+      "src": "/images/category-tennis.png",
+      "label": "Tennis",
+      "left": false
+    },
+    {
+      "src": "/images/category-sandales.png",
+      "label": "Sandales",
+      "left": true
+    },
+    {
+      "src": "/images/category-ballerines.png",
+      "label": "Ballerines",
+      "left": true
+    }
   ],
   "promo": {
     "image": "/images/promo-women.png",
@@ -78,7 +133,10 @@
   "onboarding": [
     {
       "image": "/images/onboarding-pair.png",
-      "title": { "fr": "Trouvez votre paire", "en": "Find your pair" },
+      "title": {
+        "fr": "Trouvez votre paire",
+        "en": "Find your pair"
+      },
       "sub": {
         "fr": "Des centaines de modèles pour toutes vos envies, du quotidien à la sortie.",
         "en": "Hundreds of styles for every mood, from everyday to going out."
@@ -86,7 +144,10 @@
     },
     {
       "image": "/images/onboarding-promo.png",
-      "title": { "fr": "Des promos chaque semaine", "en": "New deals every week" },
+      "title": {
+        "fr": "Des promos chaque semaine",
+        "en": "New deals every week"
+      },
       "sub": {
         "fr": "Profitez de réductions jusqu'à -50 % sur vos marques préférées.",
         "en": "Enjoy up to 50% off your favourite brands."
@@ -94,7 +155,10 @@
     },
     {
       "image": "/images/onboarding-delivery.png",
-      "title": { "fr": "Livré chez vous, simplement", "en": "Delivered to your door, simply" },
+      "title": {
+        "fr": "Livré chez vous, simplement",
+        "en": "Delivered to your door, simply"
+      },
       "sub": {
         "fr": "Commandez en quelques clics et suivez votre colis en direct.",
         "en": "Order in a few taps and track your parcel live."
@@ -109,9 +173,15 @@
       "minSubtotal": 50000
     }
   },
-  "sizeRange": { "min": 36, "max": 46 },
+  "sizeRange": {
+    "min": 36,
+    "max": 46
+  },
   "sizeStep": 1,
-  "priceRange": { "min": 10000, "max": 25000 },
+  "priceRange": {
+    "min": 10000,
+    "max": 25000
+  },
   "priceStep": 500,
   "pageSize": 6,
   "products": [

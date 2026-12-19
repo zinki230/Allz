@@ -1,10 +1,10 @@
-"use client";
+'use client';
 
-import { useEffect, useState } from "react";
-import { useLocale } from "@/components/LocaleProvider";
-import type { OnboardingSlide } from "@/lib/catalog";
+import { useEffect, useState } from 'react';
+import { useLocale } from '@/components/LocaleProvider';
+import type { OnboardingSlide } from '@/lib/catalog';
 
-export const ONBOARDED_KEY = "allz_onboarded";
+export const ONBOARDED_KEY = 'allz_onboarded';
 
 /**
  * Écran de lancement + 3 écrans de bienvenue (maquette mobile).
@@ -20,22 +20,22 @@ export default function Onboarding({
   onFinish?: () => void;
 }) {
   const { locale, t } = useLocale();
-  const [phase, setPhase] = useState<"launch" | number>("launch");
+  const [phase, setPhase] = useState<'launch' | number>('launch');
 
   useEffect(() => {
-    if (phase !== "launch" || force) return;
+    if (phase !== 'launch' || force) return;
     const timer = window.setTimeout(() => setPhase(0), 1100);
     return () => window.clearTimeout(timer);
   }, [phase, force]);
 
   function finish() {
-    window.localStorage.setItem(ONBOARDED_KEY, "1");
+    window.localStorage.setItem(ONBOARDED_KEY, '1');
     onFinish?.();
   }
 
-  if (!force && phase === "launch") {
+  if (!force && phase === 'launch') {
     return (
-      <div className="onb onb--launch" role="dialog" aria-label={t("onboarding.label")}>
+      <div className="onb onb--launch" role="dialog" aria-label={t('onboarding.label')}>
         <div className="onb__launch">
           <img src="/images/logo.png" alt="" width={185} height={185} />
           <span className="onb__launch-name">Allz</span>
@@ -44,7 +44,7 @@ export default function Onboarding({
     );
   }
 
-  const index = force ? (typeof phase === "number" ? phase : 0) : (phase as number);
+  const index = force ? (typeof phase === 'number' ? phase : 0) : (phase as number);
   const slide = slides[index];
   if (!slide) return null;
 
@@ -56,7 +56,7 @@ export default function Onboarding({
   }
 
   return (
-    <div className="onb" role="dialog" aria-label={t("onboarding.label")}>
+    <div className="onb" role="dialog" aria-label={t('onboarding.label')}>
       <div className="onb__brand">
         <img src="/images/logo.png" alt="" width={36} height={36} />
         <span>Allz</span>
@@ -69,7 +69,7 @@ export default function Onboarding({
 
       <div className="onb__dots" aria-hidden="true">
         {slides.map((_, i) => (
-          <span key={i} className={i === index ? "is-active" : ""} />
+          <span key={i} className={i === index ? 'is-active' : ''} />
         ))}
       </div>
 
@@ -78,11 +78,11 @@ export default function Onboarding({
 
       <div className="onb__actions">
         <button className="onb__next" type="button" onClick={next}>
-          {last ? t("onboarding.start") : t("onboarding.next")}
+          {last ? t('onboarding.start') : t('onboarding.next')}
         </button>
         {last ? null : (
           <button className="onb__skip" type="button" onClick={finish}>
-            {t("onboarding.skip")}
+            {t('onboarding.skip')}
           </button>
         )}
       </div>

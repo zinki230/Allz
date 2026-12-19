@@ -1,11 +1,11 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useAuth } from "@/components/AuthProvider";
-import CertifiedBadge from "@/components/CertifiedBadge";
-import { useLocale } from "@/components/LocaleProvider";
-import { toggleFavorite, useIsFavorite } from "@/lib/favorites";
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import { useAuth } from '@/components/AuthProvider';
+import CertifiedBadge from '@/components/CertifiedBadge';
+import { useLocale } from '@/components/LocaleProvider';
+import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
 
 type ProductCardProps = {
   name: string;
@@ -17,7 +17,7 @@ type ProductCardProps = {
   alt: string;
   tier?: string | undefined;
   href?: string;
-  headingLevel?: "h2" | "h3";
+  headingLevel?: 'h2' | 'h3';
   /** Rendu compact utilisé par la boutique mobile façon Figma. */
   compact?: boolean;
 };
@@ -32,7 +32,7 @@ export default function ProductCard({
   alt,
   tier,
   href,
-  headingLevel = "h3",
+  headingLevel = 'h3',
   compact = false,
 }: ProductCardProps) {
   const { t } = useLocale();
@@ -52,7 +52,7 @@ export default function ProductCard({
   }
 
   return (
-    <article className={`card${compact ? " card--compact" : ""}`}>
+    <article className={`card${compact ? ' card--compact' : ''}`}>
       <div className="card__media">
         <CertifiedBadge tier={tier} />
         {href ? (
@@ -65,11 +65,9 @@ export default function ProductCard({
       </div>
       {compact ? (
         <>
-          <Heading className="card__name">
-            {href ? <Link href={href}>{name}</Link> : name}
-          </Heading>
+          <Heading className="card__name">{href ? <Link href={href}>{name}</Link> : name}</Heading>
           <p className="card__meta">
-            {meta.split("\n").map((line, i) => (
+            {meta.split('\n').map((line, i) => (
               <span key={i}>{line}</span>
             ))}
           </p>
@@ -88,15 +86,16 @@ export default function ProductCard({
       ) : (
         <>
           <button
-            className={`card__fav${favorite ? " is-fav" : ""}`}
+            className={`card__fav${favorite ? ' is-fav' : ''}`}
             type="button"
-            aria-label={t("product.addFavorite", { name })}
+            aria-label={t(favorite ? 'product.removeFavorite' : 'product.addFavorite', { name })}
+            title={t(favorite ? 'product.removeFavorite' : 'product.addFavorite', { name })}
             aria-pressed={favorite}
             onClick={handleFavorite}
           >
             <svg
               viewBox="0 0 24 24"
-              fill={favorite ? "currentColor" : "none"}
+              fill={favorite ? 'currentColor' : 'none'}
               stroke="currentColor"
               strokeWidth={1.6}
               aria-hidden="true"
@@ -104,12 +103,10 @@ export default function ProductCard({
               <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
             </svg>
           </button>
-          <Heading className="card__name">
-            {href ? <Link href={href}>{name}</Link> : name}
-          </Heading>
+          <Heading className="card__name">{href ? <Link href={href}>{name}</Link> : name}</Heading>
           <p className="card__price">{price}</p>
           <p className="card__meta">
-            {meta.split("\n").map((line, i) => (
+            {meta.split('\n').map((line, i) => (
               <span key={i}>
                 {line}
                 {i === 0 ? <br /> : null}

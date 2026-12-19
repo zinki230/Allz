@@ -1,7 +1,7 @@
-"use client";
+'use client';
 
-import { useLocale } from "@/components/LocaleProvider";
-import { tierBadge } from "@/lib/catalog";
+import { useLocale } from '@/components/LocaleProvider';
+import { tierBadge } from '@/lib/catalog';
 
 /**
  * Étiquette « Certified » façon badge vérifié Facebook.
@@ -29,7 +29,7 @@ export default function CertifiedBadge({ tier }: { tier?: string | undefined }) 
           strokeLinejoin="round"
         />
       </svg>
-      {t("product.certified")}
+      {t('product.certified')}
     </span>
   );
 }

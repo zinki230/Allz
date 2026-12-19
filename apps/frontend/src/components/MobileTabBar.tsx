@@ -1,18 +1,19 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { useLocale } from "@/components/LocaleProvider";
-import { useCartCount } from "@/lib/cart";
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useLocale } from '@/components/LocaleProvider';
+import { useCartCount } from '@/lib/cart';
 
 const HIDDEN = [
-  "/connexion",
-  "/inscription",
-  "/verification",
-  "/commande",
-  "/bienvenue",
-  "/maintenance",
-  "/hors-ligne",
+  '/connexion',
+  '/inscription',
+  '/verification',
+  '/commande',
+  '/bienvenue',
+  '/maintenance',
+  '/hors-ligne',
+  '/admin',
 ];
 
 export default function MobileTabBar() {
@@ -26,17 +27,15 @@ export default function MobileTabBar() {
 
   const items = [
     {
-      href: "/",
-      label: t("nav.home"),
-      active: pathname === "/",
-      icon: (
-        <path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1v-8.8z" />
-      ),
+      href: '/',
+      label: t('nav.home'),
+      active: pathname === '/',
+      icon: <path d="M4 11.2 12 4l8 7.2V20a1 1 0 0 1-1 1h-4.6v-6H9.6v6H5a1 1 0 0 1-1-1v-8.8z" />,
     },
     {
-      href: "/boutique",
-      label: t("nav.shop"),
-      active: pathname.startsWith("/boutique") || pathname.startsWith("/produit"),
+      href: '/boutique',
+      label: t('nav.shop'),
+      active: pathname.startsWith('/boutique') || pathname.startsWith('/produit'),
       icon: (
         <>
           <circle cx={11} cy={11} r={6.4} />
@@ -45,9 +44,9 @@ export default function MobileTabBar() {
       ),
     },
     {
-      href: "/panier",
-      label: t("header.cart"),
-      active: pathname.startsWith("/panier"),
+      href: '/panier',
+      label: t('header.cart'),
+      active: pathname.startsWith('/panier'),
       badge: cartCount,
       icon: (
         <>
@@ -57,9 +56,9 @@ export default function MobileTabBar() {
       ),
     },
     {
-      href: "/connexion",
-      label: t("header.account"),
-      active: pathname === "/connexion" || pathname === "/inscription",
+      href: '/compte',
+      label: t('header.account'),
+      active: pathname === '/compte' || pathname === '/connexion' || pathname === '/inscription',
       icon: (
         <>
           <circle cx={12} cy={8.2} r={3.4} />
@@ -70,13 +69,13 @@ export default function MobileTabBar() {
   ];
 
   return (
-    <nav className="tabbar" aria-label={t("nav.home")}>
+    <nav className="tabbar" aria-label={t('nav.home')}>
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
-          className={`tabbar__link${item.active ? " is-active" : ""}`}
-          aria-current={item.active ? "page" : undefined}
+          className={`tabbar__link${item.active ? ' is-active' : ''}`}
+          aria-current={item.active ? 'page' : undefined}
           aria-label={item.label}
         >
           <span className="tabbar__icon">

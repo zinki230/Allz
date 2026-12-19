@@ -1,9 +1,9 @@
-import VerificationForm from "@/components/VerificationForm";
-import { safeNextPath } from "@/lib/session";
+import VerificationForm from '@/components/VerificationForm';
+import { safeNextPath } from '@/lib/session';
 
 export const metadata = {
-  title: "Vérification — Allz",
-  description: "Saisissez le code de vérification envoyé par e-mail.",
+  title: 'Vérification Allz',
+  description: 'Saisissez le code de vérification envoyé par e-mail.',
 };
 
 export default async function VerificationPage({
@@ -12,5 +12,5 @@ export default async function VerificationPage({
   searchParams: Promise<{ email?: string; next?: string }>;
 }) {
   const { email, next } = await searchParams;
-  return <VerificationForm email={email ?? ""} next={safeNextPath(next)} />;
+  return <VerificationForm email={email ?? ''} next={safeNextPath(next)} />;
 }

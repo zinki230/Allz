@@ -1,8 +1,8 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import { useLocale } from "@/components/LocaleProvider";
-import { useAuth } from "@/components/AuthProvider";
+import { useState } from 'react';
+import { useLocale } from '@/components/LocaleProvider';
+import { useAuth } from '@/components/AuthProvider';
 
 export type Review = {
   id: string;
@@ -16,75 +16,49 @@ export type ReviewFormProps = {
   productId: string;
 };
 
-/** Composant de formulaire "Laisser un avis" affiché sur la fiche produit.
- *  - Ne s'affiche que si l'utilisateur est connecté.
- *  - Soumet l'avis via POST /api/products/{id}/reviews (mock en dev).
- *  - Rafraîchit la page après soumission pour afficher la nouvelle note/moyenne.
- */
+/** Formulaire « Laisser un avis » affiché sur la fiche produit pour un compte connecté. */
 export default function ReviewForm({ productId }: ReviewFormProps) {
   const { t } = useLocale();
   const { user } = useAuth();
   const [rating, setRating] = useState<number>(0);
-  const [comment, setComment] = useState<string>("");
+  const [comment, setComment] = useState<string>('');
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<boolean>(false);
 
   if (!user) return null;
 
-  // Clés i18n fixes pour les étoiles (1 à 5) - évite l'erreur de type template littéral
   const ratingLabels = [
-    t("product.rating1"),
-    t("product.rating2"),
-    t("product.rating3"),
-    t("product.rating4"),
-    t("product.rating5"),
+    t('product.rating1'),
+    t('product.rating2'),
+    t('product.rating3'),
+    t('product.rating4'),
+    t('product.rating5'),
   ];
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (rating < 1) {
+      setError(t('product.reviewErrorRating'));
+      setSuccess(false);
+      return;
+    }
+    if (comment.trim().length < 3) {
+      setError(t('product.reviewErrorComment'));
+      setSuccess(false);
+      return;
+    }
     setSubmitting(true);
     setError(null);
     setSuccess(false);
 
-    // Mock API call - remplacer par l'appel réel vers le backend plus tard
-    // Simulation réseau de 800ms
-    setTimeout(() => {
-      // Ici, on pourrait faire :
-      // fetch(`/api/products/${productId}/reviews`, {
-      //   method: "POST",
-      //   body: JSON.stringify({ rating, comment }),
-      //   headers: { "Content-Type": "application/json" },
-      // });
-      // Puis router.refresh() pour rafraîchir les infos produit (note moyenne, avis).
-
+    // Simulation d'envoi : remplacer par POST /api/products/{id}/reviews.
+    window.setTimeout(() => {
       setSubmitting(false);
       setSuccess(true);
-      // Remettre le formulaire après 3s
-      setTimeout(() => setSuccess(false), 3000);
+      setRating(0);
+      setComment('');
     }, 800);
-  }
-
-  if (submitting || success) {
-    if (success) {
-      return (
-        <div className="review-form__success" role="alert">
-          {t("product.reviewSubmitted")}
-          <button
-            className="review-form__successBtn"
-            type="button"
-            onClick={() => setSuccess(false)}
-          >
-            {t("product.close")}
-          </button>
-        </div>
-      );
-    }
-    return (
-      <div className="review-form__submitting" role="status">
-        {t("product.sendingReview")}
-      </div>
-    );
   }
 
   return (
@@ -92,26 +66,33 @@ export default function ReviewForm({ productId }: ReviewFormProps) {
       data-product-id={productId}
       className="review-form"
       onSubmit={submit}
-      aria-label={t("product.leaveAReview")}
+      aria-label={t('product.leaveAReview')}
+      noValidate
     >
+      <h2 className="review-form__title">{t('product.leaveAReview')}</h2>
+
       <div className="review-form__field">
-        <span className="review-form__label">{t("product.rating")}</span>
+        <span className="review-form__label">{t('product.rating')}</span>
         <div className="review-form__stars">
           {Array.from({ length: 5 }, (_, i) => (
             <button
               key={i}
               type="button"
-              className={`review-form__star${
-                rating > i ? " is-selected" : ""
-              }`}
+              className={`review-form__star${rating > i ? ' is-selected' : ''}`}
               aria-label={ratingLabels[i]}
-              onClick={() => setRating(i + 1)}
+              aria-pressed={rating > i}
+              onClick={() => {
+                setRating(i + 1);
+                setError(null);
+                setSuccess(false);
+              }}
             >
               <svg
                 viewBox="0 0 24 24"
                 fill="currentColor"
                 stroke="currentColor"
                 strokeWidth={1.4}
+                aria-hidden="true"
               >
                 <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
               </svg>
@@ -121,30 +102,39 @@ export default function ReviewForm({ productId }: ReviewFormProps) {
       </div>
 
       <div className="review-form__field">
-        <span className="review-form__label">{t("product.yourComment")}</span>
+        <label className="review-form__label" htmlFor={`review-comment-${productId}`}>
+          {t('product.yourComment')}
+        </label>
         <textarea
+          id={`review-comment-${productId}`}
           value={comment}
-          onChange={(e) => setComment(e.target.value)}
-          placeholder={t("product.enterComment")}
+          onChange={(e) => {
+            setComment(e.target.value);
+            setError(null);
+            setSuccess(false);
+          }}
+          placeholder={t('product.enterComment')}
           rows={3}
           disabled={submitting}
-          aria-label={t("product.yourComment")}
-        ></textarea>
+        />
       </div>
 
       <div className="review-form__actions">
-        <button
-          type="submit"
-          disabled={submitting}
-          className="review-form__submit"
-        >
-          {submitting ? t("product.sending") : t("product.submitReview")}
+        <button type="submit" disabled={submitting} className="review-form__submit">
+          {submitting ? t('product.sending') : t('product.submitReview')}
         </button>
-        {error && (
-          <p className="review-form__error" role="alert">{error}</p>
-        )}
+        {error ? (
+          <p className="review-form__error" role="alert">
+            {error}
+          </p>
+        ) : null}
       </div>
+
+      {success ? (
+        <div className="review-form__success" role="status">
+          {t('product.reviewSubmitted')}
+        </div>
+      ) : null}
     </form>
   );
 }
-

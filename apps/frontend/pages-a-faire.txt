@@ -1,0 +1,55 @@
+ALLZ - FRONTEND - ETAT DES PAGES
+Date : 19/12/2026
+Source : apps/frontend/src (routes reelles dans src/app)
+
+TOUTES LES PAGES CLIENT SONT FAITES
+- /                    Accueil
+- /boutique            Boutique avec filtres
+- /produit/[id]        Fiche produit
+- /panier              Panier
+- /commande            Commande
+- /commande/resultat   Resultat de commande
+- /connexion           Connexion
+- /inscription         Inscription
+- /verification        Verification
+- /mot-de-passe-oublie Mot de passe oublie
+- /bienvenue           Bienvenue (onboarding)
+- /hors-ligne          Page hors ligne (PWA)
+- /maintenance         Page maintenance
+- /compte              Mon compte
+- /favoris             Mes favoris
+- /contact             Contact
+- /faq                 Questions frequentes
+- /guide               Guide des tailles
+- /livraison           Livraison et retours
+- /conditions          Conditions generales de vente
+- /confidentialite     Politique de confidentialite
+- /homme               Listing homme
+- /femme               Listing femme
+- /enfants             Listing enfants
+- not-found.tsx        Page 404 reelle
+- sitemap.ts / robots.ts  SEO technique
+
+BACKOFFICE /admin (maquettes du 19/12/2026)
+- /admin               Apercu
+- /admin/accueil       Images et textes de la page d'accueil
+- /admin/produits      Produits + ajout/retrait
+- /admin/filtres       Filtres boutique
+- /admin/annonces      Annonces et promotions
+- /admin/commandes     Commandes + statuts
+- /admin/clients       Clients + suspension
+- /admin/equipe        Comptes a privileges
+- /admin/contenu       Service client (coordonnees, reseaux, pages)
+- /admin/parametres    Parametres
+
+RESTE A FAIRE COTE BACKEND (documente dans docs/frontend/backoffice.md)
+- Endpoints admin (stats, produits, commandes, clients, reglages, medias).
+- Contenus CMS des pages d'information (/api/content/{slug}).
+- Envoi reel des formulaires contact, mot de passe oublie, newsletter.
+- Remplacement des sessions et favoris locaux par l'API.
+
+REGLES POUR CHAQUE NOUVELLE PAGE
+- Creer le dossier de route dans src/app : il prend le pas sur [...slug].
+- Utiliser les textes FR et EN via LocaleProvider (t).
+- Lire les donnees via lib/catalog.ts ou lib/content.ts, pas de donnee en dur.
+- Verifier `pnpm --filter @allz/frontend typecheck` et `build`.

@@ -1,18 +1,18 @@
-"use client";
+'use client';
 
-import { useState } from "react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import Header from "@/components/Header";
-import Footer from "@/components/Footer";
-import CertifiedBadge from "@/components/CertifiedBadge";
-import ProductCard from "@/components/ProductCard";
-import { useAuth } from "@/components/AuthProvider";
-import { useLocale } from "@/components/LocaleProvider";
-import { addToCart } from "@/lib/cart";
-import ReviewForm from "@/components/ReviewForm";
-import { toggleFavorite, useIsFavorite } from "@/lib/favorites";
-import { formatCfa, productSizesLabel, type Product } from "@/lib/catalog";
+import { useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import Header from '@/components/Header';
+import Footer from '@/components/Footer';
+import CertifiedBadge from '@/components/CertifiedBadge';
+import ProductCard from '@/components/ProductCard';
+import { useAuth } from '@/components/AuthProvider';
+import { useLocale } from '@/components/LocaleProvider';
+import { addToCart, removeProductFromCart, useCart } from '@/lib/cart';
+import ReviewForm from '@/components/ReviewForm';
+import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
+import { formatCfa, productSizesLabel, type Product } from '@/lib/catalog';
 
 export default function ProductDetail({
   product,
@@ -24,21 +24,22 @@ export default function ProductDetail({
   const { locale, t, tv } = useLocale();
   const { user } = useAuth();
   const router = useRouter();
-  const favorite = useIsFavorite(product.id);
+  const favorite = useIsFavorite(product.name);
+  const cartLines = useCart();
+  const inCart = cartLines.some((line) => line.productId === product.id);
 
   const gallery = product.gallery?.length ? product.gallery : [product.image];
   const [index, setIndex] = useState(0);
   const [size, setSize] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
-  const [added, setAdded] = useState(false);
   const [shared, setShared] = useState(false);
 
-  const description = product.description?.[locale] ?? product.description?.fr ?? "";
+  const description = product.description?.[locale] ?? product.description?.fr ?? '';
 
   function requireSize(): number | null {
     if (size === null) {
-      setError(t("product.pickSize"));
+      setError(t('product.pickSize'));
       return null;
     }
     setError(null);
@@ -54,18 +55,22 @@ export default function ProductDetail({
   }
 
   function handleAdd() {
+    if (!requireAccount()) return;
+    if (inCart) {
+      removeProductFromCart(product.id);
+      setError(null);
+      return;
+    }
     const chosen = requireSize();
-    if (chosen === null || !requireAccount()) return;
+    if (chosen === null) return;
     addToCart(product.id, chosen, quantity);
-    setAdded(true);
-    window.setTimeout(() => setAdded(false), 2500);
   }
 
   function handleBuy() {
     const chosen = requireSize();
     if (chosen === null || !requireAccount()) return;
-    addToCart(product.id, chosen, quantity);
-    router.push("/commande");
+    if (!inCart) addToCart(product.id, chosen, quantity);
+    router.push('/commande');
   }
 
   /** Partage natif (Web Share API) avec repli : copie du lien dans le presse-papiers. */
@@ -85,7 +90,7 @@ export default function ProductDetail({
       setShared(true);
       window.setTimeout(() => setShared(false), 2500);
     } catch {
-      setError(t("product.shareError"));
+      setError(t('product.shareError'));
     }
   }
 
@@ -95,7 +100,7 @@ export default function ProductDetail({
       router.push(`/connexion?next=${encodeURIComponent(target)}`);
       return;
     }
-    toggleFavorite(product.id);
+    toggleFavorite(product.name);
   }
 
   return (
@@ -105,11 +110,18 @@ export default function ProductDetail({
       <main className="wrap product">
         <Link className="product__back" href="/boutique">
           <span className="product__back-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.4}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
               <path d="M14 5l-7 7 7 7" />
             </svg>
           </span>
-          {t("product.back")}
+          {t('product.back')}
         </Link>
 
         <div className="product__grid">
@@ -123,20 +135,34 @@ export default function ProductDetail({
                   <button
                     type="button"
                     className="product__arrow"
-                    aria-label={t("product.back")}
+                    aria-label={t('product.back')}
                     onClick={() => setIndex((i) => (i - 1 + gallery.length) % gallery.length)}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M14 5l-7 7 7 7" />
                     </svg>
                   </button>
                   <button
                     type="button"
                     className="product__arrow"
-                    aria-label={t("product.seeMore")}
+                    aria-label={t('product.seeMore')}
                     onClick={() => setIndex((i) => (i + 1) % gallery.length)}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
                       <path d="M10 5l7 7-7 7" />
                     </svg>
                   </button>
@@ -154,64 +180,88 @@ export default function ProductDetail({
             <div className="product__rating">
               <span className="product__stars" aria-hidden="true">
                 {Array.from({ length: 5 }, (_, i) => (
-                  <svg key={i} viewBox="0 0 24 24" fill={i < Math.round(product.rating) ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.4}>
+                  <svg
+                    key={i}
+                    viewBox="0 0 24 24"
+                    fill={i < Math.round(product.rating) ? 'currentColor' : 'none'}
+                    stroke="currentColor"
+                    strokeWidth={1.4}
+                  >
                     <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
                   </svg>
                 ))}
               </span>
-              <span>{t("product.reviews", { count: product.reviews })}</span>
+              <span>{t('product.reviews', { count: product.reviews })}</span>
             </div>
 
             <p className="product__price">{formatCfa(product.priceCfa)}</p>
             <p className="product__meta">
-              {[...product.categories, ...product.types].map(tv).join(" · ")} · {t("product.sizes")} {
-                productSizesLabel(product)
-              }
+              {[...product.categories, ...product.types].map(tv).join(' · ')} · {t('product.sizes')}{' '}
+              {productSizesLabel(product)}
             </p>
 
             <div className="product__description">
-              <h2 className="product__description-title">{t("product.description")}</h2>
+              <h2 className="product__description-title">{t('product.description')}</h2>
               <p className="product__description-text">{description}</p>
             </div>
 
             <div className="product__field">
               <div className="product__field-head">
-                <span className="product__label">{t("product.size")}</span>
+                <span className="product__label">{t('product.size')}</span>
                 <div className="product__field-tools">
                   <button
-                    className={`product__share${shared ? " is-done" : ""}`}
+                    className={`product__share${shared ? ' is-done' : ''}`}
                     type="button"
-                    aria-label={t("product.share", { name: product.name })}
-                    title={t("product.share", { name: product.name })}
+                    aria-label={t('product.share', { name: product.name })}
+                    title={t('product.share', { name: product.name })}
                     onClick={handleShare}
                   >
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.7} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={1.7}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
                       <path d="M12 15V3m0 0L8.5 6.5M12 3l3.5 3.5" />
                       <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
                     </svg>
                   </button>
                   <button
-                    className={`product__fav${favorite ? " is-fav" : ""}`}
+                    className={`product__fav${favorite ? ' is-fav' : ''}`}
                     type="button"
-                    aria-label={t("product.addFavorite", { name: product.name })}
+                    aria-label={t(favorite ? 'product.removeFavorite' : 'product.addFavorite', {
+                      name: product.name,
+                    })}
+                    title={t(favorite ? 'product.removeFavorite' : 'product.addFavorite', {
+                      name: product.name,
+                    })}
                     aria-pressed={favorite}
                     onClick={handleFavorite}
                   >
-                    <svg viewBox="0 0 24 24" fill={favorite ? "currentColor" : "none"} stroke="currentColor" strokeWidth={1.6} aria-hidden="true">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill={favorite ? 'currentColor' : 'none'}
+                      stroke="currentColor"
+                      strokeWidth={1.6}
+                      aria-hidden="true"
+                    >
                       <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 1 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78z" />
                     </svg>
                   </button>
                 </div>
               </div>
               <span className="visually-hidden" role="status" aria-live="polite">
-                {shared ? t("product.linkCopied") : ""}
+                {shared ? t('product.linkCopied') : ''}
               </span>
-              <div className="product__sizes" role="group" aria-label={t("product.size")}>
+              <div className="product__sizes" role="group" aria-label={t('product.size')}>
                 {product.sizes.map((value) => (
                   <button
                     key={value}
                     type="button"
-                    className={`product__size${size === value ? " is-active" : ""}`}
+                    className={`product__size${size === value ? ' is-active' : ''}`}
                     aria-pressed={size === value}
                     onClick={() => {
                       setSize(value);
@@ -225,12 +275,12 @@ export default function ProductDetail({
             </div>
 
             <div className="product__field">
-              <span className="product__label">{t("product.quantity")}</span>
+              <span className="product__label">{t('product.quantity')}</span>
               <div className="stepper">
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                  aria-label={`${t("product.quantity")} -`}
+                  aria-label={`${t('product.quantity')} -`}
                 >
                   −
                 </button>
@@ -238,7 +288,7 @@ export default function ProductDetail({
                 <button
                   type="button"
                   onClick={() => setQuantity((q) => Math.min(99, q + 1))}
-                  aria-label={`${t("product.quantity")} +`}
+                  aria-label={`${t('product.quantity')} +`}
                 >
                   +
                 </button>
@@ -253,33 +303,35 @@ export default function ProductDetail({
               ) : null}
               {/* Mobile (maquette) : retrait en contour + achat plein, empilés.
                   Sur desktop, l'ordre et le style restent inchangés. */}
-              <button className="product__add" type="button" onClick={handleAdd}>
-                {added ? t("product.added") : t("product.addToCart")}
+              <button
+                className={`product__add${inCart ? ' is-in-cart' : ''}`}
+                type="button"
+                onClick={handleAdd}
+              >
+                {inCart ? t('product.removeFromCart') : t('product.addToCart')}
               </button>
               <button className="product__buy" type="button" onClick={handleBuy}>
-                {t("product.buyNow")}
+                {t('product.buyNow')}
               </button>
             </div>
 
             <div className="product__promo">
-              <p className="product__promo-title">{t("product.promoTitle")}</p>
-              <p className="product__promo-text">{t("product.promoText")}</p>
+              <p className="product__promo-title">{t('product.promoTitle')}</p>
+              <p className="product__promo-text">{t('product.promoText')}</p>
             </div>
 
-            {user ? (
-              <ReviewForm productId={product.id} />
-            ) : null}
+            {user ? <ReviewForm productId={product.id} /> : null}
 
             {user ? (
               <Link className="product__cart-link" href="/panier">
-                {t("cart.title")}
+                {t('cart.title')}
               </Link>
             ) : (
               <Link
                 className="product__cart-link"
                 href={`/connexion?next=${encodeURIComponent(`/produit/${product.id}`)}`}
               >
-                {t("product.loginToBuy")}
+                {t('product.loginToBuy')}
               </Link>
             )}
           </div>
@@ -288,7 +340,7 @@ export default function ProductDetail({
         {related.length ? (
           <section className="product__related" aria-labelledby="related-title">
             <h2 className="product__related-title" id="related-title">
-              {t("product.alsoLike")}
+              {t('product.alsoLike')}
             </h2>
             <div className="product__related-grid">
               {related.map((item) => (
@@ -296,8 +348,8 @@ export default function ProductDetail({
                   key={item.id}
                   name={item.name}
                   price={formatCfa(item.priceCfa)}
-                    meta={`${item.types.map(tv).join(" · ")}\n${t("product.sizes")} ${productSizesLabel(item)}`}
-                  rating={String(item.rating).replace(".", ",")}
+                  meta={`${item.types.map(tv).join(' · ')}\n${t('product.sizes')} ${productSizesLabel(item)}`}
+                  rating={String(item.rating).replace('.', ',')}
                   reviews={item.reviews}
                   image={item.image}
                   alt={item.alt}
@@ -307,7 +359,7 @@ export default function ProductDetail({
                 />
               ))}
               <Link className="product__more" href="/boutique">
-                <span className="product__more-label">{t("product.seeMore")}</span>
+                <span className="product__more-label">{t('product.seeMore')}</span>
                 <span className="product__more-plus" aria-hidden="true">
                   +
                 </span>

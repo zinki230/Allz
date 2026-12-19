@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import {
   createContext,
@@ -7,10 +7,15 @@ import {
   useMemo,
   useSyncExternalStore,
   type ReactNode,
-} from "react";
+} from 'react';
 import {
+  ADMIN_EMAIL,
+  ADMIN_NAME,
+  ADMIN_PASSWORD,
+  checkStoredPassword,
   clearSession,
   nameFromEmail,
+  rememberAccount,
   parseSessionUser,
   sessionServerSnapshot,
   sessionSnapshot,
@@ -18,7 +23,9 @@ import {
   validateCredentials,
   writeSession,
   type SessionUser,
-} from "@/lib/session";
+} from '@/lib/session';
+import { findStaffByEmail } from '@/lib/admin-store';
+import { readStoredAccount } from '@/lib/session';
 
 type AuthContextValue = {
   user: SessionUser | null;
@@ -43,19 +50,55 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     if (error) return error;
 
     const normalized = email.trim().toLowerCase();
-    writeSession({ id: normalized, name: nameFromEmail(normalized), email: normalized });
+    if (normalized === ADMIN_EMAIL) {
+      const stored = checkStoredPassword(normalized, password);
+      const ok = stored === null ? password === ADMIN_PASSWORD : stored;
+      if (!ok) return 'auth.errorWrongCredentials';
+      if (stored === null) rememberAccount(normalized, password, ADMIN_NAME, 'admin');
+      writeSession({ id: normalized, name: ADMIN_NAME, email: normalized, role: 'admin' });
+      return null;
+    }
+    const staff = findStaffByEmail(normalized);
+    const stored = checkStoredPassword(normalized, password);
+    if (stored === false) return 'auth.errorWrongCredentials';
+    if (stored === null) {
+      if (staff) {
+        if (password !== 'allz2026') return 'auth.errorWrongCredentials';
+        rememberAccount(
+          normalized,
+          password,
+          staff.name,
+          staff.role === 'affilie' ? 'affilie' : staff.role,
+        );
+      } else {
+        rememberAccount(normalized, password, nameFromEmail(normalized), 'client');
+      }
+    }
+    const name = staff?.name ?? nameFromEmail(normalized);
+    const role = staff ? (staff.role === 'affilie' ? 'affilie' : staff.role) : 'client';
+    const storedAccount = readStoredAccount(normalized);
+    const mustChangePassword = storedAccount?.mustChangePassword ?? Boolean(staff);
+    writeSession({
+      id: normalized,
+      name,
+      email: normalized,
+      role: role as NonNullable<SessionUser['role']>,
+      mustChangePassword,
+    });
     return null;
   }, []);
 
   const signUp = useCallback(async (name: string, email: string, password: string) => {
     const trimmedName = name.trim();
-    if (trimmedName.length < 2) return "auth.errorInvalidName";
+    if (trimmedName.length < 2) return 'auth.errorInvalidName';
 
     const error = validateCredentials(email, password);
     if (error) return error;
 
     const normalized = email.trim().toLowerCase();
-    writeSession({ id: normalized, name: trimmedName, email: normalized });
+    if (normalized === ADMIN_EMAIL) return 'auth.errorEmailTaken';
+    rememberAccount(normalized, password, trimmedName, 'client');
+    writeSession({ id: normalized, name: trimmedName, email: normalized, role: 'client' });
     return null;
   }, []);
 
@@ -65,7 +108,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<AuthContextValue>(
     () => ({ user, isAuthenticated: Boolean(user), signIn, signUp, signOut }),
-    [user, signIn, signUp, signOut]
+    [user, signIn, signUp, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
