@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { ValidationPipe } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
-import express from 'express';
+import express, { type NextFunction, type Request, type Response } from 'express';
 import { resolve } from 'node:path';
 import helmet from 'helmet';
 import { Logger } from 'nestjs-pino';
@@ -13,6 +13,12 @@ async function bootstrap() {
   app.useLogger(app.get(Logger));
   app.use(helmet());
   const uploadDirectory = resolve(process.env.UPLOAD_DIR ?? resolve(process.cwd(), 'uploads'));
+  // The storefront and API use sibling HTTPS subdomains. Allow product images
+  // to be embedded by the storefront while keeping other API responses same-origin.
+  app.use('/uploads', (_request: Request, response: Response, next: NextFunction) => {
+    response.setHeader('Cross-Origin-Resource-Policy', 'same-site');
+    next();
+  });
   app.use('/uploads', express.static(uploadDirectory, { maxAge: '7d' }));
   app.setGlobalPrefix('api/v1');
   app.enableCors({
