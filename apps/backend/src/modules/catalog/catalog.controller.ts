@@ -385,11 +385,23 @@ export class CatalogController {
       where: { id },
       select: {
         id: true,
+        slug: true,
+        name: true,
         status: true,
+        publishedAt: true,
         variants: { where: { isActive: true }, select: { id: true } },
       },
     });
     if (!product) throw new NotFoundException('Product not found');
+    if (product.status === 'ACTIVE') {
+      return {
+        id: product.id,
+        slug: product.slug,
+        name: product.name,
+        status: product.status,
+        publishedAt: product.publishedAt,
+      };
+    }
     if (product.status !== 'DRAFT' || product.variants.length === 0)
       throw new ConflictException('A draft product with at least one active variant is required');
     return this.prisma.product.update({
