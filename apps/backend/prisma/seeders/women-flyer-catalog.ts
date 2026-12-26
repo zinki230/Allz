@@ -33,11 +33,11 @@ const products = [
     slug: 'mule-femme-rouge-semelle-epaisse',
     name: 'Mules rouges à plateforme',
     description:
-      'Mules ouvertes rouges à talon bloc et semelle épaisse. Le flyer présente également des variantes de couleur noire, marron et blanche. Pointures non indiquées sur le flyer, à confirmer avant publication.',
+      'Mules ouvertes rouges à talon bloc et semelle épaisse. Le flyer présente également des variantes de couleur noire, marron et blanche. Le flyer ne précise pas les pointures ; la gamme 36 à 41 est provisoire et doit être confirmée avant publication.',
     price: 8000,
     image: '/images/catalog/flyer-femme-mule-rouge.jpg',
     altText: 'Mules rouges ouvertes à plateforme et talon bloc',
-    sizes: [],
+    sizes: [36, 37, 38, 39, 40, 41],
   },
   {
     slug: 'sandale-femme-plateforme-brillante',

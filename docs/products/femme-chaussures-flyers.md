@@ -8,7 +8,7 @@ Après démarrage de PostgreSQL et application des migrations, importer les fich
 | --- | --- | ---: | --- | --- |
 | 20.03.03 (3) | Sabot plateforme marron à semelle imprimée | 10 000 FCFA | 36–41 | [Scholl Pescura Heel](https://www.scholl-shoes.com/cdn/shop/files/F007892182_1.jpg?v=1773835484) — silhouette marron à semelle décorée, ressemblance partielle |
 | 20.03.03 (2) | Sabot plateforme blanc à boucles | 10 000 FCFA | 36–41 | [Blake Hampton Odette](https://blakehampton.co/cdn/shop/files/image_12.png?v=1780659612&width=1000) — bride blanche, plateforme décorée |
-| 20.03.03 (1) | Mule rouge à plateforme | 8 000 FCFA | non indiquées | [XYD clog mule rouge](https://www.walmart.com/ip/XYD-Women-Slip-on-Clog-Mules-Crossover-Strap-Studded-Open-Toe-Slide-Sandals-Platform-Block-Heels-Party-Fashion-Shoes-Size-13-5-Red/18749669791) — mule rouge à plateforme, modèle différent |
+| 20.03.03 (1) | Mule rouge à plateforme | 8 000 FCFA | non indiquées | [XYD clog mule rouge](https://www.walmart.com/ip/XYD-Women-Slip-on-Clog-Mules-Crossover-Strap-Studded-Open-Toe-Slide-Sandals-Platform-Block-Heels-Party-Fashion-Shoes-Size-13-5-Red/18749669791) — mule rouge à plateforme, modèle différent ; gamme provisoire 36–41 à confirmer |
 | 20.03.02 (4) | Sandale à talon bloc et bande brillante | 15 000 FCFA | 36–41 | [Sandale plateforme à détails brillants](https://img.staticdj.com/78bc8714cf0c34cd3e4296bbe631d1f5_750x.jpg) — ressemblance partielle |
 | 20.03.02 (3) | Bottines à revers fourré noir et camel | 15 000 FCFA | 36–41 | [AnneAndBill Francesca](https://anneandbill.co/collections/boots/products/francesca-womens-faux-fur-trim-rhinestone-block-heel-ankle-boots) — bottine à revers fourré et talon bloc |
 | 20.03.02 (2) | Bottines camel à revers fourré | 15 000 FCFA | 36–41 | [Vorqxx bottines fourrées](https://vorqxx.com/collections/womens-winter-boots/products/lace-up-heel-boots-with-fur-cuff-chunky-heel-ankle-booties?variant=47266498117767) — variantes noires et brunes |
@@ -26,6 +26,6 @@ Après démarrage de PostgreSQL et application des migrations, importer les fich
 ## Avant publication
 
 - Vérifier les pointures et le stock réel pour chaque coloris.
-- Le flyer 20.03.03 (1) ne donne pas de pointures. Sa fiche reste sans variante de pointure jusqu'à confirmation.
+- Les flyers 20.03.03 (1), 20.03.05 (2) et 20.03.05 ne donnent pas de pointures. Les variantes 36–41 de ces fiches sont provisoires et doivent être confirmées avant publication.
 - Remplacer les recadrages des flyers par des photos de stock ou des photos produit autorisées avant publication commerciale. Les références externes servent à comparer le style et ne prouvent ni l'identité exacte ni la disponibilité du modèle.
 - Les prix publiés doivent rester ceux des flyers, sauf décision commerciale ultérieure.
