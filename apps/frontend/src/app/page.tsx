@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -8,7 +8,14 @@ import HeroCarousel from '@/components/HeroCarousel';
 import ProductCard from '@/components/ProductCard';
 import SearchSuggestions from '@/components/SearchSuggestions';
 import { useLocale } from '@/components/LocaleProvider';
-import { formatCfa, getCatalogSync, productSizesLabel, type LocalizedText } from '@/lib/catalog';
+import {
+  formatCfa,
+  getCatalog,
+  getCatalogSync,
+  productSizesLabel,
+  type Catalog,
+  type LocalizedText,
+} from '@/lib/catalog';
 import { useHomeContent } from '@/lib/home-content';
 
 function pick(text: LocalizedText, locale: 'fr' | 'en'): string {
@@ -17,13 +24,24 @@ function pick(text: LocalizedText, locale: 'fr' | 'en'): string {
 
 export default function HomePage() {
   const { locale, t, tv } = useLocale();
-  const catalog = getCatalogSync();
+  const [catalog, setCatalog] = useState<Catalog>(getCatalogSync());
   const home = useHomeContent();
-  const popular = catalog.products.filter((product) => product.popular).slice(0, 3);
+  const featuredProducts = catalog.products.filter((product) => product.popular);
+  const popular = (featuredProducts.length ? featuredProducts : catalog.products).slice(0, 3);
   // Mobile (maquette) : Femmes / Hommes / Enfants + sélection de catégorie.
   const [audience, setAudience] = useState<string>('Femme');
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    void getCatalog().then((latestCatalog) => {
+      if (active && latestCatalog.products.length) setCatalog(latestCatalog);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   return (
     <>

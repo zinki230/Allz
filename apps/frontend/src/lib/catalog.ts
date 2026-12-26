@@ -208,9 +208,7 @@ export async function getCatalog(): Promise<Catalog> {
   const baseUrl = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
   if (!baseUrl) return catalog;
   try {
-    const response = await fetch(`${baseUrl.replace(/\/$/, '')}/products`, {
-      next: { revalidate: 30 },
-    });
+    const response = await fetch(`${baseUrl.replace(/\/$/, '')}/products`, { cache: 'no-store' });
     if (!response.ok) return { ...catalog, products: [] };
     const rows = (await response.json()) as Array<{
       id: string;
@@ -218,6 +216,7 @@ export async function getCatalog(): Promise<Catalog> {
       name: string;
       description?: string | null;
       price: string | number;
+      isFeatured?: boolean;
       images?: Array<{ url: string; altText?: string | null }>;
       categories?: Array<{ category: { name: string; slug: string } }>;
       variants?: Array<{
@@ -249,6 +248,7 @@ export async function getCatalog(): Promise<Catalog> {
         priceCfa: Number(row.price),
         image: image?.url ?? '/images/product-sneakers.png',
         alt: image?.altText ?? row.name,
+        popular: row.isFeatured ?? false,
         ...(row.description ? { description: { fr: row.description, en: row.description } } : {}),
         gallery: (row.images ?? []).map(({ url }) => url),
         rating: 0,
