@@ -64,7 +64,21 @@ const infrastructureModules = [
         EMAIL_FROM: Joi.string().email().allow('').optional(),
       }),
     }),
-    LoggerModule.forRoot(),
+    LoggerModule.forRoot({
+      pinoHttp: {
+        redact: {
+          paths: [
+            'req.headers.authorization',
+            'req.headers.cookie',
+            "req.headers['set-cookie']",
+            "res.headers['set-cookie']",
+            'headers.authorization',
+            'headers.cookie',
+          ],
+          censor: '[REDACTED]',
+        },
+      },
+    }),
     AuthModule,
     CatalogModule,
     OrdersModule,
