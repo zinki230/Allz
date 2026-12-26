@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -8,11 +9,18 @@ import {
   Post,
   Query,
   UseGuards,
+  UploadedFile,
+  UseInterceptors,
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { FileInterceptor } from '@nestjs/platform-express';
+import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { mkdirSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { resolve } from 'node:path';
+import { diskStorage } from 'multer';
 import { PrismaService } from '../../database/prisma.service';
 import { AccessTokenGuard } from '../auth/guards/access-token.guard';
 import { Roles } from '../auth/guards/roles.decorator';
@@ -25,6 +33,15 @@ import { CreateCategoryDto } from './dto/create-category.dto';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { CreateProductDto } from './dto/create-product.dto';
 
+const uploadDirectory = resolve(process.cwd(), 'uploads');
+mkdirSync(uploadDirectory, { recursive: true });
+const allowedImageTypes: Record<string, string> = {
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+  'image/webp': 'webp',
+  'image/avif': 'avif',
+};
+
 class CatalogQueryDto {
   @IsOptional() @IsString() @MaxLength(120) search?: string;
 }
@@ -33,6 +50,36 @@ class CatalogQueryDto {
 @Controller()
 export class CatalogController {
   constructor(@Inject(PrismaService) private readonly prisma: PrismaService) {}
+
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'PRODUCT_MANAGER')
+  @Permissions('catalog:write')
+  @Post('admin/products/images')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: diskStorage({
+        destination: uploadDirectory,
+        filename: (_request, file, callback) => {
+          const extension = allowedImageTypes[file.mimetype];
+          callback(null, `${randomUUID()}.${extension}`);
+        },
+      }),
+      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      fileFilter: (_request, file, callback) => {
+        if (!allowedImageTypes[file.mimetype]) {
+          callback(new BadRequestException('Use a JPEG, PNG, WebP or AVIF image.'), false);
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  uploadProductImage(@UploadedFile() file?: { filename: string }) {
+    if (!file) throw new BadRequestException('A product image is required');
+    return { url: `/uploads/${file.filename}` };
+  }
 
   @Get('categories') categories() {
     return this.prisma.category.findMany({

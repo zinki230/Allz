@@ -29,7 +29,7 @@ type Category = { id: string; name: string; slug: string };
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
 export default function AdminProducts() {
-  const { user } = useAuth();
+  const { user, isReady } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -37,6 +37,8 @@ export default function AdminProducts() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState('');
   const [draft, setDraft] = useState({
     name: '',
     slug: '',
@@ -44,7 +46,6 @@ export default function AdminProducts() {
     price: '',
     categoryId: '',
     sizes: '38, 39, 40, 41, 42',
-    imageUrl: '',
   });
 
   const load = useCallback(async () => {
@@ -98,6 +99,23 @@ export default function AdminProducts() {
     setCreating(true);
     setError('');
     try {
+      let uploadedImageUrl: string | undefined;
+      if (imageFile) {
+        if (imageFile.size > 5 * 1024 * 1024) throw new Error('L’image ne doit pas dépasser 5 Mo.');
+        const formData = new FormData();
+        formData.append('file', imageFile);
+        const uploadResponse = await fetch(`${API}/admin/products/images`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        if (!uploadResponse.ok)
+          throw new Error(
+            'Téléversement refusé. Choisissez une image JPEG, PNG, WebP ou AVIF de 5 Mo maximum.',
+          );
+        const uploaded = (await uploadResponse.json()) as { url: string };
+        uploadedImageUrl = new URL(uploaded.url, API).toString();
+      }
       const response = await fetch(`${API}/products`, {
         method: 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -112,8 +130,8 @@ export default function AdminProducts() {
             name: `Pointure ${size}`,
             attributes: { size },
           })),
-          ...(draft.imageUrl.trim()
-            ? { images: [{ url: draft.imageUrl.trim(), altText: draft.name.trim() }] }
+          ...(uploadedImageUrl
+            ? { images: [{ url: uploadedImageUrl, altText: draft.name.trim() }] }
             : {}),
         }),
       });
@@ -131,8 +149,9 @@ export default function AdminProducts() {
         price: '',
         categoryId: '',
         sizes: '38, 39, 40, 41, 42',
-        imageUrl: '',
       });
+      setImageFile(null);
+      setImagePreview('');
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
@@ -157,11 +176,12 @@ export default function AdminProducts() {
   }
 
   useEffect(() => {
+    if (!isReady) return;
     setLoading(true);
     void load()
       .catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Erreur API'))
       .finally(() => setLoading(false));
-  }, [user?.id, load]);
+  }, [isReady, user?.id, load]);
 
   const visible = products.filter((product) => {
     const value = query.trim().toLowerCase();
@@ -376,15 +396,33 @@ export default function AdminProducts() {
               />
             </label>
             <label className="admin-field">
-              <span>URL image (facultatif)</span>
+              <span>Photo depuis mon appareil (facultatif, 5 Mo maximum)</span>
               <input
                 className="admin-input"
-                type="url"
-                value={draft.imageUrl}
-                onChange={(event) => setDraft({ ...draft, imageUrl: event.target.value })}
-                placeholder="https://…"
+                type="file"
+                accept="image/jpeg,image/png,image/webp,image/avif"
+                onChange={(event) => {
+                  const file = event.target.files?.[0] ?? null;
+                  setImageFile(file);
+                  if (!file) {
+                    setImagePreview('');
+                    return;
+                  }
+                  const reader = new FileReader();
+                  reader.onload = () => setImagePreview(String(reader.result ?? ''));
+                  reader.readAsDataURL(file);
+                }}
               />
             </label>
+            {imagePreview ? (
+              <img
+                src={imagePreview}
+                alt="Aperçu de la photo du produit"
+                width={120}
+                height={120}
+                style={{ objectFit: 'cover', borderRadius: 12 }}
+              />
+            ) : null}
             <button className="admin-btn admin-btn--solid" type="submit" disabled={creating}>
               {creating ? 'Enregistrement…' : 'Créer le brouillon'}
             </button>

@@ -51,6 +51,8 @@ services:
       EMAIL_FROM: ${EMAIL_FROM:-}
       WHATSAPP_BUSINESS_NUMBER: ${WHATSAPP_BUSINESS_NUMBER:-237691262420}
     expose: ['4000']
+    volumes:
+      - product_uploads:/repo/uploads
     depends_on:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
@@ -116,6 +118,7 @@ volumes:
   redis_data:
   caddy_data:
   caddy_config:
+  product_uploads:
 
 networks:
   private:

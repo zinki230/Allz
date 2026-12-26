@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
@@ -25,6 +26,7 @@ import {
 type AuthContextValue = {
   user: SessionUser | null;
   isAuthenticated: boolean;
+  isReady: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<string | null>;
   signInWithGoogle: (credential: string) => Promise<string | null>;
@@ -70,12 +72,16 @@ async function postAuth(path: string, body: unknown): Promise<AuthResult | null>
 }
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
+  const [isReady, setIsReady] = useState(false);
   const raw = useSyncExternalStore(subscribeSession, sessionSnapshot, sessionServerSnapshot);
   const user = useMemo(() => parseSessionUser(raw), [raw]);
 
   useEffect(() => {
     let cancelled = false;
-    if (!baseUrl) return;
+    if (!baseUrl) {
+      setIsReady(true);
+      return;
+    }
     void postAuth('refresh', {})
       .then((result) => {
         if (cancelled) return;
@@ -85,7 +91,10 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
           clearSession();
         }
       })
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => {
+        if (!cancelled) setIsReady(true);
+      });
     return () => {
       cancelled = true;
     };
@@ -157,8 +166,16 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: Boolean(user), signIn, signUp, signInWithGoogle, signOut }),
-    [user, signIn, signUp, signInWithGoogle, signOut],
+    () => ({
+      user,
+      isAuthenticated: Boolean(user),
+      isReady,
+      signIn,
+      signUp,
+      signInWithGoogle,
+      signOut,
+    }),
+    [user, isReady, signIn, signUp, signInWithGoogle, signOut],
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -32,3 +32,4 @@ apps/mobile/coverage/
 key.properties
 
 apps/backend/src/generated/prisma/
+uploads/
