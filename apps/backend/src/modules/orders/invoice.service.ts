@@ -159,7 +159,7 @@ export class InvoiceService {
     const recipient = digits.length === 9 ? `237${digits}` : digits;
     if (!recipient) return 'FAILED';
     const pdf = await this.createPdf(orderId);
-    const version = this.config.get<string>('WHATSAPP_GRAPH_API_VERSION') ?? 'v23.0';
+    const version = this.config.get<string>('WHATSAPP_GRAPH_API_VERSION') ?? 'v27.0';
     try {
       const upload = new FormData();
       upload.append('messaging_product', 'whatsapp');
