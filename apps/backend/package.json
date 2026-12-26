@@ -16,6 +16,7 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "prisma:seed": "prisma db seed",
+    "catalog:starter": "tsx prisma/seeders/starter-catalog.ts",
     "openapi:generate": "pnpm build && node scripts/generate-openapi.mjs",
     "postinstall": "prisma generate"
   },
