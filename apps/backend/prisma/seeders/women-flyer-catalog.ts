@@ -103,11 +103,11 @@ const products = [
     slug: 'sandale-femme-plateforme-bleu-blanc',
     name: 'Sandales à plateforme bleu et blanc',
     description:
-      'Sandales ouvertes à talon bloc brillant, avec brides blanches et empiècement bleu. Le flyer indique 15 000 FCFA mais ne précise pas les pointures ; à confirmer avant publication.',
+      'Sandales ouvertes à talon bloc brillant, avec brides blanches et empiècement bleu. Le flyer indique 15 000 FCFA. La gamme 36 à 41 est reprise du coloris bordeaux du même modèle et reste à confirmer avant publication.',
     price: 15000,
     image: '/images/catalog/flyer-femme-sandale-plateforme-bleue.jpg',
     altText: 'Sandales à plateforme bleu et blanc avec talon brillant',
-    sizes: [],
+    sizes: [36, 37, 38, 39, 40, 41],
   },
   {
     slug: 'sandale-femme-plateforme-bordeaux-blanc',
@@ -123,11 +123,11 @@ const products = [
     slug: 'sandale-femme-plateforme-noire-brillante',
     name: 'Sandales noires à plateforme et talon brillant',
     description:
-      'Sandales noires ouvertes à plateforme épaisse, brides décoratives et talon bloc brillant. Le flyer indique 15 000 FCFA mais ne précise pas les pointures ; à confirmer avant publication.',
+      'Sandales noires ouvertes à plateforme épaisse, brides décoratives et talon bloc brillant. Le flyer indique 15 000 FCFA. La gamme 36 à 41 est une déduction à confirmer avant publication.',
     price: 15000,
     image: '/images/catalog/flyer-femme-sandale-plateforme-noire.jpg',
     altText: 'Sandales noires à plateforme et talon brillant',
-    sizes: [],
+    sizes: [36, 37, 38, 39, 40, 41],
   },
   {
     slug: 'sandale-femme-double-bride-blanche',
@@ -187,6 +187,25 @@ async function seedWomenFlyerCatalog() {
         select: { id: true },
       });
       if (existing) {
+        if (product.sizes.length > 0) {
+          const existingVariants = await prisma.productVariant.findMany({
+            where: { productId: existing.id },
+            select: { sku: true },
+          });
+          const existingSkus = new Set(existingVariants.map((variant) => variant.sku));
+          const missingVariants = product.sizes
+            .map((size) => ({
+              sku: `FLYER-${product.slug}-${size}`.toUpperCase(),
+              name: `Pointure ${size}`,
+              attributes: { size },
+            }))
+            .filter((variant) => !existingSkus.has(variant.sku));
+          if (missingVariants.length > 0) {
+            await prisma.productVariant.createMany({
+              data: missingVariants.map((variant) => ({ ...variant, productId: existing.id })),
+            });
+          }
+        }
         skipped += 1;
         continue;
       }

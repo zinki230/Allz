@@ -15,9 +15,9 @@ Après démarrage de PostgreSQL et application des migrations, importer les fich
 | 20.03.02 (1) | Bottines noires à revers fourré | 15 000 FCFA | 36–41 | [AnneAndBill Francesca](https://anneandbill.co/collections/boots/products/francesca-womens-faux-fur-trim-rhinestone-block-heel-ankle-boots) — variante noire présentée sur la page |
 | 20.03.02 | Sandale compensée effet denim | 10 000 FCFA | 36–40 | [Sandale compensée denim](https://i.ebayimg.com/images/g/hBAAAeSwOJxpWIXZ/s-l1200.webp) — style proche |
 | 20.03.03 | Sandale noire à plateforme imprimée | 10 000 FCFA | 36–41 | [Besson plateforme à semelle tissée](https://www.besson-shoes.com/webstore-assets/products/22024962-01_1.jpg?bg-color=255%2C255%2C255&fit=bounds&height=970&optimize=medium&width=970) — semelle décorée, style proche |
-| 20.03.05 (2) | Sandale plateforme bleu et blanc | 15 000 FCFA | non indiquées | Visuel exact recadré du flyer ; pointures à confirmer |
+| 20.03.05 (2) | Sandale plateforme bleu et blanc | 15 000 FCFA | non indiquées | Visuel exact recadré du flyer ; gamme 36–41 reprise du coloris bordeaux du même modèle, à confirmer |
 | 20.03.05 (1) | Sandale plateforme bordeaux et blanc | 15 000 FCFA | 36–41 | Visuel exact recadré du flyer |
-| 20.03.05 | Sandale plateforme noire | 15 000 FCFA | non indiquées | Visuel exact recadré du flyer ; pointures à confirmer |
+| 20.03.05 | Sandale plateforme noire | 15 000 FCFA | non indiquées | Visuel exact recadré du flyer ; gamme 36–41 déduite des flyers voisins, à confirmer |
 | 20.03.04 (3) | Sandale blanche à double bride | 15 000 FCFA | 36–41 | Visuel exact recadré du flyer |
 | 20.03.04 (2) | Sandale compensée violette à semelle corde | 10 000 FCFA | 36–40 | Visuel exact recadré du flyer |
 | 20.03.04 (1) | Sandale compensée noire à semelle corde | 10 000 FCFA | 36–40 | Visuel exact recadré du flyer |
