@@ -39,8 +39,9 @@ export default function AdminProducts() {
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState('');
+  const [imageFiles, setImageFiles] = useState<File[]>([]);
+  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [keepCurrentImages, setKeepCurrentImages] = useState(true);
   const [draft, setDraft] = useState({
     name: '',
     slug: '',
@@ -103,11 +104,14 @@ export default function AdminProducts() {
     setCreating(true);
     setError('');
     try {
-      let uploadedImageUrl: string | undefined;
-      if (imageFile) {
-        if (imageFile.size > 5 * 1024 * 1024) throw new Error('L’image ne doit pas dépasser 5 Mo.');
+      let uploadedImageUrls: string[] = [];
+      if (imageFiles.length) {
+        if (imageFiles.length + (keepCurrentImages ? (editing?.images.length ?? 0) : 0) > 8)
+          throw new Error('Un produit peut contenir au maximum 8 images.');
+        if (imageFiles.some((file) => file.size > 5 * 1024 * 1024))
+          throw new Error('Chaque image doit faire 5 Mo maximum.');
         const formData = new FormData();
-        formData.append('file', imageFile);
+        imageFiles.forEach((file) => formData.append('files', file));
         const uploadResponse = await fetch(`${API}/admin/products/images`, {
           method: 'POST',
           headers: { authorization: `Bearer ${token}` },
@@ -115,10 +119,10 @@ export default function AdminProducts() {
         });
         if (!uploadResponse.ok)
           throw new Error(
-            'Téléversement refusé. Choisissez une image JPEG, PNG, WebP ou AVIF de 5 Mo maximum.',
+            'Téléversement refusé. Choisissez jusqu’à 8 images JPEG, PNG, WebP ou AVIF de 5 Mo maximum chacune.',
           );
-        const uploaded = (await uploadResponse.json()) as { url: string };
-        uploadedImageUrl = new URL(uploaded.url, API).toString();
+        const uploaded = (await uploadResponse.json()) as { urls: string[] };
+        uploadedImageUrls = uploaded.urls.map((url) => new URL(url, API).toString());
       }
       const response = await fetch(editing ? `${API}/products/${editing.id}` : `${API}/products`, {
         method: editing ? 'PATCH' : 'POST',
@@ -138,8 +142,13 @@ export default function AdminProducts() {
                 })),
               }
             : {}),
-          ...(uploadedImageUrl
-            ? { images: [{ url: uploadedImageUrl, altText: draft.name.trim() }] }
+          ...(uploadedImageUrls.length
+            ? {
+                images: [
+                  ...(keepCurrentImages ? (editing?.images ?? []) : []),
+                  ...uploadedImageUrls.map((url) => ({ url, altText: draft.name.trim() })),
+                ],
+              }
             : {}),
         }),
       });
@@ -159,8 +168,9 @@ export default function AdminProducts() {
         categoryId: '',
         sizes: '38, 39, 40, 41, 42',
       });
-      setImageFile(null);
-      setImagePreview('');
+      setImageFiles([]);
+      setImagePreviews([]);
+      setKeepCurrentImages(true);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
@@ -202,8 +212,9 @@ export default function AdminProducts() {
         })
         .join(', '),
     });
-    setImageFile(null);
-    setImagePreview(product.images[0]?.url ?? '');
+    setImageFiles([]);
+    setImagePreviews([]);
+    setKeepCurrentImages(true);
     setShowCreate(true);
   }
 
@@ -263,8 +274,9 @@ export default function AdminProducts() {
             categoryId: '',
             sizes: '38, 39, 40, 41, 42',
           });
-          setImageFile(null);
-          setImagePreview('');
+          setImageFiles([]);
+          setImagePreviews([]);
+          setKeepCurrentImages(false);
           setShowCreate(true);
         }}
       >
@@ -489,33 +501,64 @@ export default function AdminProducts() {
               </p>
             )}
             <label className="admin-field">
-              <span>Photo depuis mon appareil (facultatif, 5 Mo maximum)</span>
+              <span>Images depuis mon appareil (8 maximum, 5 Mo par image)</span>
               <input
                 className="admin-input"
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/avif"
+                multiple
                 onChange={(event) => {
-                  const file = event.target.files?.[0] ?? null;
-                  setImageFile(file);
-                  if (!file) {
-                    setImagePreview('');
-                    return;
-                  }
-                  const reader = new FileReader();
-                  reader.onload = () => setImagePreview(String(reader.result ?? ''));
-                  reader.readAsDataURL(file);
+                  const files = Array.from(event.target.files ?? []);
+                  setImageFiles(files);
+                  setImagePreviews([]);
+                  void Promise.all(
+                    files.map(
+                      (file) =>
+                        new Promise<string>((resolve, reject) => {
+                          const reader = new FileReader();
+                          reader.onload = () => resolve(String(reader.result ?? ''));
+                          reader.onerror = () => reject(new Error('Lecture de l’image impossible.'));
+                          reader.readAsDataURL(file);
+                        }),
+                    ),
+                  )
+                    .then(setImagePreviews)
+                    .catch(() => setError('Impossible de lire une des images sélectionnées.'));
                 }}
               />
             </label>
-            {imagePreview ? (
-              <img
-                src={imagePreview}
-                alt="Aperçu de la photo du produit"
-                width={120}
-                height={120}
-                style={{ objectFit: 'cover', borderRadius: 12 }}
-              />
+            {editing?.images.length ? (
+              <label className="admin-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <input
+                  type="checkbox"
+                  checked={keepCurrentImages}
+                  onChange={(event) => setKeepCurrentImages(event.target.checked)}
+                />
+                <span>Conserver les images actuelles en ajoutant les nouvelles</span>
+              </label>
             ) : null}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {(keepCurrentImages ? (editing?.images ?? []) : []).map((image, index) => (
+                <img
+                  key={`${image.url}-${index}`}
+                  src={image.url}
+                  alt={image.altText ?? `Image actuelle ${index + 1}`}
+                  width={96}
+                  height={96}
+                  style={{ objectFit: 'cover', borderRadius: 12 }}
+                />
+              ))}
+              {imagePreviews.map((preview, index) => (
+                <img
+                  key={`preview-${index}`}
+                  src={preview}
+                  alt={`Nouvelle image ${index + 1}`}
+                  width={96}
+                  height={96}
+                  style={{ objectFit: 'cover', borderRadius: 12 }}
+                />
+              ))}
+            </div>
             <button className="admin-btn admin-btn--solid" type="submit" disabled={creating}>
               {creating
                 ? 'Enregistrement…'

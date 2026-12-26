@@ -9,14 +9,21 @@ import {
   Post,
   Query,
   UseGuards,
-  UploadedFile,
+  UploadedFiles,
   UseInterceptors,
   NotFoundException,
   ConflictException,
   Delete,
 } from '@nestjs/common';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
+import { FilesInterceptor } from '@nestjs/platform-express';
+import {
+  ApiBearerAuth,
+  ApiBody,
+  ApiConsumes,
+  ApiCreatedResponse,
+  ApiQuery,
+  ApiTags,
+} from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { mkdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
@@ -37,7 +44,7 @@ import { CreateProductDto } from './dto/create-product.dto';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { UpdateProductDto } from './dto/update-product.dto';
 
-const uploadDirectory = resolve(process.cwd(), 'uploads');
+const uploadDirectory = resolve(process.env.UPLOAD_DIR ?? resolve(process.cwd(), 'uploads'));
 mkdirSync(uploadDirectory, { recursive: true });
 const allowedImageTypes: Record<string, string> = {
   'image/jpeg': 'jpg',
@@ -57,12 +64,33 @@ export class CatalogController {
 
   @ApiBearerAuth()
   @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['files'],
+      properties: {
+        files: {
+          type: 'array',
+          minItems: 1,
+          maxItems: 8,
+          items: { type: 'string', format: 'binary' },
+        },
+      },
+    },
+  })
+  @ApiCreatedResponse({
+    schema: {
+      type: 'object',
+      required: ['urls'],
+      properties: { urls: { type: 'array', items: { type: 'string', format: 'uri-reference' } } },
+    },
+  })
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
   @Post('admin/products/images')
   @UseInterceptors(
-    FileInterceptor('file', {
+    FilesInterceptor('files', 8, {
       storage: diskStorage({
         destination: uploadDirectory,
         filename: (_request, file, callback) => {
@@ -70,7 +98,7 @@ export class CatalogController {
           callback(null, `${randomUUID()}.${extension}`);
         },
       }),
-      limits: { fileSize: 5 * 1024 * 1024, files: 1 },
+      limits: { fileSize: 5 * 1024 * 1024, files: 8 },
       fileFilter: (_request, file, callback) => {
         if (!allowedImageTypes[file.mimetype]) {
           callback(new BadRequestException('Use a JPEG, PNG, WebP or AVIF image.'), false);
@@ -80,9 +108,9 @@ export class CatalogController {
       },
     }),
   )
-  uploadProductImage(@UploadedFile() file?: { filename: string }) {
-    if (!file) throw new BadRequestException('A product image is required');
-    return { url: `/uploads/${file.filename}` };
+  uploadProductImages(@UploadedFiles() files?: Array<{ filename: string }>) {
+    if (!files?.length) throw new BadRequestException('At least one product image is required');
+    return { urls: files.map((file) => `/uploads/${file.filename}`) };
   }
 
   @Get('categories') categories() {

@@ -16,6 +16,7 @@ Le conteneur API applique `prisma migrate deploy` avant de démarrer. Le seed de
 ## Exploitation
 
 - Sauvegarder PostgreSQL régulièrement et tester la restauration. Le volume Docker seul n’est pas une sauvegarde.
+- Les images produits sont stockées dans le volume Docker `product_uploads`, monté dans `/repo/uploads` et servi par l’API sous `/uploads`. Inclure ce volume dans les sauvegardes du VPS; conserver le volume lors des mises à jour et ne jamais lancer `down -v` en production.
 - Garder Redis, PostgreSQL et le fichier `.env.production` accessibles uniquement à l’administrateur du VPS.
 - Suivre les journaux avec `docker compose --env-file .env.production -f docker-compose.production.yml logs -f backend frontend caddy`.
 - Une commande `down` ne doit pas supprimer les volumes persistants. Ne jamais exécuter `down -v` sur la production.

@@ -32,6 +32,7 @@ services:
     environment:
       NODE_ENV: development
       PORT: 4000
+      UPLOAD_DIR: /repo/uploads
       DATABASE_URL: postgresql://${POSTGRES_USER:-allz}:${POSTGRES_PASSWORD:-change_me_locally}@postgres:5432/${POSTGRES_DB:-allz}?schema=public
       REDIS_URL: redis://redis:6379
       JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-replace_with_random_secret_of_at_least_32_chars}
@@ -39,6 +40,7 @@ services:
       JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-replace_with_a_different_random_secret_of_at_least_32_chars}
       CORS_ORIGINS: http://localhost:${FRONTEND_PORT:-3000}
     ports: ['${BACKEND_PORT:-4000}:4000']
+    volumes: [product_uploads:/repo/uploads]
     healthcheck:
       test:
         [
@@ -77,6 +79,7 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  product_uploads:
 networks:
   allz:
     driver: bridge

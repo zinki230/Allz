@@ -12,7 +12,8 @@ async function bootstrap() {
   const app = await NestFactory.create(AppModule, { bufferLogs: true });
   app.useLogger(app.get(Logger));
   app.use(helmet());
-  app.use('/uploads', express.static(resolve(process.cwd(), 'uploads'), { maxAge: '7d' }));
+  const uploadDirectory = resolve(process.env.UPLOAD_DIR ?? resolve(process.cwd(), 'uploads'));
+  app.use('/uploads', express.static(uploadDirectory, { maxAge: '7d' }));
   app.setGlobalPrefix('api/v1');
   app.enableCors({
     origin: (process.env.CORS_ORIGINS ?? 'http://localhost:3000')
