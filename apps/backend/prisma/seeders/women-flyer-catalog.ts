@@ -1,0 +1,160 @@
+import { config } from 'dotenv';
+config({ path: '../../.env' });
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../src/generated/prisma/client';
+
+const databaseUrl = process.env.DATABASE_URL;
+if (!databaseUrl) throw new Error('DATABASE_URL is required');
+
+const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+
+const products = [
+  {
+    slug: 'sandale-sabot-femme-marron-imprime',
+    name: 'Sandales sabots à plateforme marron imprimé',
+    description:
+      'Sandales ouvertes à plateforme épaisse, brides marron et semelle à motif multicolore. Un modèle original à porter avec une tenue décontractée ou habillée. Visuel issu du flyer Allz ; référence exacte et disponibilité à confirmer.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-sabot-marron.jpg',
+    altText: 'Sandales sabots marron à plateforme et semelle imprimée',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'sandale-sabot-femme-blanc-boucle',
+    name: 'Sandales sabots blanches à boucles',
+    description:
+      'Sandales blanches ouvertes avec brides à boucles, détails dorés et plateforme à motif. Une silhouette marquée qui reste facile à associer. Visuel issu du flyer Allz ; référence exacte et disponibilité à confirmer.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-sabot-blanc.jpg',
+    altText: 'Sandales sabots blanches à boucles et plateforme imprimée',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'mule-femme-rouge-semelle-epaisse',
+    name: 'Mules rouges à plateforme',
+    description:
+      'Mules ouvertes rouges à talon bloc et semelle épaisse. Le flyer présente également des variantes de couleur noire, marron et blanche. Pointures non indiquées sur le flyer, à confirmer avant publication.',
+    price: 8000,
+    image: '/images/catalog/flyer-femme-mule-rouge.jpg',
+    altText: 'Mules rouges ouvertes à plateforme et talon bloc',
+    sizes: [],
+  },
+  {
+    slug: 'sandale-femme-plateforme-brillante',
+    name: 'Sandales à talon bloc et détails brillants',
+    description:
+      'Sandales ouvertes à plateforme, talon bloc et bande brillante. Le flyer montre plusieurs coloris, dont blanc, bordeaux et bleu. Référence exacte et disponibilité à confirmer.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-sandale-argentee.jpg',
+    altText: 'Sandales plateforme blanches avec détails brillants',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'bottine-femme-fourree-noire-camel',
+    name: 'Bottines à lacets et revers fourré noir et camel',
+    description:
+      'Bottines à lacets, revers fourré, talon bloc et semelle crantée. Ce flyer présente les coloris noir et camel. Référence exacte et disponibilité à confirmer.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-bottine-noire-brune.jpg',
+    altText: 'Bottines à lacets fourrées noires et camel',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'bottine-femme-fourree-camel',
+    name: 'Bottines camel à revers fourré',
+    description:
+      'Bottines camel à lacets avec revers fourré, détails décoratifs et talon bloc sur semelle crantée. Référence exacte et disponibilité à confirmer.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-bottine-camel.jpg',
+    altText: 'Bottines camel à lacets et revers fourré',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'bottine-femme-fourree-noire',
+    name: 'Bottines noires à revers fourré',
+    description:
+      'Bottines noires à lacets avec revers fourré, détails décoratifs et talon bloc sur semelle crantée. Référence exacte et disponibilité à confirmer.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-bottine-noire.jpg',
+    altText: 'Bottines noires à lacets et revers fourré',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'sandale-femme-compensee-denim',
+    name: 'Sandales compensées effet denim',
+    description:
+      'Sandales ouvertes à talon compensé habillé d’un effet corde, brides bleu denim, détails métalliques et boucle. Le flyer indique les pointures 36 à 40. Référence exacte et disponibilité à confirmer.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-sandale-denim.jpg',
+    altText: 'Sandales compensées bleues effet denim',
+    sizes: [36, 37, 38, 39, 40],
+  },
+  {
+    slug: 'sandale-femme-noire-plateforme-imprimee',
+    name: 'Sandales noires à plateforme imprimée',
+    description:
+      'Sandales noires ouvertes à plateforme épaisse avec semelle à motif multicolore et détails métalliques. Référence exacte et disponibilité à confirmer.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-sandale-imprimee.jpg',
+    altText: 'Sandales noires à plateforme avec semelle imprimée',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+] as const;
+
+async function seedWomenFlyerCatalog() {
+  try {
+    const category = await prisma.category.findUnique({
+      where: { slug: 'femme' },
+      select: { id: true },
+    });
+    if (!category) throw new Error('Category "femme" is missing; create it before seeding.');
+
+    let created = 0;
+    let skipped = 0;
+    for (const product of products) {
+      const existing = await prisma.product.findUnique({
+        where: { slug: product.slug },
+        select: { id: true },
+      });
+      if (existing) {
+        skipped += 1;
+        continue;
+      }
+
+      await prisma.product.create({
+        data: {
+          slug: product.slug,
+          name: product.name,
+          description: product.description,
+          price: product.price,
+          currency: 'XAF',
+          status: 'DRAFT',
+          categories: { create: [{ categoryId: category.id }] },
+          images: {
+            create: {
+              url: `https://allz-store.com${product.image}`,
+              altText: product.altText,
+              sortOrder: 0,
+              isPrimary: true,
+            },
+          },
+          variants: {
+            create: product.sizes.map((size) => ({
+              sku: `FLYER-${product.slug}-${size}`.toUpperCase(),
+              name: `Pointure ${size}`,
+              attributes: { size },
+            })),
+          },
+        },
+        select: { id: true },
+      });
+      created += 1;
+    }
+
+    console.log(`Women flyer catalog: ${created} drafts created, ${skipped} existing products skipped.`);
+  } finally {
+    await prisma.$disconnect();
+  }
+}
+
+void seedWomenFlyerCatalog();
