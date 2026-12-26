@@ -46,16 +46,7 @@ export default function ProductDetail({
     return size;
   }
 
-  /** L'achat est réservé aux comptes : sans session, on passe par la connexion. */
-  function requireAccount(): boolean {
-    if (user) return true;
-    const target = `${window.location.pathname}${window.location.search}`;
-    router.push(`/connexion?next=${encodeURIComponent(target)}`);
-    return false;
-  }
-
   function handleAdd() {
-    if (!requireAccount()) return;
     if (inCart) {
       removeProductFromCart(product.id);
       setError(null);
@@ -73,7 +64,7 @@ export default function ProductDetail({
 
   function handleBuy() {
     const chosen = requireSize();
-    if (chosen === null || !requireAccount()) return;
+    if (chosen === null) return;
     if (!inCart) addToCart(product.id, chosen, quantity, product.variantIds?.[String(chosen)]);
     router.push('/commande');
   }
@@ -316,7 +307,7 @@ export default function ProductDetail({
                 {inCart ? t('product.removeFromCart') : t('product.addToCart')}
               </button>
               <button className="product__buy" type="button" onClick={handleBuy}>
-                {t('product.buyNow')}
+                Commander via WhatsApp
               </button>
             </div>
 

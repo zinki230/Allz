@@ -293,6 +293,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/orders/admin/{id}/whatsapp-delivered': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['OrdersController_markWhatsAppDelivered'];
+    trace?: never;
+  };
   '/api/v1/addresses': {
     parameters: {
       query?: never;
@@ -698,6 +714,10 @@ export interface components {
     };
     ConfirmOrderDto: {
       note?: string;
+    };
+    MarkWhatsAppDeliveredDto: {
+      /** @description Final amount actually paid, in XAF. */
+      actualSaleAmount: number;
     };
     CreateAddressDto: {
       label: string;
@@ -1118,6 +1138,29 @@ export interface operations {
     };
     responses: {
       201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OrdersController_markWhatsAppDelivered: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['MarkWhatsAppDeliveredDto'];
+      };
+    };
+    responses: {
+      200: {
         headers: {
           [name: string]: unknown;
         };

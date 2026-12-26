@@ -26,7 +26,7 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
 
   const subtotal = items.reduce((total, item) => total + item.product.priceCfa * item.quantity, 0);
   const deliveryFee = items.length ? catalog.checkout.deliveryFee : 0;
-  // Le code promo s'applique au moment du paiement (/commande).
+  // Les frais finaux sont confirmés par l'équipe sur WhatsApp.
   const total = subtotal + deliveryFee;
 
   function toggleSelected(key: string) {
@@ -221,7 +221,7 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                 </div>
               </dl>
               <Link className="cart__checkout" href="/commande">
-                {t('cart.checkout')}
+                Commander via WhatsApp
               </Link>
               <Link className="cart__continue" href="/boutique">
                 {t('cart.continue')}

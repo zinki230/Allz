@@ -9,11 +9,13 @@ type Order = {
   id: string;
   orderNumber: string;
   status: string;
+  channel: string;
   total: string | number;
+  actualSaleAmount: string | number | null;
   createdAt: string;
   guestName: string | null;
   guestPhone: string | null;
-  customer: { fullName: string; email: string } | null;
+  customer: { fullName: string; email: string; phone?: string | null } | null;
   items: Array<{ productName: string; variantName: string; quantity: number }>;
 };
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
@@ -29,6 +31,16 @@ const STATUS = [
   'FAILED',
   'RETURNED',
 ];
+function invoiceLink(order: Order): string | null {
+  const rawPhone = (order.guestPhone ?? order.customer?.phone ?? '').replace(/\D/g, '');
+  const phone = rawPhone.length === 9 ? `237${rawPhone}` : rawPhone;
+  if (order.status !== 'DELIVERED' || !phone || order.actualSaleAmount === null) return null;
+  const lines = order.items
+    .map((item) => `${item.quantity} × ${item.productName} (${item.variantName})`)
+    .join('\n');
+  const message = `FACTURE ALLZ — ${order.orderNumber}\nCommande livrée.\n${lines}\nMontant final : ${Number(order.actualSaleAmount).toFixed(0)} XAF.\nMerci pour votre achat !`;
+  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
+}
 
 export default function AdminOrders() {
   const { user } = useAuth();
@@ -37,6 +49,8 @@ export default function AdminOrders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [saleAmounts, setSaleAmounts] = useState<Record<string, string>>({});
+  const [invoiceLinks, setInvoiceLinks] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -49,7 +63,9 @@ export default function AdminOrders() {
       throw new Error(
         'Chargement des commandes refusé par l’API. Vérifiez le rôle et la connexion.',
       );
-    setOrders((await response.json()) as Order[]);
+    setOrders(
+      ((await response.json()) as Order[]).filter((order) => order.channel === 'WEB_WHATSAPP'),
+    );
   }, []);
   useEffect(() => {
     setLoading(true);
@@ -73,6 +89,33 @@ export default function AdminOrders() {
       await load();
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Erreur API');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function markDelivered(order: Order) {
+    const token = getAccessToken();
+    const actualSaleAmount = Number(saleAmounts[order.id]);
+    if (!API || !token || !Number.isInteger(actualSaleAmount) || actualSaleAmount < 0) {
+      setError('Saisissez le montant final réellement encaissé en XAF.');
+      return;
+    }
+    setBusyId(order.id);
+    setError('');
+    try {
+      const response = await fetch(`${API}/orders/admin/${order.id}/whatsapp-delivered`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ actualSaleAmount }),
+      });
+      if (!response.ok) throw new Error('Impossible de valider la livraison.');
+      const result = (await response.json()) as { invoiceWhatsAppUrl: string | null };
+      if (result.invoiceWhatsAppUrl)
+        setInvoiceLinks((links) => ({ ...links, [order.id]: result.invoiceWhatsAppUrl! }));
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
     } finally {
       setBusyId('');
     }
@@ -127,7 +170,8 @@ export default function AdminOrders() {
                   <th>Client</th>
                   <th>Articles</th>
                   <th>Date</th>
-                  <th>Total</th>
+                  <th>Montant indicatif</th>
+                  <th>Vendu</th>
                   <th>État / action</th>
                 </tr>
               </thead>
@@ -152,6 +196,11 @@ export default function AdminOrders() {
                     <td>{new Date(order.createdAt).toLocaleString('fr-FR')}</td>
                     <td>{formatCfa(Number(order.total))}</td>
                     <td>
+                      {order.actualSaleAmount === null
+                        ? '—'
+                        : formatCfa(Number(order.actualSaleAmount))}
+                    </td>
+                    <td>
                       {order.status}
                       {order.status === 'AWAITING_REVIEW' ? (
                         <p>
@@ -163,6 +212,44 @@ export default function AdminOrders() {
                           >
                             {busyId === order.id ? 'Confirmation…' : 'Confirmer'}
                           </button>
+                        </p>
+                      ) : null}
+                      {order.status !== 'DELIVERED' && order.status !== 'CANCELED' ? (
+                        <div className="admin-stock-edit">
+                          <input
+                            aria-label={`Montant final pour ${order.orderNumber}`}
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={saleAmounts[order.id] ?? ''}
+                            onChange={(event) =>
+                              setSaleAmounts((values) => ({
+                                ...values,
+                                [order.id]: event.target.value,
+                              }))
+                            }
+                            placeholder="Montant XAF"
+                          />
+                          <button
+                            className="admin-btn admin-btn--solid admin-btn--sm"
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => void markDelivered(order)}
+                          >
+                            {busyId === order.id ? 'Enregistrement…' : 'Livrée'}
+                          </button>
+                        </div>
+                      ) : null}
+                      {(invoiceLinks[order.id] ?? invoiceLink(order)) ? (
+                        <p>
+                          <a
+                            className="admin-btn admin-btn--ghost admin-btn--sm"
+                            href={invoiceLinks[order.id] ?? invoiceLink(order) ?? undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            Envoyer la facture WhatsApp
+                          </a>
                         </p>
                       ) : null}
                     </td>

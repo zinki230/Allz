@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Inject, Param, Post, Query, Req, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
 import { AccessTokenGuard } from '../auth/guards/access-token.guard';
@@ -15,6 +26,9 @@ import { Permissions } from '../auth/guards/permissions.decorator';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { CreateWebCheckoutDto } from './dto/create-web-checkout.dto';
+// Runtime DTO metadata is required by Nest's ValidationPipe.
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import { MarkWhatsAppDeliveredDto } from './dto/mark-whatsapp-delivered.dto';
 
 @ApiTags('orders')
 @Controller('orders')
@@ -72,5 +86,18 @@ export class OrdersController {
     @Req() req: Request & { user: AuthenticatedUser },
   ) {
     return this.orders.confirmWebOrder(id, req.user.id, body.note);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'ORDER_MANAGER')
+  @Permissions('orders:confirm')
+  @Patch('admin/:id/whatsapp-delivered')
+  markWhatsAppDelivered(
+    @Param('id') id: string,
+    @Body() body: MarkWhatsAppDeliveredDto,
+    @Req() req: Request & { user: AuthenticatedUser },
+  ) {
+    return this.orders.markWhatsAppDelivered(id, req.user.id, body.actualSaleAmount);
   }
 }

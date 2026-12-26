@@ -82,6 +82,11 @@ export default function ProductCard({
               </span>
             </p>
           </div>
+          {href ? (
+            <Link className="btn btn--solid" href={href}>
+              Commander via WhatsApp
+            </Link>
+          ) : null}
         </>
       ) : (
         <>
@@ -121,6 +126,11 @@ export default function ProductCard({
               {rating} ({reviews})
             </span>
           </p>
+          {href ? (
+            <Link className="btn btn--solid" href={href}>
+              Commander via WhatsApp
+            </Link>
+          ) : null}
         </>
       )}
     </article>

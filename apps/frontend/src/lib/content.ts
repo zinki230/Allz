@@ -70,8 +70,8 @@ export const infoPages: Record<InfoSlug, InfoPageContent> = {
           en: 'Which payment methods do you accept?',
         },
         answer: {
-          fr: 'Orange Money, MTN Mobile Money et carte bancaire. Le paiement est validé avant la préparation de la commande.',
-          en: 'Orange Money, MTN Mobile Money and bank card. Payment is validated before the order is prepared.',
+          fr: 'La commande est initiée sur WhatsApp. Notre équipe confirme le stock, la livraison et le montant final avec vous.',
+          en: 'Orders start on WhatsApp. Our team confirms availability, delivery and the final amount with you.',
         },
       },
       {
@@ -207,17 +207,17 @@ export const infoPages: Record<InfoSlug, InfoPageContent> = {
             en: 'Any order means acceptance of these terms. Prices are shown in CFA francs, all taxes included, excluding delivery fees.',
           },
           {
-            fr: 'Une commande est confirmée après validation du paiement. Si un article est indisponible, nous vous prévenons et proposons un échange ou un remboursement.',
-            en: 'An order is confirmed after payment validation. If an item is unavailable, we inform you and offer an exchange or refund.',
+            fr: 'Une commande est confirmée après échange avec notre équipe sur WhatsApp. Si un article est indisponible, nous vous prévenons avant la livraison.',
+            en: 'An order is confirmed after you coordinate with our team on WhatsApp. If an item is unavailable, we tell you before delivery.',
           },
         ],
       },
       {
-        title: { fr: 'Paiement', en: 'Payment' },
+        title: { fr: 'Commande et paiement', en: 'Order and payment' },
         paragraphs: [
           {
-            fr: 'Les paiements sont traités par Orange Money, MTN Mobile Money ou carte bancaire. Allz ne conserve aucune donnée bancaire complète.',
-            en: 'Payments are processed by Orange Money, MTN Mobile Money or bank card. Allz keeps no full banking data.',
+            fr: 'Le site ne collecte pas de paiement. Les modalités de règlement sont convenues avec le client sur WhatsApp.',
+            en: 'The website does not collect payments. Payment arrangements are agreed with the customer on WhatsApp.',
           },
         ],
       },
@@ -266,8 +266,8 @@ export const infoPages: Record<InfoSlug, InfoPageContent> = {
             en: 'You can access, correct or delete your data from the contact page. We reply within 30 days.',
           },
           {
-            fr: "Aucune donnée n'est revendue. Les prestataires de paiement et de livraison reçoivent seulement les informations nécessaires à leur mission.",
-            en: 'No data is resold. Payment and delivery providers only receive the information needed for their task.',
+            fr: "Aucune donnée n'est revendue. Les prestataires de livraison reçoivent seulement les informations nécessaires à leur mission.",
+            en: 'No data is resold. Delivery providers only receive the information needed for their task.',
           },
         ],
       },

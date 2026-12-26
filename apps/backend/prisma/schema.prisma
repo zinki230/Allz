@@ -439,6 +439,7 @@ model Order {
   subtotal              Decimal                @db.Decimal(14, 0)
   deliveryFee           Decimal                @default(0) @db.Decimal(14, 0)
   total                 Decimal                @db.Decimal(14, 0)
+  actualSaleAmount      Decimal?               @db.Decimal(14, 0)
   idempotencyKey        String?                @unique @db.VarChar(128)
   confirmationNote      String?                @db.VarChar(1000)
   confirmedAt           DateTime?

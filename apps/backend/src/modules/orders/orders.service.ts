@@ -37,6 +37,7 @@ export class OrdersService {
         subtotal: true,
         deliveryFee: true,
         total: true,
+        actualSaleAmount: true,
         createdAt: true,
         updatedAt: true,
         items: {
@@ -89,6 +90,7 @@ export class OrdersService {
         subtotal: true,
         deliveryFee: true,
         total: true,
+        actualSaleAmount: true,
         createdAt: true,
         updatedAt: true,
         customer: { select: { id: true, fullName: true, email: true, phone: true } },
@@ -131,8 +133,10 @@ export class OrdersService {
         ...(input.street ? { street: input.street } : {}),
         ...(input.instructions ? { instructions: input.instructions } : {}),
       },
+      allowUnknownDeliveryZone: true,
     });
-    const phone = this.config.get<string>('WHATSAPP_BUSINESS_NUMBER')?.replace(/\D/g, '');
+    const configuredPhone = this.config.get<string>('WHATSAPP_BUSINESS_NUMBER')?.replace(/\D/g, '');
+    const phone = configuredPhone?.length === 9 ? `237${configuredPhone}` : configuredPhone;
     const itemLines = order.items
       .map((item) => `${item.quantity} × ${item.productName} (${item.variantName})`)
       .join('\n');
@@ -229,6 +233,68 @@ export class OrdersService {
     });
   }
 
+  async markWhatsAppDelivered(orderId: string, actorId: string, actualSaleAmount: number) {
+    return this.prisma.$transaction(async (tx) => {
+      const order = await tx.order.findUnique({
+        where: { id: orderId },
+        select: {
+          id: true,
+          orderNumber: true,
+          channel: true,
+          status: true,
+          guestPhone: true,
+          customer: { select: { phone: true } },
+          items: { select: { productName: true, variantName: true, quantity: true } },
+        },
+      });
+      if (!order) throw new NotFoundException('Order not found');
+      if (
+        order.channel !== 'WEB_WHATSAPP' ||
+        order.status === 'CANCELED' ||
+        order.status === 'DELIVERED'
+      ) {
+        throw new ConflictException('Only an open WhatsApp order can be marked delivered');
+      }
+      const updated = await tx.order.update({
+        where: { id: order.id },
+        data: { status: 'DELIVERED', actualSaleAmount: new Prisma.Decimal(actualSaleAmount) },
+        select: {
+          id: true,
+          orderNumber: true,
+          status: true,
+          actualSaleAmount: true,
+          currency: true,
+        },
+      });
+      await tx.auditLog.create({
+        data: {
+          actorId,
+          action: 'order.whatsapp.delivered',
+          entityType: 'order',
+          entityId: order.id,
+          metadata: { orderNumber: order.orderNumber, actualSaleAmount },
+        },
+      });
+      const rawPhone = (order.guestPhone ?? order.customer?.phone ?? '').replace(/\D/g, '');
+      const phone = rawPhone.length === 9 ? `237${rawPhone}` : rawPhone;
+      const invoiceText = [
+        `FACTURE ALLZ — ${updated.orderNumber}`,
+        `Commande livrée.`,
+        ...order.items.map(
+          (item) => `${item.quantity} × ${item.productName} (${item.variantName})`,
+        ),
+        `Montant final : ${updated.actualSaleAmount?.toFixed(0) ?? actualSaleAmount} ${updated.currency}.`,
+        `Merci pour votre achat !`,
+      ].join('\n');
+      return {
+        ...updated,
+        invoiceWhatsAppUrl: phone
+          ? `https://wa.me/${phone}?text=${encodeURIComponent(invoiceText)}`
+          : null,
+      };
+    });
+  }
+
   private async createOrder(
     items: { variantId: string; quantity: number }[],
     context: {
@@ -239,6 +305,7 @@ export class OrdersService {
       guestPhone?: string;
       guestEmail?: string;
       reserveStock?: boolean;
+      allowUnknownDeliveryZone?: boolean;
       shippingAddress: Prisma.InputJsonValue;
     },
   ) {
@@ -260,7 +327,8 @@ export class OrdersService {
           where: { city: { equals: city.trim(), mode: 'insensitive' }, isActive: true },
           orderBy: { code: 'asc' },
         });
-        if (!zone) throw new BadRequestException('Delivery is not available in this city');
+        if (!zone && !context.allowUnknownDeliveryZone)
+          throw new BadRequestException('Delivery is not available in this city');
         const variants = await tx.productVariant.findMany({
           where: { id: { in: ids }, isActive: true, product: { status: 'ACTIVE' } },
           include: { product: true },
@@ -291,8 +359,8 @@ export class OrdersService {
             status: context.status,
             currency: 'XAF',
             subtotal,
-            deliveryFee: zone.fee,
-            total: subtotal.add(zone.fee),
+            deliveryFee: zone?.fee ?? new Prisma.Decimal(0),
+            total: subtotal.add(zone?.fee ?? new Prisma.Decimal(0)),
             shippingAddress: context.shippingAddress,
             ...(context.customerId ? { customerId: context.customerId } : {}),
             ...(context.guestName ? { guestName: context.guestName } : {}),
