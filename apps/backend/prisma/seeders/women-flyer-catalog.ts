@@ -99,6 +99,76 @@ const products = [
     altText: 'Sandales noires à plateforme avec semelle imprimée',
     sizes: [36, 37, 38, 39, 40, 41],
   },
+  {
+    slug: 'sandale-femme-plateforme-bleu-blanc',
+    name: 'Sandales à plateforme bleu et blanc',
+    description:
+      'Sandales ouvertes à talon bloc brillant, avec brides blanches et empiècement bleu. Le flyer indique 15 000 FCFA mais ne précise pas les pointures ; à confirmer avant publication.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-sandale-plateforme-bleue.jpg',
+    altText: 'Sandales à plateforme bleu et blanc avec talon brillant',
+    sizes: [],
+  },
+  {
+    slug: 'sandale-femme-plateforme-bordeaux-blanc',
+    name: 'Sandales à plateforme bordeaux et blanc',
+    description:
+      'Sandales ouvertes à talon bloc brillant, avec brides blanches et empiècement bordeaux. Le flyer indique les pointures 36 à 41.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-sandale-plateforme-bordeaux.jpg',
+    altText: 'Sandales à plateforme bordeaux et blanc avec talon brillant',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'sandale-femme-plateforme-noire-brillante',
+    name: 'Sandales noires à plateforme et talon brillant',
+    description:
+      'Sandales noires ouvertes à plateforme épaisse, brides décoratives et talon bloc brillant. Le flyer indique 15 000 FCFA mais ne précise pas les pointures ; à confirmer avant publication.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-sandale-plateforme-noire.jpg',
+    altText: 'Sandales noires à plateforme et talon brillant',
+    sizes: [],
+  },
+  {
+    slug: 'sandale-femme-double-bride-blanche',
+    name: 'Sandales blanches à double bride',
+    description:
+      'Sandales ouvertes blanches à plateforme et talon bloc habillés d’un effet brillant. Le flyer indique les pointures 36 à 41.',
+    price: 15000,
+    image: '/images/catalog/flyer-femme-sandale-double-bride-blanche.jpg',
+    altText: 'Sandales blanches à double bride et talon bloc brillant',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
+  {
+    slug: 'sandale-femme-compensee-violette',
+    name: 'Sandales compensées violettes à semelle corde',
+    description:
+      'Sandales compensées violettes à brides décorées, détails métalliques et semelle effet corde. Le flyer indique les pointures 36 à 40.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-compensee-violette.jpg',
+    altText: 'Sandales compensées violettes à semelle corde',
+    sizes: [36, 37, 38, 39, 40],
+  },
+  {
+    slug: 'sandale-femme-compensee-noire',
+    name: 'Sandales compensées noires à semelle corde',
+    description:
+      'Sandales compensées noires à brides décorées, détails métalliques et semelle effet corde. Le flyer indique les pointures 36 à 40.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-compensee-noire.jpg',
+    altText: 'Sandales compensées noires à semelle corde',
+    sizes: [36, 37, 38, 39, 40],
+  },
+  {
+    slug: 'sandale-femme-sabot-marron-multicolore',
+    name: 'Sandales sabots marron à semelle multicolore',
+    description:
+      'Sandales sabots marron à plateforme épaisse, brides à boucles et semelle à motif multicolore. Le flyer indique les pointures 36 à 41.',
+    price: 10000,
+    image: '/images/catalog/flyer-femme-sabot-marron-imprime-2.jpg',
+    altText: 'Sandales sabots marron à semelle multicolore',
+    sizes: [36, 37, 38, 39, 40, 41],
+  },
 ] as const;
 
 async function seedWomenFlyerCatalog() {
