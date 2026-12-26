@@ -2,7 +2,7 @@ import Checkout from '@/components/Checkout';
 import { getCatalog } from '@/lib/catalog';
 
 export const metadata = {
-  title: 'Paiement Allz',
+  title: 'Commander via WhatsApp | Allz',
 };
 
 export default async function CommandePage() {
