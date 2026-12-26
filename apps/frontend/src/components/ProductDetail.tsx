@@ -63,13 +63,18 @@ export default function ProductDetail({
     }
     const chosen = requireSize();
     if (chosen === null) return;
-    addToCart(product.id, chosen, quantity);
+    const variantId = product.variantIds?.[String(chosen)];
+    if (process.env.NEXT_PUBLIC_API_BASE_URL && !variantId) {
+      setError(t('product.pickSize'));
+      return;
+    }
+    addToCart(product.id, chosen, quantity, variantId);
   }
 
   function handleBuy() {
     const chosen = requireSize();
     if (chosen === null || !requireAccount()) return;
-    if (!inCart) addToCart(product.id, chosen, quantity);
+    if (!inCart) addToCart(product.id, chosen, quantity, product.variantIds?.[String(chosen)]);
     router.push('/commande');
   }
 

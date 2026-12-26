@@ -3,6 +3,7 @@ import {
   ConflictException,
   Inject,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -10,12 +11,16 @@ import { randomBytes } from 'node:crypto';
 import { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../../database/prisma.service';
 import type { CreateMobileOrderDto, CreateWebOrderDto } from './dto/create-order.dto';
+import type { CreateWebCheckoutDto } from './dto/create-web-checkout.dto';
+import { NotificationsService } from '../notifications/notifications.service';
 
 @Injectable()
 export class OrdersService {
+  private readonly logger = new Logger(OrdersService.name);
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(NotificationsService) private readonly notifications: NotificationsService,
   ) {}
 
   listForCustomer(userId: string) {
@@ -46,6 +51,68 @@ export class OrdersService {
         },
         payments: {
           select: { provider: true, status: true, amount: true, currency: true, createdAt: true },
+        },
+      },
+    });
+  }
+
+  listForOperations(status?: string) {
+    const supported = [
+      'AWAITING_REVIEW',
+      'AWAITING_PAYMENT',
+      'CONFIRMED',
+      'PROCESSING',
+      'READY_FOR_DELIVERY',
+      'OUT_FOR_DELIVERY',
+      'DELIVERED',
+      'CANCELED',
+      'FAILED',
+      'RETURNED',
+    ] as const;
+    if (status && !supported.includes(status as (typeof supported)[number])) {
+      throw new BadRequestException('Unsupported order status');
+    }
+    return this.prisma.order.findMany({
+      where: status ? { status: status as (typeof supported)[number] } : {},
+      take: 100,
+      orderBy: { createdAt: 'desc' },
+      select: {
+        id: true,
+        orderNumber: true,
+        channel: true,
+        status: true,
+        guestName: true,
+        guestPhone: true,
+        guestEmail: true,
+        shippingAddress: true,
+        currency: true,
+        subtotal: true,
+        deliveryFee: true,
+        total: true,
+        createdAt: true,
+        updatedAt: true,
+        customer: { select: { id: true, fullName: true, email: true, phone: true } },
+        items: {
+          select: {
+            productName: true,
+            variantName: true,
+            sku: true,
+            quantity: true,
+            unitPrice: true,
+            lineTotal: true,
+          },
+        },
+        payments: {
+          select: { provider: true, status: true, amount: true, currency: true, createdAt: true },
+        },
+        delivery: {
+          select: {
+            id: true,
+            status: true,
+            deliveredAt: true,
+            zone: { select: { id: true, name: true, city: true } },
+            courier: { select: { id: true, fullName: true, phone: true } },
+          },
         },
       },
     });
@@ -97,6 +164,38 @@ export class OrdersService {
     });
   }
 
+  async createAuthenticatedWebOrder(userId: string, input: CreateWebCheckoutDto) {
+    const order = await this.createOrder(input.items, {
+      channel: 'WEB_WHATSAPP',
+      status: 'AWAITING_REVIEW',
+      customerId: userId,
+      guestName: input.recipientName.trim(),
+      guestPhone: input.phone.trim(),
+      ...(input.email ? { guestEmail: input.email.trim().toLowerCase() } : {}),
+      reserveStock: true,
+      shippingAddress: {
+        city: input.city.trim(),
+        neighborhood: input.neighborhood.trim(),
+        ...(input.street ? { street: input.street.trim() } : {}),
+        ...(input.instructions ? { instructions: input.instructions.trim() } : {}),
+      },
+    });
+    void this.notifications
+      .enqueue({
+        userId,
+        channel: 'EMAIL',
+        template: 'order-received',
+        payload: {
+          subject: `Commande ${order.orderNumber} reçue`,
+          text: `Votre commande ${order.orderNumber} a été reçue. Montant : ${order.total} ${order.currency}. Elle attend la confirmation de notre équipe.`,
+        },
+      })
+      .catch(() =>
+        this.logger.warn(`Order confirmation email could not be queued for ${order.id}`),
+      );
+    return order;
+  }
+
   async confirmWebOrder(orderId: string, actorId: string, note?: string) {
     return this.prisma.$transaction(async (tx) => {
       const order = await tx.order.findUnique({
@@ -139,13 +238,14 @@ export class OrdersService {
       guestName?: string;
       guestPhone?: string;
       guestEmail?: string;
+      reserveStock?: boolean;
       shippingAddress: Prisma.InputJsonValue;
     },
   ) {
     const ids = items.map(({ variantId }) => variantId);
     if (new Set(ids).size !== ids.length)
       throw new BadRequestException('Each product variant can appear only once');
-    return this.prisma.$transaction(
+    const order = await this.prisma.$transaction(
       async (tx) => {
         const city =
           typeof context.shippingAddress === 'object' &&
@@ -209,7 +309,12 @@ export class OrdersService {
             subtotal: true,
             deliveryFee: true,
             total: true,
+            shippingAddress: true,
             createdAt: true,
+            guestName: true,
+            guestPhone: true,
+            guestEmail: true,
+            customer: { select: { fullName: true, email: true, phone: true } },
             items: {
               select: {
                 variantId: true,
@@ -224,8 +329,10 @@ export class OrdersService {
           },
         });
 
-        if (context.channel === 'ANDROID_APP') {
-          const expiresAt = new Date(Date.now() + 20 * 60 * 1000);
+        if (context.channel === 'ANDROID_APP' || context.reserveStock) {
+          const expiresAt = new Date(
+            Date.now() + (context.channel === 'ANDROID_APP' ? 20 : 24 * 60) * 60 * 1000,
+          );
           for (const line of lines) {
             const stocks = await tx.$queryRaw<
               { id: string; warehouseId: string; available: number }[]
@@ -275,6 +382,111 @@ export class OrdersService {
         return order;
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
+    );
+    void this.notifyAdministrators(order).catch(() =>
+      this.logger.warn(`Administrator order email could not be queued for ${order.id}`),
+    );
+    return order;
+  }
+
+  private async notifyAdministrators(order: {
+    id: string;
+    orderNumber: string;
+    status: string;
+    channel: string;
+    currency: string;
+    subtotal: Prisma.Decimal;
+    deliveryFee: Prisma.Decimal;
+    total: Prisma.Decimal;
+    shippingAddress: Prisma.JsonValue;
+    createdAt: Date;
+    guestName: string | null;
+    guestPhone: string | null;
+    guestEmail: string | null;
+    customer: { fullName: string; email: string; phone: string | null } | null;
+    items: Array<{
+      productName: string;
+      variantName: string;
+      sku: string;
+      quantity: number;
+      unitPrice: Prisma.Decimal;
+      lineTotal: Prisma.Decimal;
+    }>;
+  }) {
+    const admins = await this.prisma.user.findMany({
+      where: { status: 'ACTIVE', roles: { some: { role: { code: 'ADMIN' } } } },
+      select: { id: true, email: true },
+    });
+    const address =
+      order.shippingAddress &&
+      typeof order.shippingAddress === 'object' &&
+      !Array.isArray(order.shippingAddress)
+        ? (order.shippingAddress as Record<string, Prisma.JsonValue>)
+        : {};
+    const customerName = order.customer?.fullName ?? order.guestName ?? 'Non renseigné';
+    const customerEmail = order.customer?.email ?? order.guestEmail ?? 'Non renseigné';
+    const customerPhone = order.customer?.phone ?? order.guestPhone ?? 'Non renseigné';
+    const city = typeof address.city === 'string' ? address.city : 'Non renseignée';
+    const neighborhood =
+      typeof address.neighborhood === 'string' ? address.neighborhood : 'Non renseigné';
+    const street = typeof address.street === 'string' ? address.street : '';
+    const recipient =
+      typeof address.recipientName === 'string' ? address.recipientName : customerName;
+    const instructions = typeof address.instructions === 'string' ? address.instructions : '';
+    const itemRows = order.items.map((item) => ({
+      title: `${item.productName} — ${item.variantName}`,
+      sku: item.sku,
+      quantity: item.quantity,
+      unitPrice: item.unitPrice.toFixed(0),
+      lineTotal: item.lineTotal.toFixed(0),
+    }));
+    const text = [
+      `Nouvelle commande ${order.orderNumber}`,
+      `État : ${order.status} | Canal : ${order.channel}`,
+      `Client : ${customerName}`,
+      `E-mail : ${customerEmail}`,
+      `Téléphone : ${customerPhone}`,
+      `Livraison : ${city}, ${neighborhood}${street ? `, ${street}` : ''}`,
+      `Destinataire : ${recipient}`,
+      ...(instructions ? [`Instructions : ${instructions}`] : []),
+      'Articles :',
+      ...itemRows.map(
+        (item) =>
+          `- ${item.title} (SKU ${item.sku}) × ${item.quantity} | ${item.unitPrice} ${order.currency} / unité | ${item.lineTotal} ${order.currency}`,
+      ),
+      `Sous-total : ${order.subtotal.toFixed(0)} ${order.currency}`,
+      `Livraison : ${order.deliveryFee.toFixed(0)} ${order.currency}`,
+      `TOTAL : ${order.total.toFixed(0)} ${order.currency}`,
+      `Créée le : ${order.createdAt.toISOString()}`,
+      `ID : ${order.id}`,
+    ].join('\n');
+    const escapeHtml = (value: string) =>
+      value.replace(
+        /[&<>"']/g,
+        (character) =>
+          ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]!,
+      );
+    const rows = itemRows
+      .map(
+        (item) =>
+          `<tr><td>${escapeHtml(item.title)}<br><small>SKU ${escapeHtml(item.sku)}</small></td><td>${item.quantity}</td><td>${item.unitPrice} ${escapeHtml(order.currency)}</td><td>${item.lineTotal} ${escapeHtml(order.currency)}</td></tr>`,
+      )
+      .join('');
+    const html = `<main style="font-family:Arial,sans-serif;max-width:720px;margin:auto;color:#202124"><h1>Nouvelle commande ${escapeHtml(order.orderNumber)}</h1><p><b>État :</b> ${escapeHtml(order.status)} &nbsp; <b>Canal :</b> ${escapeHtml(order.channel)}</p><h2>Client</h2><p>${escapeHtml(customerName)}<br>${escapeHtml(customerEmail)}<br>${escapeHtml(customerPhone)}</p><h2>Adresse de livraison</h2><p>Destinataire : ${escapeHtml(recipient)}<br>${escapeHtml(city)} — ${escapeHtml(neighborhood)}${street ? `<br>${escapeHtml(street)}` : ''}${instructions ? `<br>Instructions : ${escapeHtml(instructions)}` : ''}</p><h2>Articles</h2><table style="width:100%;border-collapse:collapse" border="1" cellpadding="8"><thead><tr><th>Produit</th><th>Qté</th><th>Prix unitaire</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><p>Sous-total : ${order.subtotal.toFixed(0)} ${escapeHtml(order.currency)}<br>Livraison : ${order.deliveryFee.toFixed(0)} ${escapeHtml(order.currency)}</p><h2>Total : ${order.total.toFixed(0)} ${escapeHtml(order.currency)}</h2><p>Créée le ${escapeHtml(order.createdAt.toISOString())}<br>ID : ${escapeHtml(order.id)}</p></main>`;
+    await Promise.all(
+      admins.map((admin) =>
+        this.notifications.enqueue({
+          userId: admin.id,
+          channel: 'EMAIL',
+          template: 'admin-new-order',
+          payload: {
+            to: admin.email,
+            subject: `Nouvelle commande ${order.orderNumber}`,
+            text,
+            html,
+          },
+        }),
+      ),
     );
   }
 }

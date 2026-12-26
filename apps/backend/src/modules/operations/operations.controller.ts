@@ -33,12 +33,8 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { Permissions } from '../auth/guards/permissions.decorator';
 import { Roles } from '../auth/guards/roles.decorator';
 import type { AuthenticatedUser } from '../auth/interfaces/authenticated-user.interface';
-import { OrdersService } from '../orders/orders.service';
+import { NotificationsService } from '../notifications/notifications.service';
 
-class CartLineDto {
-  @IsUUID() variantId!: string;
-  @IsInt() @Min(1) quantity!: number;
-}
 class StockDto {
   @IsUUID() variantId!: string;
   @IsUUID() warehouseId!: string;
@@ -87,9 +83,6 @@ class AffiliateDto {
 class AttributionDto {
   @IsString() @MaxLength(40) code!: string;
 }
-class CheckoutDto {
-  @IsUUID() addressId!: string;
-}
 class DeliveryCreateDto {
   @IsUUID() zoneId!: string;
   @IsOptional() @IsUUID() courierId?: string;
@@ -108,79 +101,8 @@ class NotificationDto {
 export class OperationsController {
   constructor(
     @Inject(PrismaService) private readonly db: PrismaService,
-    @Inject(OrdersService) private readonly orders: OrdersService,
+    @Inject(NotificationsService) private readonly notificationsService: NotificationsService,
   ) {}
-
-  @Get('cart')
-  async getCart(@Req() req: Request & { user: AuthenticatedUser }) {
-    const cart = await this.db.cart.findFirst({
-      where: { userId: req.user.id },
-      include: { items: { include: { variant: { include: { product: true, stocks: true } } } } },
-    });
-    if (!cart) return { items: [] };
-    return {
-      id: cart.id,
-      items: cart.items.map(({ variant, quantity }) => ({
-        variantId: variant.id,
-        sku: variant.sku,
-        product: variant.product.name,
-        variantName: variant.name,
-        quantity,
-        unitPrice: variant.priceOverride ?? variant.product.price,
-        available: variant.stocks.reduce((n, s) => n + s.quantityOnHand - s.quantityReserved, 0),
-      })),
-    };
-  }
-
-  @Post('cart/items')
-  async putCartLine(@Req() req: Request & { user: AuthenticatedUser }, @Body() body: CartLineDto) {
-    const variant = await this.db.productVariant.findFirst({
-      where: { id: body.variantId, isActive: true, product: { status: 'ACTIVE' } },
-    });
-    if (!variant) throw new NotFoundException('Variant unavailable');
-    const cart = await this.db.cart.upsert({
-      where: { guestKey: `user:${req.user.id}` },
-      create: { userId: req.user.id, guestKey: `user:${req.user.id}` },
-      update: {},
-    });
-    return this.db.cartItem.upsert({
-      where: { cartId_variantId: { cartId: cart.id, variantId: body.variantId } },
-      create: { cartId: cart.id, variantId: body.variantId, quantity: body.quantity },
-      update: { quantity: body.quantity },
-    });
-  }
-
-  @Patch('cart/items/:variantId')
-  async updateCartLine(
-    @Req() req: Request & { user: AuthenticatedUser },
-    @Param('variantId') variantId: string,
-    @Body() body: CartLineDto,
-  ) {
-    if (body.variantId !== variantId) throw new BadRequestException('Variant mismatch');
-    const cart = await this.db.cart.findFirst({ where: { userId: req.user.id } });
-    if (!cart) throw new NotFoundException('Cart not found');
-    return this.db.cartItem.update({
-      where: { cartId_variantId: { cartId: cart.id, variantId } },
-      data: { quantity: body.quantity },
-    });
-  }
-
-  @Post('cart/checkout')
-  async checkoutCart(@Req() req: Request & { user: AuthenticatedUser }, @Body() body: CheckoutDto) {
-    const [cart, address] = await Promise.all([
-      this.db.cart.findFirst({ where: { userId: req.user.id }, include: { items: true } }),
-      this.db.address.findFirst({ where: { id: body.addressId, userId: req.user.id } }),
-    ]);
-    if (!cart?.items.length || !address)
-      throw new BadRequestException('Cart or address unavailable');
-    const lines = cart.items.map(({ variantId, quantity }) => ({ variantId, quantity }));
-    const result = await this.orders.createMobile(req.user.id, {
-      addressId: body.addressId,
-      items: lines,
-    });
-    await this.db.cartItem.deleteMany({ where: { cartId: cart.id } });
-    return result;
-  }
 
   @Get('admin/users')
   @Roles('ADMIN')
@@ -206,6 +128,16 @@ export class OperationsController {
         createdAt: true,
         roles: { select: { role: { select: { id: true, code: true, name: true } } } },
       },
+    });
+  }
+
+  @Get('admin/roles')
+  @Roles('ADMIN')
+  @Permissions('users:manage')
+  listRoles() {
+    return this.db.role.findMany({
+      orderBy: { name: 'asc' },
+      select: { id: true, code: true, name: true },
     });
   }
 
@@ -339,6 +271,46 @@ export class OperationsController {
     return delivery;
   }
 
+  @Get('courier/deliveries')
+  @Roles('COURIER')
+  @Permissions('delivery:read')
+  courierDeliveries(@Req() req: Request & { user: AuthenticatedUser }) {
+    return this.db.delivery.findMany({
+      where: { courierId: req.user.id },
+      orderBy: { createdAt: 'desc' },
+      take: 100,
+      select: {
+        id: true,
+        status: true,
+        deliveredAt: true,
+        createdAt: true,
+        updatedAt: true,
+        zone: { select: { id: true, name: true, city: true, fee: true } },
+        order: {
+          select: {
+            id: true,
+            orderNumber: true,
+            status: true,
+            guestName: true,
+            guestPhone: true,
+            guestEmail: true,
+            shippingAddress: true,
+            currency: true,
+            total: true,
+            items: {
+              select: { productName: true, variantName: true, sku: true, quantity: true },
+            },
+            customer: { select: { fullName: true, email: true, phone: true } },
+          },
+        },
+        events: {
+          orderBy: { createdAt: 'asc' },
+          select: { fromStatus: true, toStatus: true, note: true, createdAt: true },
+        },
+      },
+    });
+  }
+
   @Patch('admin/deliveries/:id/status')
   @Roles('ADMIN', 'DELIVERY_MANAGER', 'COURIER')
   @Permissions('delivery:update')
@@ -455,6 +427,7 @@ export class OperationsController {
         status: true,
         template: true,
         sentAt: true,
+        providerRef: true,
         failureCode: true,
         createdAt: true,
       },
@@ -465,14 +438,7 @@ export class OperationsController {
   @Roles('ADMIN', 'SUPPORT')
   @Permissions('notifications:write')
   queueNotification(@Body() b: NotificationDto) {
-    return this.db.notification.create({
-      data: {
-        ...(b.userId ? { userId: b.userId } : {}),
-        channel: b.channel,
-        template: b.template,
-        payload: b.payload as Prisma.InputJsonObject,
-      },
-    });
+    return this.notificationsService.enqueue(b);
   }
 
   @Get('admin/commissions')

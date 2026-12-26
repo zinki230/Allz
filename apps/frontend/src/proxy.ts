@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { ADMIN_EMAIL, SESSION_COOKIE } from '@/lib/session';
+import { SESSION_COOKIE } from '@/lib/session';
 
 /**
  * La boutique est publique : n'importe qui peut consulter les articles.
@@ -26,14 +26,8 @@ export function proxy(request: NextRequest) {
 
   if (!isProtected) return NextResponse.next();
 
-  const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
   const session = request.cookies.get(SESSION_COOKIE)?.value;
-  if (isAdminRoute) {
-    // Démo : seul le compte administrateur ouvre le backoffice.
-    if (session === ADMIN_EMAIL) return NextResponse.next();
-  } else if (session) {
-    return NextResponse.next();
-  }
+  if (session) return NextResponse.next();
 
   const loginUrl = request.nextUrl.clone();
   loginUrl.pathname = '/connexion';

@@ -1,4 +1,6 @@
-import 'dotenv/config';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import dotenv from 'dotenv';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { BullModule } from '@nestjs/bullmq';
@@ -13,6 +15,13 @@ import { OrdersModule } from './modules/orders/orders.module';
 import { AddressesModule } from './modules/addresses/addresses.module';
 import { HealthController } from './modules/health/health.controller';
 import { OperationsModule } from './modules/operations/operations.module';
+import { CartsModule } from './modules/carts/carts.module';
+
+const envFile = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')].find(
+  existsSync,
+);
+if (envFile) dotenv.config({ path: envFile });
+
 const infrastructureModules = [
   PrismaModule,
   ...(process.env.SKIP_INFRASTRUCTURE_CONNECTIONS === 'true'
@@ -49,6 +58,9 @@ const infrastructureModules = [
         DATABASE_URL: Joi.string().uri().required(),
         REDIS_URL: Joi.string().uri().default('redis://localhost:6379'),
         CORS_ORIGINS: Joi.string().default('http://localhost:3000'),
+        GOOGLE_CLIENT_ID: Joi.string().allow('').optional(),
+        RESEND_API_KEY: Joi.string().allow('').optional(),
+        EMAIL_FROM: Joi.string().email().allow('').optional(),
       }),
     }),
     LoggerModule.forRoot(),
@@ -56,6 +68,7 @@ const infrastructureModules = [
     CatalogModule,
     OrdersModule,
     AddressesModule,
+    CartsModule,
     OperationsModule,
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     ...infrastructureModules,

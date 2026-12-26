@@ -3,6 +3,7 @@ import { promisify } from 'node:util';
 import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../../../database/prisma.service';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
@@ -12,6 +13,7 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 
 @Injectable()
 export class AuthService {
+  private readonly googleClient = new OAuth2Client();
   constructor(
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(JwtService) private readonly jwt: JwtService,
@@ -48,6 +50,7 @@ export class AuthService {
     if (
       !user ||
       user.status !== 'ACTIVE' ||
+      !user.passwordHash ||
       !(await this.verifyPassword(input.password, user.passwordHash))
     ) {
       throw new UnauthorizedException('Email or password is incorrect');
@@ -91,6 +94,64 @@ export class AuthService {
       expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
       user: { id: user.id, email: user.email, fullName: user.fullName, roles },
     };
+  }
+
+  async loginWithGoogle(idToken: string, metadata: { userAgent?: string; ipAddress?: string }) {
+    const clientId = this.config.get<string>('GOOGLE_CLIENT_ID');
+    if (!clientId) throw new UnauthorizedException('Google sign-in is not configured');
+
+    let payload;
+    try {
+      const ticket = await this.googleClient.verifyIdToken({ idToken, audience: clientId });
+      payload = ticket.getPayload();
+    } catch {
+      throw new UnauthorizedException('Google credential is invalid or expired');
+    }
+    if (!payload?.sub || !payload.email || payload.email_verified !== true) {
+      throw new UnauthorizedException('A verified Google email is required');
+    }
+
+    const email = payload.email.trim().toLowerCase();
+    const existingByGoogle = await this.prisma.user.findUnique({
+      where: { googleSubject: payload.sub },
+    });
+    let user = existingByGoogle;
+    if (!user) {
+      const existingByEmail = await this.prisma.user.findUnique({ where: { email } });
+      if (existingByEmail) {
+        if (existingByEmail.status !== 'ACTIVE')
+          throw new UnauthorizedException('This account is not active');
+        user = await this.prisma.user.update({
+          where: { id: existingByEmail.id },
+          data: {
+            googleSubject: payload.sub,
+            emailVerifiedAt: existingByEmail.emailVerifiedAt ?? new Date(),
+          },
+        });
+      } else {
+        user = await this.prisma.user.create({
+          data: {
+            email,
+            googleSubject: payload.sub,
+            fullName: payload.name?.trim().slice(0, 160) || email.split('@')[0] || 'Client',
+            emailVerifiedAt: new Date(),
+          },
+        });
+      }
+    }
+    if (user.status !== 'ACTIVE') throw new UnauthorizedException('This account is not active');
+
+    const userWithRoles = await this.prisma.user.findUniqueOrThrow({
+      where: { id: user.id },
+      include: {
+        roles: {
+          include: {
+            role: { include: { permissions: { include: { permission: true } } } },
+          },
+        },
+      },
+    });
+    return this.createSession(userWithRoles, metadata);
   }
 
   async refresh(refreshToken: string) {
@@ -139,6 +200,80 @@ export class AuthService {
       data: { revokedAt: new Date() },
     });
     return { success: true };
+  }
+
+  async getCurrentUser(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        email: true,
+        fullName: true,
+        status: true,
+        emailVerifiedAt: true,
+        roles: { select: { role: { select: { code: true } } } },
+      },
+    });
+    if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedException('Account is not active');
+    }
+    return {
+      id: user.id,
+      email: user.email,
+      fullName: user.fullName,
+      emailVerified: Boolean(user.emailVerifiedAt),
+      roles: user.roles.map(({ role }) => role.code),
+    };
+  }
+
+  private async createSession(
+    user: {
+      id: string;
+      email: string;
+      fullName: string;
+      roles: { role: { code: string; permissions: { permission: { code: string } }[] } }[];
+    },
+    metadata: { userAgent?: string; ipAddress?: string },
+  ) {
+    const roles = user.roles.map(({ role }) => role.code);
+    const permissions = [
+      ...new Set(
+        user.roles.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.code)),
+      ),
+    ];
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwt.signAsync(
+        { sub: user.id, email: user.email, typ: 'access', roles, permissions },
+        {
+          secret: this.config.getOrThrow('JWT_ACCESS_SECRET'),
+          expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
+        },
+      ),
+      this.jwt.signAsync(
+        { sub: user.id, typ: 'refresh', nonce: randomBytes(16).toString('hex') },
+        {
+          secret: this.config.getOrThrow('JWT_REFRESH_SECRET'),
+          expiresIn: this.config.get('JWT_REFRESH_TTL', '7d'),
+        },
+      ),
+    ]);
+    const decoded = this.jwt.decode(refreshToken) as { exp: number };
+    await this.prisma.userSession.create({
+      data: {
+        userId: user.id,
+        refreshTokenHash: hashToken(refreshToken),
+        expiresAt: new Date(decoded.exp * 1000),
+        ...(metadata.userAgent ? { userAgent: metadata.userAgent } : {}),
+        ...(metadata.ipAddress ? { ipAddress: metadata.ipAddress } : {}),
+      },
+    });
+    return {
+      accessToken,
+      refreshToken,
+      tokenType: 'Bearer',
+      expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
+      user: { id: user.id, email: user.email, fullName: user.fullName, roles },
+    };
   }
 
   private async loginWithUser(user: {

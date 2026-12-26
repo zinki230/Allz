@@ -1,16 +1,25 @@
-# Déploiement
+# Déploiement VPS Ubuntu
 
-Construire le web et l’API indépendamment depuis leurs workspaces ou via Turbo. Garder PostgreSQL et Redis sur des réseaux privés avec sauvegardes, identifiants restreints et suivi de capacité. Exécuter les migrations de déploiement comme étape contrôlée avant une version applicative compatible.
+Le fichier `docker-compose.production.yml` est la configuration de production. Il lance le frontend Next.js en mode production, l’API NestJS, PostgreSQL 17, Redis et Caddy. PostgreSQL et Redis restent sur le réseau Docker privé; seul Caddy publie les ports 80 et 443.
 
-Fournir les variables suivantes depuis le coffre de la plateforme :
+## Préparation
 
-- `DATABASE_URL` : chaîne de connexion Neon pour l'application; configurer aussi l'accès direct requis pour les opérations de migration si l'endpoint transaction pooler est utilisé.
-- `REDIS_URL` : Redis privé requis pour BullMQ et les traitements asynchrones.
-- `JWT_ACCESS_SECRET` et `JWT_REFRESH_SECRET` : secrets aléatoires distincts de 32 caractères ou plus.
-- `CORS_ORIGINS` : origine HTTPS exacte du frontend Vercel.
-- `NEXT_PUBLIC_API_BASE_URL` : URL HTTPS de l'API Railway terminant par `/api/v1`.
-- `WHATSAPP_BUSINESS_NUMBER` : numéro professionnel au format international, quand il sera fourni.
+1. Pointer les enregistrements DNS A de `SITE_DOMAIN` et `api.SITE_DOMAIN` vers l’adresse IPv4 du VPS.
+2. Ouvrir le pare-feu uniquement pour SSH, HTTP (80) et HTTPS (443). Ne pas publier les ports PostgreSQL (5432) ou Redis (6379).
+3. Installer Docker Engine et le plugin Docker Compose sur Ubuntu. Utiliser une clé SSH pour l’administration.
+4. Copier `.env.production.example` vers `.env.production`, créer des secrets distincts et longs pour PostgreSQL, Redis et les deux JWT, puis renseigner Google OAuth et Resend après vérification de leurs domaines.
+5. Lancer `docker compose --env-file .env.production -f docker-compose.production.yml up -d --build` depuis la racine du dépôt.
+6. Vérifier `docker compose --env-file .env.production -f docker-compose.production.yml ps`, `https://SITE_DOMAIN` et `https://api.SITE_DOMAIN/api/v1/health`.
 
-Ne pas définir `SKIP_INFRASTRUCTURE_CONNECTIONS` en production. Les intégrations Mobile Money exigent encore les comptes marchands, identifiants API, secrets de signature des callbacks et URLs de callback des opérateurs; aucun paiement ne doit être déclaré opérationnel avant ces vérifications. L'amorçage de l'administrateur se fait après l'inscription du compte : définir temporairement `INITIAL_ADMIN_EMAIL`, exécuter le seed, puis retirer cette variable. Ne jamais utiliser une adresse administrateur de démonstration.
+Le conteneur API applique `prisma migrate deploy` avant de démarrer. Le seed des rôles est séparé : après avoir créé un utilisateur administrateur par inscription, exécuter ponctuellement `docker compose --env-file .env.production -f docker-compose.production.yml run --rm -e INITIAL_ADMIN_EMAIL=admin@domaine.tld backend pnpm --filter @allz/backend prisma:seed` avec l’adresse réelle du compte.
 
-Configurer CORS de production, terminaison TLS, journaux structurés, sondes de santé et limites de ressources. Les valeurs Compose servent au développement uniquement. Les builds mobiles utilisent Flutter et une URL d’API par environnement.
+## Exploitation
+
+- Sauvegarder PostgreSQL régulièrement et tester la restauration. Le volume Docker seul n’est pas une sauvegarde.
+- Garder Redis, PostgreSQL et le fichier `.env.production` accessibles uniquement à l’administrateur du VPS.
+- Suivre les journaux avec `docker compose --env-file .env.production -f docker-compose.production.yml logs -f backend frontend caddy`.
+- Une commande `down` ne doit pas supprimer les volumes persistants. Ne jamais exécuter `down -v` sur la production.
+- Configurer Google Cloud avec les deux origines HTTPS et conserver le même identifiant OAuth côté frontend et backend.
+- Les e-mails de commande nécessitent Redis actif, une clé Resend valide et un expéditeur vérifié. Les fournisseurs Mobile Money, SMS, push et WhatsApp ne sont pas rendus opérationnels par ce Compose.
+
+Le déploiement par IP seule ne fournit pas un certificat public HTTPS. Un domaine contrôlé et ses DNS doivent être configurés avant l’ouverture du site aux clients.

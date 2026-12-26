@@ -12,6 +12,7 @@
   "dependencies": {
     "@allz/api-client": "workspace:*",
     "@allz/api-contracts": "workspace:*",
+    "@react-oauth/google": "^0.13.5",
     "@tanstack/react-query": "^5.80.7",
     "next": "^16.4.0",
     "react": "^19.3.0",

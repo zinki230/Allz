@@ -18,6 +18,7 @@ const NAV = [
   { href: '/admin/clients', label: 'Clients' },
   { href: '/admin/equipe', label: 'Équipe' },
   { href: '/admin/contenu', label: 'Service client' },
+  { href: '/admin/notifications', label: 'Notifications' },
   { href: '/admin/parametres', label: 'Paramètres' },
 ];
 

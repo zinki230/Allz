@@ -91,6 +91,8 @@ export type Product = {
   /* Gamme du produit, choisie à l'enregistrement dans l'admin */
   tier?: ProductTier;
   popular?: boolean;
+  /** Backend variant identifiers indexed by numeric size, when loaded from API. */
+  variantIds?: Record<string, string>;
 };
 
 export type CatalogRange = { min: number; max: number };
@@ -197,13 +199,78 @@ export function normalizeCatalog(raw: Catalog): Catalog {
 
 /**
  * Point d'accès unique aux contenus.
- * Aujourd'hui : données seed locales. Demain : remplacer le corps de
- * `getCatalog` par l'appel au CMS / à l'API admin, sans toucher aux pages.
+ * Marketing content still comes from the local content file. Product data is
+ * loaded from the backend whenever an API URL is configured.
  */
 const catalog = normalizeCatalog(seed as Catalog);
 
 export async function getCatalog(): Promise<Catalog> {
-  return catalog;
+  const baseUrl = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
+  if (!baseUrl) return catalog;
+  try {
+    const response = await fetch(`${baseUrl.replace(/\/$/, '')}/products`, {
+      next: { revalidate: 30 },
+    });
+    if (!response.ok) return { ...catalog, products: [] };
+    const rows = (await response.json()) as Array<{
+      id: string;
+      slug: string;
+      name: string;
+      description?: string | null;
+      price: string | number;
+      images?: Array<{ url: string; altText?: string | null }>;
+      categories?: Array<{ category: { name: string; slug: string } }>;
+      variants?: Array<{
+        id: string;
+        name: string;
+        attributes: unknown;
+        priceOverride?: string | number | null;
+      }>;
+    }>;
+    const products: Product[] = rows.map((row) => {
+      const variants = row.variants ?? [];
+      const variantIds: Record<string, string> = {};
+      const sizes = variants.flatMap((variant) => {
+        const attributes =
+          variant.attributes && typeof variant.attributes === 'object'
+            ? (variant.attributes as Record<string, unknown>)
+            : {};
+        const raw =
+          attributes.size ?? attributes.pointure ?? variant.name.match(/\d+(?:\.\d+)?/)?.[0];
+        const size = Number(raw);
+        if (!Number.isFinite(size)) return [];
+        variantIds[String(size)] = variant.id;
+        return [size];
+      });
+      const image = row.images?.[0];
+      return {
+        id: row.slug,
+        name: row.name,
+        priceCfa: Number(row.price),
+        image: image?.url ?? '/images/product-sneakers.png',
+        alt: image?.altText ?? row.name,
+        ...(row.description ? { description: { fr: row.description, en: row.description } } : {}),
+        gallery: (row.images ?? []).map(({ url }) => url),
+        rating: 0,
+        reviews: 0,
+        collection: row.categories?.[0]?.category.name ?? 'Toutes',
+        categories: (row.categories ?? []).map(({ category }) => category.name),
+        types: (row.categories ?? []).map(({ category }) => category.name),
+        colors: [],
+        sizes: [...new Set(sizes)].sort((a, b) => a - b),
+        variantIds,
+      };
+    });
+    return normalizeCatalog({
+      ...catalog,
+      products,
+      filterCollections: [...new Set(products.map(({ collection }) => collection))],
+      productCategories: [...new Set(products.flatMap(({ categories }) => categories))],
+      types: [...new Set(products.flatMap(({ types }) => types))],
+    });
+  } catch {
+    return { ...catalog, products: [] };
+  }
 }
 
 export function getCatalogSync(): Catalog {

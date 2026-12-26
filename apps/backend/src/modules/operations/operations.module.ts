@@ -3,10 +3,10 @@ import { AuthModule } from '../auth/auth.module';
 import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { OperationsController } from './operations.controller';
-import { OrdersModule } from '../orders/orders.module';
+import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
-  imports: [AuthModule, OrdersModule],
+  imports: [AuthModule, NotificationsModule],
   controllers: [OperationsController],
   providers: [PermissionsGuard, RolesGuard],
 })

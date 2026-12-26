@@ -1,10 +1,11 @@
 import { notFound } from 'next/navigation';
 import ProductDetail from '@/components/ProductDetail';
-import { findProduct, getCatalogSync, type Product } from '@/lib/catalog';
+import { getCatalog, type Product } from '@/lib/catalog';
 
 export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = findProduct(id);
+  const { products } = await getCatalog();
+  const product = products.find((item) => item.id === id);
   if (!product) return { title: 'Produit introuvable Allz' };
   return {
     title: `${product.name} Allz`,
@@ -13,8 +14,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
 }
 
 /** Les 3 produits liés : même collection d'abord, puis les autres. */
-function relatedProducts(id: string): Product[] {
-  const { products } = getCatalogSync();
+function relatedProducts(id: string, products: Product[]): Product[] {
   const product = products.find((item) => item.id === id);
   if (!product) return [];
 
@@ -29,8 +29,9 @@ function relatedProducts(id: string): Product[] {
 
 export default async function ProduitPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const product = findProduct(id);
+  const catalog = await getCatalog();
+  const product = catalog.products.find((item) => item.id === id);
   if (!product) notFound();
 
-  return <ProductDetail product={product} related={relatedProducts(id)} />;
+  return <ProductDetail product={product} related={relatedProducts(id, catalog.products)} />;
 }

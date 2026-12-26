@@ -1,133 +1,170 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { useAuth } from '@/components/AuthProvider';
 import { formatCfa } from '@/lib/catalog';
-import { setOrderStatus, useAdminState, type OrderStatus } from '@/lib/admin-store';
+import { getAccessToken } from '@/lib/session';
 
-const TABS: Array<{ key: 'all' | OrderStatus; label: string }> = [
-  { key: 'all', label: 'Toutes' },
-  { key: 'attente', label: 'En attente' },
-  { key: 'expedie', label: 'Expédiées' },
-  { key: 'livre', label: 'Livrés' },
+type Order = {
+  id: string;
+  orderNumber: string;
+  status: string;
+  total: string | number;
+  createdAt: string;
+  guestName: string | null;
+  guestPhone: string | null;
+  customer: { fullName: string; email: string } | null;
+  items: Array<{ productName: string; variantName: string; quantity: number }>;
+};
+const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+const STATUS = [
+  'AWAITING_REVIEW',
+  'AWAITING_PAYMENT',
+  'CONFIRMED',
+  'PROCESSING',
+  'READY_FOR_DELIVERY',
+  'OUT_FOR_DELIVERY',
+  'DELIVERED',
+  'CANCELED',
+  'FAILED',
+  'RETURNED',
 ];
 
-const STATUS_LABELS: Record<OrderStatus, string> = {
-  attente: 'Acheté',
-  expedie: 'Expédié',
-  livre: 'Livré',
-  echec: 'Échec',
-};
-
 export default function AdminOrders() {
-  const { orders } = useAdminState();
-  const [tab, setTab] = useState<'all' | OrderStatus>('all');
-  // Optimiste : le statut change à l'écran avant l'enregistrement.
-  const [overrides, setOverrides] = useState<Record<string, OrderStatus>>({});
+  const { user } = useAuth();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [status, setStatus] = useState('all');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [busyId, setBusyId] = useState('');
 
-  const displayed = orders.map((order) => ({
-    ...order,
-    status: overrides[order.id] ?? order.status,
-  }));
-  const visible = tab === 'all' ? displayed : displayed.filter((order) => order.status === tab);
+  const load = useCallback(async () => {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    const response = await fetch(`${API}/orders/admin`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (!response.ok)
+      throw new Error(
+        'Chargement des commandes refusé par l’API. Vérifiez le rôle et la connexion.',
+      );
+    setOrders((await response.json()) as Order[]);
+  }, []);
+  useEffect(() => {
+    setLoading(true);
+    void load()
+      .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Erreur API'))
+      .finally(() => setLoading(false));
+  }, [user?.id, load]);
 
-  function handleStatus(id: string, next: OrderStatus, previous: OrderStatus) {
-    setOverrides((prev) => ({ ...prev, [id]: next }));
+  async function confirm(order: Order) {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    setBusyId(order.id);
+    setError('');
     try {
-      setOrderStatus(id, next);
-    } catch {
-      setOverrides((prev) => ({ ...prev, [id]: previous }));
+      const response = await fetch(`${API}/orders/${order.id}/confirm-web`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: '{}',
+      });
+      if (!response.ok) throw new Error('La confirmation a échoué.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur API');
+    } finally {
+      setBusyId('');
     }
   }
 
+  const visible = status === 'all' ? orders : orders.filter((order) => order.status === status);
   return (
     <>
-      <h1 className="admin__title">Les différentes commandes</h1>
-      <p className="admin__sub">Voici la liste des différentes commandes</p>
-
-      <div
-        className="admin-tabs admin-tabs--filters"
-        role="tablist"
-        aria-label="Filtrer les commandes"
-      >
-        {TABS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            role="tab"
-            aria-selected={tab === item.key}
-            className={`admin-tab${tab === item.key ? ' is-active' : ''}`}
-            onClick={() => setTab(item.key)}
-          >
-            {item.label}
-          </button>
-        ))}
-      </div>
-
+      <h1 className="admin__title">Commandes</h1>
+      <p className="admin__sub">Données chargées depuis l’API.</p>
+      <label className="admin-field">
+        <span>État</span>
+        <select
+          className="admin-select"
+          value={status}
+          onChange={(event) => setStatus(event.target.value)}
+        >
+          <option value="all">Tous les états</option>
+          {STATUS.map((item) => (
+            <option key={item} value={item}>
+              {item}
+            </option>
+          ))}
+        </select>
+      </label>
+      {error ? (
+        <p className="auth__error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <section className="admin-card">
         <header className="admin-card__head">
-          <h2>Commandes</h2>
+          <h2>Commandes récentes</h2>
+          <button
+            type="button"
+            className="admin-btn admin-btn--ghost admin-btn--sm"
+            onClick={() => void load().catch(() => setError('Actualisation impossible.'))}
+          >
+            Actualiser
+          </button>
         </header>
-        {visible.length === 0 ? (
-          <p className="admin-empty">Aucune commande pour ce filtre.</p>
+        {loading ? (
+          <p className="admin-empty">Chargement…</p>
+        ) : visible.length === 0 ? (
+          <p className="admin-empty">Aucune commande dans l’API.</p>
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
               <thead>
                 <tr>
-                  <th>N° de commande</th>
-                  <th>Client / Téléphone</th>
-                  <th>Produit</th>
-                  <th>Date d&apos;achat</th>
-                  <th>Prix d&apos;achat</th>
-                  <th>Paiement</th>
-                  <th>Livreur</th>
-                  <th>Statut</th>
+                  <th>Commande</th>
+                  <th>Client</th>
+                  <th>Articles</th>
+                  <th>Date</th>
+                  <th>Total</th>
+                  <th>État / action</th>
                 </tr>
               </thead>
               <tbody>
                 {visible.map((order) => (
                   <tr key={order.id}>
                     <td>
-                      <strong>{order.id}</strong>
+                      <strong>{order.orderNumber}</strong>
                     </td>
                     <td>
-                      {order.customer ?? '—'}
-                      {order.phone ? (
-                        <>
-                          <br />
-                          {order.phone}
-                        </>
+                      {order.customer?.fullName ?? order.guestName ?? '—'}
+                      <br />
+                      {order.customer?.email ?? order.guestPhone ?? ''}
+                    </td>
+                    <td>
+                      {order.items
+                        .map(
+                          (item) => `${item.productName} / ${item.variantName} ×${item.quantity}`,
+                        )
+                        .join(', ')}
+                    </td>
+                    <td>{new Date(order.createdAt).toLocaleString('fr-FR')}</td>
+                    <td>{formatCfa(Number(order.total))}</td>
+                    <td>
+                      {order.status}
+                      {order.status === 'AWAITING_REVIEW' ? (
+                        <p>
+                          <button
+                            className="admin-btn admin-btn--solid admin-btn--sm"
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => void confirm(order)}
+                          >
+                            {busyId === order.id ? 'Confirmation…' : 'Confirmer'}
+                          </button>
+                        </p>
                       ) : null}
-                      {order.city ? (
-                        <>
-                          <br />
-                          {order.city}
-                          {order.neighborhood ? ` - ${order.neighborhood}` : ''}
-                        </>
-                      ) : null}
-                    </td>
-                    <td>
-                      <strong>{order.product}</strong>
-                    </td>
-                    <td>{order.date}</td>
-                    <td>{formatCfa(order.priceCfa)}</td>
-                    <td>{order.payment}</td>
-                    <td>{order.courier ?? '—'}</td>
-                    <td>
-                      <select
-                        className={`admin-status-select is-${order.status}`}
-                        aria-label={`Statut de la commande ${order.id}`}
-                        value={order.status}
-                        onChange={(event) =>
-                          handleStatus(order.id, event.target.value as OrderStatus, order.status)
-                        }
-                      >
-                        {Object.entries(STATUS_LABELS).map(([value, label]) => (
-                          <option key={value} value={value}>
-                            {label}
-                          </option>
-                        ))}
-                      </select>
                     </td>
                   </tr>
                 ))}

@@ -16,6 +16,7 @@ export type SessionUser = {
   name: string;
   email: string;
   role?: 'admin' | 'client' | 'livreur' | 'affilie' | 'comptable';
+  roles?: string[];
   mustChangePassword?: boolean;
 };
 
@@ -29,7 +30,11 @@ export const ADMIN_PASSWORD = 'allz2026';
 export const ADMIN_NAME = 'Franck ZAME';
 
 export function isAdminUser(user: SessionUser | null): boolean {
-  return Boolean(user && (user.role === 'admin' || user.email === ADMIN_EMAIL));
+  return Boolean(
+    user &&
+    (user.role === 'admin' ||
+      user.roles?.some((role) => role === 'ADMIN' || role.endsWith('_MANAGER'))),
+  );
 }
 
 export function isCourierUser(user: SessionUser | null): boolean {
@@ -47,6 +52,15 @@ export function isComptableUser(user: SessionUser | null): boolean {
 export const SESSION_COOKIE = 'allz_session';
 export const USER_STORAGE_KEY = 'allz_user';
 const SESSION_EVENT = 'allz:session';
+let accessToken: string | undefined;
+
+export function setAccessToken(token: string | undefined): void {
+  accessToken = token;
+}
+
+export function getAccessToken(): string | undefined {
+  return accessToken;
+}
 
 /** Chemin de retour sûr : uniquement une route interne. */
 export function safeNextPath(next: string | null | undefined, fallback = '/boutique'): string {
@@ -188,6 +202,6 @@ export function nameFromEmail(email: string): string {
 /** Retourne la clé i18n de l'erreur, ou `null` si les identifiants sont valides. */
 export function validateCredentials(email: string, password: string): string | null {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) return 'auth.errorInvalidEmail';
-  if (password.length < 6) return 'auth.errorShortPassword';
+  if (password.length < 10) return 'auth.errorShortPassword';
   return null;
 }

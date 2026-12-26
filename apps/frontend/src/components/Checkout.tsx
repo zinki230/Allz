@@ -8,9 +8,9 @@ import Footer from '@/components/Footer';
 import { useAuth } from '@/components/AuthProvider';
 import { useLocale } from '@/components/LocaleProvider';
 import { clearCart, useCart } from '@/lib/cart';
-import { addAdminOrder } from '@/lib/admin-store';
 import { CAMEROON_CITIES } from '@/lib/cities';
 import { formatCfa, promoDiscount, type Catalog } from '@/lib/catalog';
+import { getAccessToken } from '@/lib/session';
 
 type Method = 'orange' | 'mobile';
 type PaymentMode = 'mobile' | 'card';
@@ -86,7 +86,7 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
     return null;
   }
 
-  function handleSubmit(event: React.FormEvent) {
+  async function handleSubmit(event: React.FormEvent) {
     event.preventDefault();
     const message = validate();
     if (message) {
@@ -94,50 +94,85 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
       return;
     }
     setError(null);
-    setPending(true);
-
-    // Aucun paiement réel n'est branché : le backend (Orange Money / MTN MoMo)
-    // revalidera le code promo, recalculera le total et renverra `succes` ou
-    // `echec` dans l'URL de retour.
-    // À envoyer à l'API : { customer, items, payment: mode === "card" ? "card" : method, promoCode }.
-    const paymentLabel =
-      mode === 'card' ? 'Carte' : method === 'orange' ? 'Orange Money' : 'Mobile Money';
-    const created = addAdminOrder({
-      product: items.map((item) => `${item.product.name} x${item.quantity}`).join(', '),
-      customer: names.trim(),
-      phone: phone.trim(),
-      city,
-      neighborhood: neighborhood.trim(),
-      priceCfa: total,
-      payment: paymentLabel,
-    });
-    const receipt = {
-      id: created.id,
-      customer: names.trim(),
-      email: email.trim(),
-      phone: phone.trim(),
-      city,
-      neighborhood: neighborhood.trim(),
-      items: items.map((item) => ({
-        name: item.product.name,
-        size: item.size,
-        quantity: item.quantity,
-        price: item.product.priceCfa,
-      })),
-      subtotal,
-      fees,
-      discount,
-      total,
-      payment: paymentLabel,
-      date: created.date,
-    };
-    try {
-      window.localStorage.setItem('allz_last_order_v1', JSON.stringify(receipt));
-    } catch {
-      // Pas bloquant.
+    if (mode === 'card') {
+      setError('Le paiement par carte ne sera disponible qu’après l’intégration du prestataire.');
+      return;
     }
-    clearCart();
-    router.push('/commande/resultat?statut=succes');
+    const token = getAccessToken();
+    const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+    const orderItems = items.map((item) => ({
+      variantId: item.variantId ?? item.product.variantIds?.[String(item.size)],
+      quantity: item.quantity,
+    }));
+    if (!token || !baseUrl || orderItems.some((item) => !item.variantId)) {
+      setError(
+        'Votre session ou une variante de produit est indisponible. Reconnectez-vous puis réessayez.',
+      );
+      return;
+    }
+    setPending(true);
+    const paymentLabel =
+      method === 'orange' ? 'Orange Money (à confirmer)' : 'MTN MoMo (à confirmer)';
+    try {
+      const response = await fetch(`${baseUrl}/orders/web`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          items: orderItems,
+          recipientName: names.trim(),
+          phone: phone.trim(),
+          email: email.trim(),
+          city,
+          neighborhood: neighborhood.trim(),
+        }),
+      });
+      if (!response.ok) {
+        setError(
+          response.status === 400
+            ? 'Vérifiez les produits disponibles et la zone de livraison.'
+            : 'La commande n’a pas pu être enregistrée. Réessayez.',
+        );
+        setPending(false);
+        return;
+      }
+      const created = (await response.json()) as {
+        id: string;
+        orderNumber: string;
+        total: string | number;
+        createdAt: string;
+      };
+      const receipt = {
+        id: created.id,
+        orderNumber: created.orderNumber,
+        customer: names.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        city,
+        neighborhood: neighborhood.trim(),
+        items: items.map((item) => ({
+          name: item.product.name,
+          size: item.size,
+          quantity: item.quantity,
+          price: item.product.priceCfa,
+        })),
+        subtotal,
+        fees,
+        discount,
+        total: Number(created.total),
+        payment: paymentLabel,
+        date: created.createdAt,
+      };
+      try {
+        window.localStorage.setItem('allz_last_order_v1', JSON.stringify(receipt));
+      } catch {
+        // Pas bloquant.
+      }
+      clearCart();
+      router.push('/commande/resultat?statut=succes');
+    } catch {
+      setError('Impossible de joindre le serveur. Vérifiez votre connexion puis réessayez.');
+      setPending(false);
+    }
   }
 
   return (

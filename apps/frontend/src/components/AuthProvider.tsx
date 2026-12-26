@@ -4,113 +4,162 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import {
-  ADMIN_EMAIL,
-  ADMIN_NAME,
-  ADMIN_PASSWORD,
-  checkStoredPassword,
   clearSession,
-  nameFromEmail,
-  rememberAccount,
+  getAccessToken,
   parseSessionUser,
   sessionServerSnapshot,
   sessionSnapshot,
+  setAccessToken,
   subscribeSession,
   validateCredentials,
   writeSession,
   type SessionUser,
 } from '@/lib/session';
-import { findStaffByEmail } from '@/lib/admin-store';
-import { readStoredAccount } from '@/lib/session';
 
 type AuthContextValue = {
   user: SessionUser | null;
   isAuthenticated: boolean;
   signIn: (email: string, password: string) => Promise<string | null>;
   signUp: (name: string, email: string, password: string) => Promise<string | null>;
+  signInWithGoogle: (credential: string) => Promise<string | null>;
   signOut: () => void;
 };
 
+type AuthResult = {
+  accessToken: string;
+  user: { id: string; email: string; fullName: string; roles?: string[] };
+};
 const AuthContext = createContext<AuthContextValue | null>(null);
+const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
-/**
- * Session côté client (démo). Les méthodes sont déjà asynchrones pour que le
- * passage à l'API (`POST /api/auth/...`) ne change pas la signature.
- */
+function roleFor(roles: string[] = []): SessionUser['role'] {
+  if (roles.includes('ADMIN') || roles.some((role) => role.endsWith('_MANAGER'))) return 'admin';
+  if (roles.includes('COURIER')) return 'livreur';
+  if (roles.includes('ACCOUNTANT')) return 'comptable';
+  if (roles.includes('AFFILIATE')) return 'affilie';
+  return 'client';
+}
+
+function applyAuth(result: AuthResult) {
+  setAccessToken(result.accessToken);
+  writeSession({
+    id: result.user.id,
+    name: result.user.fullName,
+    email: result.user.email,
+    role: roleFor(result.user.roles) ?? 'client',
+    roles: result.user.roles ?? [],
+  });
+}
+
+async function postAuth(path: string, body: unknown): Promise<AuthResult | null> {
+  if (!baseUrl) throw new Error('unavailable');
+  const response = await fetch(`${baseUrl}/auth/${path}`, {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) return null;
+  return (await response.json()) as AuthResult;
+}
+
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const raw = useSyncExternalStore(subscribeSession, sessionSnapshot, sessionServerSnapshot);
   const user = useMemo(() => parseSessionUser(raw), [raw]);
 
+  useEffect(() => {
+    let cancelled = false;
+    if (!baseUrl) return;
+    void postAuth('refresh', {})
+      .then((result) => {
+        if (cancelled) return;
+        if (result) applyAuth(result);
+        else {
+          setAccessToken(undefined);
+          clearSession();
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
-    const error = validateCredentials(email, password);
-    if (error) return error;
-
-    const normalized = email.trim().toLowerCase();
-    if (normalized === ADMIN_EMAIL) {
-      const stored = checkStoredPassword(normalized, password);
-      const ok = stored === null ? password === ADMIN_PASSWORD : stored;
-      if (!ok) return 'auth.errorWrongCredentials';
-      if (stored === null) rememberAccount(normalized, password, ADMIN_NAME, 'admin');
-      writeSession({ id: normalized, name: ADMIN_NAME, email: normalized, role: 'admin' });
+    const validation = validateCredentials(email, password);
+    if (validation) return validation;
+    try {
+      const result = await postAuth('login', { email: email.trim().toLowerCase(), password });
+      if (!result) return 'auth.errorWrongCredentials';
+      applyAuth(result);
       return null;
+    } catch {
+      return 'auth.errorGoogleUnavailable';
     }
-    const staff = findStaffByEmail(normalized);
-    const stored = checkStoredPassword(normalized, password);
-    if (stored === false) return 'auth.errorWrongCredentials';
-    if (stored === null) {
-      if (staff) {
-        if (password !== 'allz2026') return 'auth.errorWrongCredentials';
-        rememberAccount(
-          normalized,
-          password,
-          staff.name,
-          staff.role === 'affilie' ? 'affilie' : staff.role,
-        );
-      } else {
-        rememberAccount(normalized, password, nameFromEmail(normalized), 'client');
+  }, []);
+
+  const signUp = useCallback(
+    async (name: string, email: string, password: string) => {
+      const trimmedName = name.trim();
+      if (trimmedName.length < 2) return 'auth.errorInvalidName';
+      const validation = validateCredentials(email, password);
+      if (validation) return validation;
+      try {
+        if (!baseUrl) return 'auth.errorGoogleUnavailable';
+        const response = await fetch(`${baseUrl}/auth/register`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({
+            fullName: trimmedName,
+            email: email.trim().toLowerCase(),
+            password,
+          }),
+        });
+        if (response.status === 409) return 'auth.errorEmailTaken';
+        if (!response.ok) return 'auth.errorGoogleUnavailable';
+        return (await signIn(email, password)) ?? null;
+      } catch {
+        return 'auth.errorGoogleUnavailable';
       }
-    }
-    const name = staff?.name ?? nameFromEmail(normalized);
-    const role = staff ? (staff.role === 'affilie' ? 'affilie' : staff.role) : 'client';
-    const storedAccount = readStoredAccount(normalized);
-    const mustChangePassword = storedAccount?.mustChangePassword ?? Boolean(staff);
-    writeSession({
-      id: normalized,
-      name,
-      email: normalized,
-      role: role as NonNullable<SessionUser['role']>,
-      mustChangePassword,
-    });
-    return null;
-  }, []);
-
-  const signUp = useCallback(async (name: string, email: string, password: string) => {
-    const trimmedName = name.trim();
-    if (trimmedName.length < 2) return 'auth.errorInvalidName';
-
-    const error = validateCredentials(email, password);
-    if (error) return error;
-
-    const normalized = email.trim().toLowerCase();
-    if (normalized === ADMIN_EMAIL) return 'auth.errorEmailTaken';
-    rememberAccount(normalized, password, trimmedName, 'client');
-    writeSession({ id: normalized, name: trimmedName, email: normalized, role: 'client' });
-    return null;
-  }, []);
+    },
+    [signIn],
+  );
 
   const signOut = useCallback(() => {
+    const token = getAccessToken();
+    if (baseUrl && token)
+      void fetch(`${baseUrl}/auth/logout`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: '{}',
+      }).catch(() => undefined);
+    setAccessToken(undefined);
     clearSession();
   }, []);
 
-  const value = useMemo<AuthContextValue>(
-    () => ({ user, isAuthenticated: Boolean(user), signIn, signUp, signOut }),
-    [user, signIn, signUp, signOut],
-  );
+  const signInWithGoogle = useCallback(async (credential: string) => {
+    try {
+      const result = await postAuth('google', { credential });
+      if (!result) return 'auth.errorGoogleSignIn';
+      applyAuth(result);
+      return null;
+    } catch {
+      return 'auth.errorGoogleUnavailable';
+    }
+  }, []);
 
+  const value = useMemo(
+    () => ({ user, isAuthenticated: Boolean(user), signIn, signUp, signInWithGoogle, signOut }),
+    [user, signIn, signUp, signInWithGoogle, signOut],
+  );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 

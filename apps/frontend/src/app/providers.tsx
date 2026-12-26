@@ -2,8 +2,8 @@
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
-import AuthProvider from '@/features/auth/components/AuthProvider';
-import LocaleProvider from '@/features/locale/components/LocaleProvider';
+import AuthProvider from '@/components/AuthProvider';
+import LocaleProvider from '@/components/LocaleProvider';
 
 export function Providers({ children }: { children: ReactNode }) {
   const [queryClient] = useState(() => new QueryClient());

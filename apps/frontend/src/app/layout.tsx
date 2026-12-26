@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { Barlow, Inter, Montserrat } from 'next/font/google';
 import AuthProvider from '@/components/AuthProvider';
+import GoogleIdentityProvider from '@/components/GoogleIdentityProvider';
 import LocaleProvider from '@/components/LocaleProvider';
 import OnboardingGate from '@/components/OnboardingGate';
 import ClientEffects from '@/components/ClientEffects';
@@ -53,13 +54,15 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="fr" className={`${barlow.variable} ${inter.variable} ${montserrat.variable}`}>
       <body>
         <LocaleProvider>
-          <AuthProvider>
-            {children}
-            <ClientEffects />
-            <MobileTabBar />
-            <OnboardingGate />
-            <PwaRegister />
-          </AuthProvider>
+          <GoogleIdentityProvider>
+            <AuthProvider>
+              {children}
+              <ClientEffects />
+              <MobileTabBar />
+              <OnboardingGate />
+              <PwaRegister />
+            </AuthProvider>
+          </GoogleIdentityProvider>
         </LocaleProvider>
       </body>
     </html>

@@ -31,10 +31,7 @@ export default function SignupForm({ next }: { next: string }) {
       return;
     }
 
-    // Étape de vérification par code (maquette mobile) avant d'ouvrir la session.
-    router.replace(
-      `/verification?email=${encodeURIComponent(email)}&next=${encodeURIComponent(next)}`,
-    );
+    router.replace(next);
   }
 
   if (user) {
@@ -90,7 +87,7 @@ export default function SignupForm({ next }: { next: string }) {
             name="password"
             placeholder="••••••••••"
             autoComplete="new-password"
-            minLength={6}
+            minLength={10}
             required
           />
           <span className="field__reveal" aria-hidden="true">
