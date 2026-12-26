@@ -667,6 +667,10 @@ export interface components {
         [key: string]: unknown;
       };
     };
+    CreateProductImageDto: {
+      url: string;
+      altText?: string;
+    };
     CreateProductDto: {
       slug: string;
       name: string;
@@ -676,6 +680,7 @@ export interface components {
       isFeatured?: boolean;
       categoryIds?: string[];
       variants: components['schemas']['CreateVariantDto'][];
+      images?: components['schemas']['CreateProductImageDto'][];
     };
     OrderLineDto: {
       /** Format: uuid */

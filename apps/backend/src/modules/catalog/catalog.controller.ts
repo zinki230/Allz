@@ -122,7 +122,10 @@ export class CatalogController {
         isFeatured: true,
         createdAt: true,
         updatedAt: true,
-        images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], select: { url: true, altText: true } },
+        images: {
+          orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
+          select: { url: true, altText: true },
+        },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
           orderBy: { createdAt: 'asc' },
@@ -184,6 +187,18 @@ export class CatalogController {
               : {}),
           })),
         },
+        ...(body.images?.length
+          ? {
+              images: {
+                create: body.images.map((image, index) => ({
+                  url: image.url.trim(),
+                  ...(image.altText ? { altText: image.altText.trim() } : {}),
+                  sortOrder: index,
+                  isPrimary: index === 0,
+                })),
+              },
+            }
+          : {}),
       },
       select: {
         id: true,

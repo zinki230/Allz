@@ -8,6 +8,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUrl,
   MaxLength,
   Min,
   ValidateNested,
@@ -25,6 +26,19 @@ export class CreateVariantDto {
   @IsOptional()
   @IsObject()
   attributes?: Record<string, unknown>;
+}
+
+export class CreateProductImageDto {
+  @ApiProperty({ maxLength: 2048 })
+  @IsUrl({ require_tld: false })
+  @MaxLength(2048)
+  url!: string;
+
+  @ApiPropertyOptional({ maxLength: 300 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(300)
+  altText?: string;
 }
 
 export class CreateProductDto {
@@ -45,4 +59,11 @@ export class CreateProductDto {
   @ValidateNested({ each: true })
   @Type(() => CreateVariantDto)
   variants!: CreateVariantDto[];
+
+  @ApiPropertyOptional({ type: [CreateProductImageDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateProductImageDto)
+  images?: CreateProductImageDto[];
 }

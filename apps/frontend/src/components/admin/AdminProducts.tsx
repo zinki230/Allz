@@ -24,6 +24,7 @@ type Product = {
     stocks: Array<{ quantityOnHand: number; quantityReserved: number }>;
   }>;
 };
+type Category = { id: string; name: string; slug: string };
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
@@ -33,6 +34,18 @@ export default function AdminProducts() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [showCreate, setShowCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [draft, setDraft] = useState({
+    name: '',
+    slug: '',
+    description: '',
+    price: '',
+    categoryId: '',
+    sizes: '38, 39, 40, 41, 42',
+    imageUrl: '',
+  });
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -45,10 +58,103 @@ export default function AdminProducts() {
       headers: { authorization: `Bearer ${token}` },
       cache: 'no-store',
     });
-    if (!response.ok) throw new Error('Impossible de charger les produits depuis la base de données.');
+    if (!response.ok)
+      throw new Error('Impossible de charger les produits depuis la base de données.');
     setProducts((await response.json()) as Product[]);
+    const categoryResponse = await fetch(`${API}/categories`, { cache: 'no-store' });
+    if (categoryResponse.ok) setCategories((await categoryResponse.json()) as Category[]);
     setError('');
   }, []);
+
+  async function createProduct(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const token = getAccessToken();
+    if (!API || !token) return setError('Reconnectez-vous pour créer un produit.');
+    const slug = (draft.slug || draft.name)
+      .trim()
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    const sizes = [
+      ...new Set(
+        draft.sizes
+          .split(',')
+          .map((value) => Number(value.trim()))
+          .filter((value) => Number.isInteger(value) && value > 0),
+      ),
+    ];
+    if (
+      !slug ||
+      !draft.name.trim() ||
+      !Number.isInteger(Number(draft.price)) ||
+      Number(draft.price) < 0 ||
+      !sizes.length
+    ) {
+      setError('Renseignez le nom, un prix entier en XAF et au moins une pointure.');
+      return;
+    }
+    setCreating(true);
+    setError('');
+    try {
+      const response = await fetch(`${API}/products`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: draft.name.trim(),
+          slug,
+          price: Number(draft.price),
+          ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
+          ...(draft.categoryId ? { categoryIds: [draft.categoryId] } : {}),
+          variants: sizes.map((size) => ({
+            sku: `${slug}-${size}`.toUpperCase().slice(0, 100),
+            name: `Pointure ${size}`,
+            attributes: { size },
+          })),
+          ...(draft.imageUrl.trim()
+            ? { images: [{ url: draft.imageUrl.trim(), altText: draft.name.trim() }] }
+            : {}),
+        }),
+      });
+      if (!response.ok)
+        throw new Error(
+          response.status === 409
+            ? 'Ce slug ou un SKU existe déjà.'
+            : 'Création refusée par l’API. Vérifiez les informations saisies.',
+        );
+      setShowCreate(false);
+      setDraft({
+        name: '',
+        slug: '',
+        description: '',
+        price: '',
+        categoryId: '',
+        sizes: '38, 39, 40, 41, 42',
+        imageUrl: '',
+      });
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function publishProduct(product: Product) {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    try {
+      const response = await fetch(`${API}/products/${product.id}/publish`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Publication impossible.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    }
+  }
 
   useEffect(() => {
     setLoading(true);
@@ -59,42 +165,123 @@ export default function AdminProducts() {
 
   const visible = products.filter((product) => {
     const value = query.trim().toLowerCase();
-    return !value || `${product.name} ${product.slug} ${product.variants.map((v) => v.sku).join(' ')}`.toLowerCase().includes(value);
+    return (
+      !value ||
+      `${product.name} ${product.slug} ${product.variants.map((v) => v.sku).join(' ')}`
+        .toLowerCase()
+        .includes(value)
+    );
   });
 
   return (
     <>
       <h1 className="admin__title">Produits</h1>
       <p className="admin__sub">Catalogue chargé depuis la base de données de la boutique.</p>
-      {error ? <p className="auth__error" role="alert">{error}</p> : null}
+      <button
+        className="admin-btn admin-btn--solid"
+        type="button"
+        onClick={() => setShowCreate(true)}
+      >
+        Ajouter un produit
+      </button>
+      {error ? (
+        <p className="auth__error" role="alert">
+          {error}
+        </p>
+      ) : null}
       <section className="admin-card">
         <header className="admin-card__head">
-          <h2>{products.length} produit{products.length === 1 ? '' : 's'}</h2>
-          <button className="admin-btn admin-btn--ghost admin-btn--sm" type="button" onClick={() => void load().catch((cause: unknown) => setError(cause instanceof Error ? cause.message : 'Actualisation impossible.'))}>
+          <h2>
+            {products.length} produit{products.length === 1 ? '' : 's'}
+          </h2>
+          <button
+            className="admin-btn admin-btn--ghost admin-btn--sm"
+            type="button"
+            onClick={() =>
+              void load().catch((cause: unknown) =>
+                setError(cause instanceof Error ? cause.message : 'Actualisation impossible.'),
+              )
+            }
+          >
             Actualiser
           </button>
         </header>
         <label className="admin-field">
           <span>Rechercher</span>
-          <input className="admin-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Nom, référence ou SKU" />
+          <input
+            className="admin-input"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Nom, référence ou SKU"
+          />
         </label>
-        {loading ? <p className="admin-empty">Chargement des produits…</p> : visible.length === 0 ? (
-          <p className="admin-empty">{products.length ? 'Aucun résultat.' : 'Aucun produit enregistré dans la base de données.'}</p>
+        {loading ? (
+          <p className="admin-empty">Chargement des produits…</p>
+        ) : visible.length === 0 ? (
+          <p className="admin-empty">
+            {products.length
+              ? 'Aucun résultat.'
+              : 'Aucun produit enregistré dans la base de données.'}
+          </p>
         ) : (
           <div className="admin-table-wrap">
             <table className="admin-table">
-              <thead><tr><th>Produit</th><th>Catégories</th><th>Prix</th><th>Variantes</th><th>Stock disponible</th><th>État</th></tr></thead>
+              <thead>
+                <tr>
+                  <th>Produit</th>
+                  <th>Catégories</th>
+                  <th>Prix</th>
+                  <th>Variantes</th>
+                  <th>Stock disponible</th>
+                  <th>État / action</th>
+                </tr>
+              </thead>
               <tbody>
                 {visible.map((product) => {
-                  const available = product.variants.reduce((sum, variant) => sum + variant.stocks.reduce((subtotal, stock) => subtotal + stock.quantityOnHand - stock.quantityReserved, 0), 0);
+                  const available = product.variants.reduce(
+                    (sum, variant) =>
+                      sum +
+                      variant.stocks.reduce(
+                        (subtotal, stock) =>
+                          subtotal + stock.quantityOnHand - stock.quantityReserved,
+                        0,
+                      ),
+                    0,
+                  );
                   return (
                     <tr key={product.id}>
-                      <td>{product.name}<br /><small>{product.slug}</small></td>
-                      <td>{product.categories.map(({ category }) => category.name).join(', ') || '—'}</td>
+                      <td>
+                        {product.name}
+                        <br />
+                        <small>{product.slug}</small>
+                      </td>
+                      <td>
+                        {product.categories.map(({ category }) => category.name).join(', ') || '—'}
+                      </td>
                       <td>{formatCfa(Number(product.price))}</td>
-                      <td>{product.variants.length} ({product.variants.filter((variant) => variant.isActive).length} actives)</td>
+                      <td>
+                        {product.variants.length} (
+                        {product.variants.filter((variant) => variant.isActive).length} actives)
+                      </td>
                       <td>{available}</td>
-                      <td>{product.status === 'ACTIVE' ? 'Publié' : product.status === 'DRAFT' ? 'Brouillon' : product.status}</td>
+                      <td>
+                        {product.status === 'ACTIVE'
+                          ? 'Publié'
+                          : product.status === 'DRAFT'
+                            ? 'Brouillon'
+                            : product.status}
+                        {product.status === 'DRAFT' ? (
+                          <p>
+                            <button
+                              className="admin-btn admin-btn--solid admin-btn--sm"
+                              type="button"
+                              onClick={() => void publishProduct(product)}
+                            >
+                              Publier
+                            </button>
+                          </p>
+                        ) : null}
+                      </td>
                     </tr>
                   );
                 })}
@@ -103,6 +290,107 @@ export default function AdminProducts() {
           </div>
         )}
       </section>
+      {showCreate ? (
+        <div
+          className="admin-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="create-product-title"
+        >
+          <form
+            className="admin-sheet admin-sheet--narrow"
+            onSubmit={(event) => void createProduct(event)}
+          >
+            <header className="admin-sheet__head">
+              <h2 className="admin-sheet__title" id="create-product-title">
+                Ajouter un produit
+              </h2>
+              <button
+                className="admin-btn admin-btn--ghost"
+                type="button"
+                onClick={() => setShowCreate(false)}
+              >
+                Fermer
+              </button>
+            </header>
+            <label className="admin-field">
+              <span>Nom *</span>
+              <input
+                className="admin-input"
+                required
+                value={draft.name}
+                onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Slug (facultatif)</span>
+              <input
+                className="admin-input"
+                value={draft.slug}
+                onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
+                placeholder="généré depuis le nom"
+              />
+            </label>
+            <label className="admin-field">
+              <span>Description</span>
+              <textarea
+                className="admin-input"
+                value={draft.description}
+                onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Prix en XAF *</span>
+              <input
+                className="admin-input"
+                type="number"
+                min="0"
+                step="1"
+                required
+                value={draft.price}
+                onChange={(event) => setDraft({ ...draft, price: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Catégorie</span>
+              <select
+                className="admin-select"
+                value={draft.categoryId}
+                onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}
+              >
+                <option value="">Sans catégorie</option>
+                {categories.map((category) => (
+                  <option key={category.id} value={category.id}>
+                    {category.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="admin-field">
+              <span>Pointures (séparées par des virgules) *</span>
+              <input
+                className="admin-input"
+                required
+                value={draft.sizes}
+                onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>URL image (facultatif)</span>
+              <input
+                className="admin-input"
+                type="url"
+                value={draft.imageUrl}
+                onChange={(event) => setDraft({ ...draft, imageUrl: event.target.value })}
+                placeholder="https://…"
+              />
+            </label>
+            <button className="admin-btn admin-btn--solid" type="submit" disabled={creating}>
+              {creating ? 'Enregistrement…' : 'Créer le brouillon'}
+            </button>
+          </form>
+        </div>
+      ) : null}
     </>
   );
 }
