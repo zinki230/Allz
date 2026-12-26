@@ -11,7 +11,7 @@ import {
   NotFoundException,
   ConflictException,
 } from '@nestjs/common';
-import { ApiQuery, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiQuery, ApiTags } from '@nestjs/swagger';
 import { IsOptional, IsString, MaxLength } from 'class-validator';
 import { PrismaService } from '../../database/prisma.service';
 import { AccessTokenGuard } from '../auth/guards/access-token.guard';
@@ -97,6 +97,42 @@ export class CatalogController {
         variants: {
           where: { isActive: true },
           select: { id: true, sku: true, name: true, attributes: true, priceOverride: true },
+        },
+      },
+    });
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'PRODUCT_MANAGER')
+  @Permissions('catalog:read')
+  @Get('admin/products')
+  adminProducts() {
+    return this.prisma.product.findMany({
+      orderBy: [{ updatedAt: 'desc' }],
+      take: 200,
+      select: {
+        id: true,
+        slug: true,
+        name: true,
+        description: true,
+        status: true,
+        price: true,
+        currency: true,
+        isFeatured: true,
+        createdAt: true,
+        updatedAt: true,
+        images: { orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }], select: { url: true, altText: true } },
+        categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
+        variants: {
+          orderBy: { createdAt: 'asc' },
+          select: {
+            id: true,
+            sku: true,
+            name: true,
+            isActive: true,
+            stocks: { select: { quantityOnHand: true, quantityReserved: true } },
+          },
         },
       },
     });
