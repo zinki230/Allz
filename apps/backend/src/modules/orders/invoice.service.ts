@@ -40,7 +40,9 @@ export class InvoiceService {
     if (order.status !== 'DELIVERED' || !order.actualSaleAmount)
       throw new NotFoundException('La facture est disponible après validation de la livraison.');
     const saleAmount = order.actualSaleAmount.toFixed(0);
-    const logoPath = resolve(process.cwd(), 'apps/backend/assets/allz-logo.png');
+    // Resolve from this module so the asset works whether Nest starts from the
+    // monorepo root or pnpm's apps/backend workspace directory.
+    const logoPath = resolve(__dirname, '../../../assets/allz-logo.png');
     let logo: Buffer | undefined;
     try {
       logo = await readFile(logoPath);
