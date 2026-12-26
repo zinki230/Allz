@@ -8,6 +8,8 @@ import {
   Post,
   Query,
   Req,
+  StreamableFile,
+  Header,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -29,11 +31,15 @@ import { CreateWebCheckoutDto } from './dto/create-web-checkout.dto';
 // Runtime DTO metadata is required by Nest's ValidationPipe.
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { MarkWhatsAppDeliveredDto } from './dto/mark-whatsapp-delivered.dto';
+import { InvoiceService } from './invoice.service';
 
 @ApiTags('orders')
 @Controller('orders')
 export class OrdersController {
-  constructor(@Inject(OrdersService) private readonly orders: OrdersService) {}
+  constructor(
+    @Inject(OrdersService) private readonly orders: OrdersService,
+    @Inject(InvoiceService) private readonly invoices: InvoiceService,
+  ) {}
 
   @ApiBearerAuth()
   @UseGuards(AccessTokenGuard)
@@ -98,6 +104,26 @@ export class OrdersController {
     @Body() body: MarkWhatsAppDeliveredDto,
     @Req() req: Request & { user: AuthenticatedUser },
   ) {
-    return this.orders.markWhatsAppDelivered(id, req.user.id, body.actualSaleAmount);
+    return this.orders
+      .markWhatsAppDelivered(id, req.user.id, body.actualSaleAmount)
+      .then(async (order) => ({
+        ...order,
+        invoiceWhatsAppStatus: await this.invoices.sendToWhatsApp(id),
+        invoicePdfUrl: `/orders/admin/${id}/invoice.pdf`,
+      }));
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'ORDER_MANAGER')
+  @Permissions('orders:read')
+  @Get('admin/:id/invoice.pdf')
+  @Header('Cache-Control', 'private, no-store')
+  async downloadInvoice(@Param('id') id: string): Promise<StreamableFile> {
+    const invoice = await this.invoices.createPdf(id);
+    return new StreamableFile(invoice.bytes, {
+      type: 'application/pdf',
+      disposition: `attachment; filename="${invoice.filename}"`,
+    });
   }
 }

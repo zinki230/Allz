@@ -739,7 +739,7 @@ input {
   margin-top: 8px;
 }
 
-/* Étiquette « Certified » (or = ultra haut de gamme, bleu = haut de gamme) */
+/* Badge de gamme et certification */
 .certified {
   display: inline-flex;
   align-items: center;
@@ -776,6 +776,12 @@ input {
 
 .certified--blue .certified__shape {
   fill: #1877f2;
+}
+
+.certified--plain {
+  color: #4b5563;
+  background: #f3f4f6;
+  box-shadow: none;
 }
 
 .card__media .certified {

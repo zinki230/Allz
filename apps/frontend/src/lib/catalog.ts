@@ -56,14 +56,22 @@ export type CheckoutSettings = {
 };
 
 /* Gammes éditées dans l'admin : une valeur par gamme. */
-export type ProductTier = 'entree' | 'milieu' | 'haut' | 'ultra';
+export type ProductTier = 'entree' | 'milieu' | 'haut' | 'premium';
 
 /* Couleur de l'étiquette « Certified » selon la gamme. */
 export type TierBadge = 'gold' | 'blue';
 
-export const DEFAULT_TIERS: ProductTier[] = ['entree', 'milieu', 'haut', 'ultra'];
+export const DEFAULT_TIERS: ProductTier[] = ['entree', 'milieu', 'haut', 'premium'];
 
-const TIER_BADGES: Record<string, TierBadge> = { haut: 'blue', ultra: 'gold' };
+const TIER_BADGES: Record<string, TierBadge> = { haut: 'blue', premium: 'gold', ultra: 'gold' };
+
+export const TIER_LABELS: Record<string, string> = {
+  entree: 'Entrée de gamme',
+  milieu: 'Milieu de gamme',
+  haut: 'Haut de gamme',
+  premium: 'Premium',
+  ultra: 'Premium',
+};
 
 /** Étiquette affichée pour une gamme (or = ultra haut de gamme, bleu = haut de gamme). */
 export function tierBadge(tier?: string): TierBadge | null {
@@ -217,6 +225,7 @@ export async function getCatalog(): Promise<Catalog> {
       description?: string | null;
       price: string | number;
       isFeatured?: boolean;
+      tier?: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
       images?: Array<{ url: string; altText?: string | null }>;
       categories?: Array<{ category: { name: string; slug: string } }>;
       variants?: Array<{
@@ -249,6 +258,14 @@ export async function getCatalog(): Promise<Catalog> {
         image: image?.url ?? '/images/product-sneakers.png',
         alt: image?.altText ?? row.name,
         popular: row.isFeatured ?? false,
+        tier:
+          row.tier === 'ENTRY'
+            ? 'entree'
+            : row.tier === 'MID'
+              ? 'milieu'
+              : row.tier === 'HIGH'
+                ? 'haut'
+                : 'premium',
         ...(row.description ? { description: { fr: row.description, en: row.description } } : {}),
         gallery: (row.images ?? []).map(({ url }) => url),
         rating: 0,

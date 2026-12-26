@@ -1,17 +1,17 @@
 'use client';
 
 import { useLocale } from '@/components/LocaleProvider';
-import { tierBadge } from '@/lib/catalog';
+import { tierBadge, TIER_LABELS } from '@/lib/catalog';
 
 /**
- * Étiquette « Certified » façon badge vérifié Facebook.
- * Or pour l'ultra haut de gamme, bleu pour le haut de gamme,
- * rien pour les autres gammes.
+ * Badge de gamme. Les niveaux supérieurs affichent une coche certifiée.
  */
 export default function CertifiedBadge({ tier }: { tier?: string | undefined }) {
   const { t } = useLocale();
   const tone = tierBadge(tier);
-  if (!tone) return null;
+  if (!tier) return null;
+  const label = TIER_LABELS[tier] ?? tier;
+  if (!tone) return <span className="certified certified--plain">{label}</span>;
 
   return (
     <span className={`certified certified--${tone}`}>
@@ -29,7 +29,7 @@ export default function CertifiedBadge({ tier }: { tier?: string | undefined }) 
           strokeLinejoin="round"
         />
       </svg>
-      {t('product.certified')}
+      {label} · {t('product.certified')}
     </span>
   );
 }

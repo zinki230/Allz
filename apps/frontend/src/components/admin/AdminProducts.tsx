@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { formatCfa } from '@/lib/catalog';
 import { getAccessToken } from '@/lib/session';
+import { TIER_LABELS } from '@/lib/catalog';
 
 type Product = {
   id: string;
@@ -14,6 +15,7 @@ type Product = {
   price: string | number;
   currency: string;
   isFeatured: boolean;
+  tier: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
   images: Array<{ url: string; altText: string | null }>;
   categories: Array<{ category: { id: string; name: string } }>;
   variants: Array<{
@@ -55,6 +57,7 @@ export default function AdminProducts() {
     description: '',
     price: '',
     categoryId: '',
+    tier: 'MID' as Product['tier'],
     sizes: '38, 39, 40, 41, 42',
   });
 
@@ -138,6 +141,7 @@ export default function AdminProducts() {
           name: draft.name.trim(),
           slug,
           price: Number(draft.price),
+          tier: draft.tier,
           ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
           ...(draft.categoryId ? { categoryIds: [draft.categoryId] } : {}),
           ...(!editing
@@ -173,6 +177,7 @@ export default function AdminProducts() {
         description: '',
         price: '',
         categoryId: '',
+        tier: 'MID',
         sizes: '38, 39, 40, 41, 42',
       });
       setImageFiles([]);
@@ -211,6 +216,7 @@ export default function AdminProducts() {
       description: product.description ?? '',
       price: String(Number(product.price)),
       categoryId: product.categories[0]?.category.id ?? '',
+      tier: product.tier,
       sizes: product.variants
         .map((variant) => {
           const attributes =
@@ -292,6 +298,7 @@ export default function AdminProducts() {
             description: '',
             price: '',
             categoryId: '',
+            tier: 'MID',
             sizes: '38, 39, 40, 41, 42',
           });
           setImageFiles([]);
@@ -348,6 +355,7 @@ export default function AdminProducts() {
                 <tr>
                   <th>Produit</th>
                   <th>Catégories</th>
+                  <th>Gamme</th>
                   <th>Prix</th>
                   <th>Variantes</th>
                   <th>Stock disponible</th>
@@ -404,6 +412,7 @@ export default function AdminProducts() {
                       <td>
                         {product.categories.map(({ category }) => category.name).join(', ') || '—'}
                       </td>
+                      <td>{TIER_LABELS[product.tier.toLowerCase()] ?? product.tier}</td>
                       <td>{formatCfa(Number(product.price))}</td>
                       <td>
                         {product.variants.length} (
@@ -516,6 +525,12 @@ export default function AdminProducts() {
 
               <div className="admin-product-detail__content">
                 <dl className="admin-product-detail__facts">
+                  <div>
+                    <dt>Gamme</dt>
+                    <dd>
+                      {TIER_LABELS[selectedProduct.tier.toLowerCase()] ?? selectedProduct.tier}
+                    </dd>
+                  </div>
                   <div>
                     <dt>Prix</dt>
                     <dd>{formatCfa(Number(selectedProduct.price))}</dd>
@@ -663,6 +678,21 @@ export default function AdminProducts() {
               />
             </label>
             <label className="admin-field">
+              <span>Gamme du produit</span>
+              <select
+                className="admin-select"
+                value={draft.tier}
+                onChange={(event) =>
+                  setDraft({ ...draft, tier: event.target.value as Product['tier'] })
+                }
+              >
+                <option value="ENTRY">Entrée de gamme</option>
+                <option value="MID">Milieu de gamme</option>
+                <option value="HIGH">Haut de gamme · certifié bleu</option>
+                <option value="PREMIUM">Premium · certifié or</option>
+              </select>
+            </label>
+            <label className="admin-field">
               <span>Catégorie</span>
               <select
                 className="admin-select"
@@ -710,7 +740,8 @@ export default function AdminProducts() {
                         new Promise<string>((resolve, reject) => {
                           const reader = new FileReader();
                           reader.onload = () => resolve(String(reader.result ?? ''));
-                          reader.onerror = () => reject(new Error('Lecture de l’image impossible.'));
+                          reader.onerror = () =>
+                            reject(new Error('Lecture de l’image impossible.'));
                           reader.readAsDataURL(file);
                         }),
                     ),
@@ -721,7 +752,10 @@ export default function AdminProducts() {
               />
             </label>
             {editing?.images.length ? (
-              <label className="admin-field" style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+              <label
+                className="admin-field"
+                style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}
+              >
                 <input
                   type="checkbox"
                   checked={keepCurrentImages}

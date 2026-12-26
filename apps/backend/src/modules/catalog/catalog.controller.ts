@@ -171,6 +171,7 @@ export class CatalogController {
         price: true,
         currency: true,
         isFeatured: true,
+        tier: true,
         images: { orderBy: { sortOrder: 'asc' }, select: { url: true, altText: true } },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
@@ -199,6 +200,7 @@ export class CatalogController {
         price: true,
         currency: true,
         isFeatured: true,
+        tier: true,
         createdAt: true,
         updatedAt: true,
         images: {
@@ -231,6 +233,7 @@ export class CatalogController {
         description: true,
         price: true,
         currency: true,
+        tier: true,
         images: { orderBy: { sortOrder: 'asc' }, select: { url: true, altText: true } },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
@@ -251,6 +254,7 @@ export class CatalogController {
         slug: body.slug.trim().toLowerCase(),
         name: body.name.trim(),
         price: body.price,
+        tier: body.tier,
         status: 'DRAFT',
         ...(body.description ? { description: body.description.trim() } : {}),
         ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
@@ -287,6 +291,7 @@ export class CatalogController {
         status: true,
         price: true,
         currency: true,
+        tier: true,
         variants: { select: { id: true, sku: true, name: true } },
         categories: { select: { category: { select: { id: true, slug: true, name: true } } } },
       },
@@ -308,6 +313,7 @@ export class CatalogController {
         ...(body.description !== undefined ? { description: body.description.trim() } : {}),
         ...(body.price !== undefined ? { price: body.price } : {}),
         ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
+        ...(body.tier !== undefined ? { tier: body.tier } : {}),
         ...(body.categoryIds !== undefined
           ? {
               categories: {

@@ -85,14 +85,15 @@ export const ADMIN_TIERS: Array<{ value: NonNullable<AdminProduct['tier']>; labe
   { value: 'entree', label: 'Entrée de gamme' },
   { value: 'milieu', label: 'Milieu de gamme' },
   { value: 'haut', label: 'Haut de gamme' },
-  { value: 'ultra', label: 'Ultra haut de gamme' },
+  { value: 'premium', label: 'Premium' },
 ];
 
 export const TIER_LABELS: Record<string, string> = {
   entree: 'Entrée de gamme',
   milieu: 'Milieu de gamme',
   haut: 'Haut de gamme',
-  ultra: 'Ultra haut de gamme',
+  premium: 'Premium',
+  ultra: 'Premium',
 };
 
 export type AdminSettings = {

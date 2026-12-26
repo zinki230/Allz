@@ -55,6 +55,11 @@ const infrastructureModules = [
           .pattern(/^[+0-9 ]{8,20}$/)
           .allow('')
           .optional(),
+        WHATSAPP_ACCESS_TOKEN: Joi.string().allow('').optional(),
+        WHATSAPP_PHONE_NUMBER_ID: Joi.string().allow('').optional(),
+        WHATSAPP_GRAPH_API_VERSION: Joi.string().default('v23.0'),
+        WHATSAPP_INVOICE_TEMPLATE: Joi.string().allow('').optional(),
+        WHATSAPP_INVOICE_TEMPLATE_LANGUAGE: Joi.string().default('fr'),
         INITIAL_ADMIN_EMAIL: Joi.string().email().optional(),
         DATABASE_URL: Joi.string().uri().required(),
         REDIS_URL: Joi.string().uri().default('redis://localhost:6379'),

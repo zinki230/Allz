@@ -341,6 +341,22 @@ export interface paths {
         patch: operations["OrdersController_markWhatsAppDelivered"];
         trace?: never;
     };
+    "/api/v1/orders/admin/{id}/invoice.pdf": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["OrdersController_downloadInvoice"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/addresses": {
         parameters: {
             query?: never;
@@ -710,6 +726,11 @@ export interface components {
             /** @description Whole XAF amount. */
             price: number;
             isFeatured?: boolean;
+            /**
+             * @default MID
+             * @enum {string}
+             */
+            tier: "ENTRY" | "MID" | "HIGH" | "PREMIUM";
             categoryIds?: string[];
             variants: components["schemas"]["CreateVariantDto"][];
             images?: components["schemas"]["CreateProductImageDto"][];
@@ -721,6 +742,8 @@ export interface components {
             /** @description Whole XAF amount. */
             price?: number;
             isFeatured?: boolean;
+            /** @enum {string} */
+            tier?: "ENTRY" | "MID" | "HIGH" | "PREMIUM";
             categoryIds?: string[];
             images?: components["schemas"]["CreateProductImageDto"][];
         };
@@ -1275,6 +1298,25 @@ export interface operations {
                 "application/json": components["schemas"]["MarkWhatsAppDeliveredDto"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    OrdersController_downloadInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {

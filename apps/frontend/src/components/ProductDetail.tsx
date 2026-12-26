@@ -12,7 +12,7 @@ import { useLocale } from '@/components/LocaleProvider';
 import { addToCart, removeProductFromCart, useCart } from '@/lib/cart';
 import ReviewForm from '@/components/ReviewForm';
 import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
-import { formatCfa, productSizesLabel, type Product } from '@/lib/catalog';
+import { formatCfa, productSizesLabel, TIER_LABELS, type Product } from '@/lib/catalog';
 import WhatsAppMark from '@/components/WhatsAppMark';
 
 export default function ProductDetail({
@@ -209,6 +209,11 @@ export default function ProductDetail({
 
             <div className="product__description">
               <h2 className="product__description-title">{t('product.description')}</h2>
+              {product.tier ? (
+                <p className="product__description-text">
+                  <strong>Gamme :</strong> {TIER_LABELS[product.tier] ?? product.tier}
+                </p>
+              ) : null}
               <p className="product__description-text">{description}</p>
             </div>
 

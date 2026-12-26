@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsEnum,
   IsOptional,
   IsString,
   MaxLength,
@@ -12,6 +13,7 @@ import {
   ValidateNested,
 } from 'class-validator';
 import { CreateProductImageDto } from './create-product.dto';
+import { ProductTier } from '../../../generated/prisma/client';
 
 export class UpdateProductDto {
   @ApiPropertyOptional({ maxLength: 180 })
@@ -41,6 +43,11 @@ export class UpdateProductDto {
   @IsOptional()
   @IsBoolean()
   isFeatured?: boolean;
+
+  @ApiPropertyOptional({ enum: ProductTier })
+  @IsOptional()
+  @IsEnum(ProductTier)
+  tier?: ProductTier;
 
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()

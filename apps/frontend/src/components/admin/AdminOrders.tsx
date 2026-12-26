@@ -31,17 +31,6 @@ const STATUS = [
   'FAILED',
   'RETURNED',
 ];
-function invoiceLink(order: Order): string | null {
-  const rawPhone = (order.guestPhone ?? order.customer?.phone ?? '').replace(/\D/g, '');
-  const phone = rawPhone.length === 9 ? `237${rawPhone}` : rawPhone;
-  if (order.status !== 'DELIVERED' || !phone || order.actualSaleAmount === null) return null;
-  const lines = order.items
-    .map((item) => `${item.quantity} × ${item.productName} (${item.variantName})`)
-    .join('\n');
-  const message = `FACTURE ALLZ — ${order.orderNumber}\nCommande livrée.\n${lines}\nMontant final : ${Number(order.actualSaleAmount).toFixed(0)} XAF.\nMerci pour votre achat !`;
-  return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
-}
-
 export default function AdminOrders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -50,7 +39,7 @@ export default function AdminOrders() {
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
   const [saleAmounts, setSaleAmounts] = useState<Record<string, string>>({});
-  const [invoiceLinks, setInvoiceLinks] = useState<Record<string, string>>({});
+  const [invoiceStatus, setInvoiceStatus] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -110,12 +99,34 @@ export default function AdminOrders() {
         body: JSON.stringify({ actualSaleAmount }),
       });
       if (!response.ok) throw new Error('Impossible de valider la livraison.');
-      const result = (await response.json()) as { invoiceWhatsAppUrl: string | null };
-      if (result.invoiceWhatsAppUrl)
-        setInvoiceLinks((links) => ({ ...links, [order.id]: result.invoiceWhatsAppUrl! }));
+      const result = (await response.json()) as { invoiceWhatsAppStatus: string };
+      setInvoiceStatus((statuses) => ({ ...statuses, [order.id]: result.invoiceWhatsAppStatus }));
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function downloadInvoice(order: Order) {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    setBusyId(order.id);
+    try {
+      const response = await fetch(`${API}/orders/admin/${order.id}/invoice.pdf`, {
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Téléchargement de la facture impossible.');
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `facture-${order.orderNumber}.pdf`;
+      link.click();
+      URL.revokeObjectURL(url);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur de téléchargement.');
     } finally {
       setBusyId('');
     }
@@ -240,16 +251,25 @@ export default function AdminOrders() {
                           </button>
                         </div>
                       ) : null}
-                      {(invoiceLinks[order.id] ?? invoiceLink(order)) ? (
+                      {order.status === 'DELIVERED' ? (
                         <p>
-                          <a
+                          <button
                             className="admin-btn admin-btn--ghost admin-btn--sm"
-                            href={invoiceLinks[order.id] ?? invoiceLink(order) ?? undefined}
-                            target="_blank"
-                            rel="noreferrer"
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => void downloadInvoice(order)}
                           >
-                            Envoyer la facture WhatsApp
-                          </a>
+                            Télécharger la facture PDF
+                          </button>
+                          <small className="admin-sub" style={{ display: 'block', marginTop: 6 }}>
+                            {invoiceStatus[order.id] === 'SENT'
+                              ? 'Facture envoyée au client sur WhatsApp.'
+                              : invoiceStatus[order.id] === 'FAILED'
+                                ? 'Envoi WhatsApp échoué. Téléchargez le PDF pour le transmettre.'
+                                : invoiceStatus[order.id] === 'NOT_CONFIGURED'
+                                  ? 'WhatsApp Cloud API à configurer. Le PDF est prêt à télécharger.'
+                                  : 'Facture PDF disponible.'}
+                          </small>
                         </p>
                       ) : null}
                     </td>

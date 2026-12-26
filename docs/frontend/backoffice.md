@@ -107,7 +107,7 @@ Formats attendus :
   `role ∈ admin | livreur | comptable | affilie`. Le backend doit refuser la
   suppression du dernier compte `admin` et envoyer un e-mail d'invitation
   (définir le mot de passe) au nouveau membre.
-- Produit : le champ `tier` (gamme) vaut `entree | milieu | haut | ultra`.
+- Produit : le champ `tier` (gamme) vaut `entree | milieu | haut | premium`.
 - Contenu : même forme que `src/lib/content.ts` (`{ title, intro, sections, faq }`,
   chaque texte en `{ fr, en }`).
 - Réseaux sociaux : `[{ label, url }]` (Facebook, Instagram, TikTok, X par défaut).

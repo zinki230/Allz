@@ -5,6 +5,7 @@ import {
   IsArray,
   IsBoolean,
   IsInt,
+  IsEnum,
   IsObject,
   IsOptional,
   IsString,
@@ -13,6 +14,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
+import { ProductTier } from '../../../generated/prisma/client';
 
 export class CreateVariantDto {
   @ApiProperty({ maxLength: 100 }) @IsString() @MaxLength(100) sku!: string;
@@ -47,6 +49,9 @@ export class CreateProductDto {
   @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
   @ApiProperty({ minimum: 0, description: 'Whole XAF amount.' }) @IsInt() @Min(0) price!: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isFeatured?: boolean;
+  @ApiPropertyOptional({ enum: ProductTier, default: ProductTier.MID })
+  @IsEnum(ProductTier)
+  tier: ProductTier = ProductTier.MID;
   @ApiPropertyOptional({ type: [String], format: 'uuid' })
   @IsOptional()
   @IsArray()
