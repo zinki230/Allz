@@ -29,6 +29,12 @@ type Category = { id: string; name: string; slug: string };
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
+function productImageSource(url: string | undefined) {
+  if (!url) return '';
+  if (/^https?:\/\//i.test(url)) return url;
+  return API ? new URL(url, API).toString() : url;
+}
+
 export default function AdminProducts() {
   const { user, isReady } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -38,6 +44,7 @@ export default function AdminProducts() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
+  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
@@ -189,12 +196,14 @@ export default function AdminProducts() {
       });
       if (!response.ok) throw new Error('Publication impossible.');
       await load();
+      setSelectedProduct(null);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
     }
   }
 
   function editProduct(product: Product) {
+    setSelectedProduct(null);
     setEditing(product);
     setDraft({
       name: product.name,
@@ -233,6 +242,7 @@ export default function AdminProducts() {
         headers: { authorization: `Bearer ${token}` },
       });
       if (!response.ok) throw new Error('Suppression impossible.');
+      setSelectedProduct(null);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
@@ -256,6 +266,16 @@ export default function AdminProducts() {
         .includes(value)
     );
   });
+  const selectedAvailable =
+    selectedProduct?.variants.reduce(
+      (sum, variant) =>
+        sum +
+        variant.stocks.reduce(
+          (subtotal, stock) => subtotal + stock.quantityOnHand - stock.quantityReserved,
+          0,
+        ),
+      0,
+    ) ?? 0;
 
   return (
     <>
@@ -347,11 +367,39 @@ export default function AdminProducts() {
                     0,
                   );
                   return (
-                    <tr key={product.id}>
+                    <tr
+                      key={product.id}
+                      className="admin-product-row"
+                      tabIndex={0}
+                      aria-label={`Afficher les détails de ${product.name}`}
+                      onClick={() => setSelectedProduct(product)}
+                      onKeyDown={(event) => {
+                        if (event.target !== event.currentTarget) return;
+                        if (event.key === 'Enter' || event.key === ' ') {
+                          event.preventDefault();
+                          setSelectedProduct(product);
+                        }
+                      }}
+                    >
                       <td>
-                        {product.name}
-                        <br />
-                        <small>{product.slug}</small>
+                        <span className="admin-product-row__identity">
+                          {product.images[0] ? (
+                            <img
+                              className="admin-product-row__image"
+                              src={productImageSource(product.images[0].url)}
+                              alt={product.images[0].altText ?? product.name}
+                              loading="lazy"
+                            />
+                          ) : (
+                            <span className="admin-product-row__image admin-product-row__image--empty">
+                              Image
+                            </span>
+                          )}
+                          <span className="admin-product-row__text">
+                            <strong>{product.name}</strong>
+                            <small>{product.slug}</small>
+                          </span>
+                        </span>
                       </td>
                       <td>
                         {product.categories.map(({ category }) => category.name).join(', ') || '—'}
@@ -375,7 +423,10 @@ export default function AdminProducts() {
                             <button
                               className="admin-btn admin-btn--solid admin-btn--sm"
                               type="button"
-                              onClick={() => void publishProduct(product)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void publishProduct(product);
+                              }}
                             >
                               Publier
                             </button>
@@ -386,14 +437,20 @@ export default function AdminProducts() {
                             <button
                               className="admin-btn admin-btn--ghost admin-btn--sm"
                               type="button"
-                              onClick={() => editProduct(product)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                editProduct(product);
+                              }}
                             >
                               Modifier
                             </button>
                             <button
                               className="admin-btn admin-btn--ghost admin-btn--sm"
                               type="button"
-                              onClick={() => void deleteProduct(product)}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void deleteProduct(product);
+                              }}
                             >
                               Supprimer
                             </button>
@@ -408,6 +465,142 @@ export default function AdminProducts() {
           </div>
         )}
       </section>
+      {selectedProduct ? (
+        <div
+          className="admin-modal admin-product-detail-modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-product-detail-title"
+          onClick={(event) => {
+            if (event.target === event.currentTarget) setSelectedProduct(null);
+          }}
+        >
+          <section className="admin-product-detail">
+            <header className="admin-sheet__head">
+              <div>
+                <h2 className="admin-sheet__title" id="admin-product-detail-title">
+                  {selectedProduct.name}
+                </h2>
+                <p className="admin-product-detail__slug">{selectedProduct.slug}</p>
+              </div>
+              <button
+                className="admin-btn admin-btn--ghost"
+                type="button"
+                onClick={() => setSelectedProduct(null)}
+              >
+                Fermer
+              </button>
+            </header>
+
+            <div className="admin-product-detail__layout">
+              <div className="admin-product-detail__gallery">
+                {selectedProduct.images.length ? (
+                  selectedProduct.images.map((image, index) => (
+                    <img
+                      key={`${image.url}-${index}`}
+                      className={
+                        index === 0
+                          ? 'admin-product-detail__image'
+                          : 'admin-product-detail__image-thumb'
+                      }
+                      src={productImageSource(image.url)}
+                      alt={image.altText ?? `${selectedProduct.name} — image ${index + 1}`}
+                    />
+                  ))
+                ) : (
+                  <div className="admin-product-detail__image admin-product-detail__image--empty">
+                    Aucune image enregistrée
+                  </div>
+                )}
+              </div>
+
+              <div className="admin-product-detail__content">
+                <dl className="admin-product-detail__facts">
+                  <div>
+                    <dt>Prix</dt>
+                    <dd>{formatCfa(Number(selectedProduct.price))}</dd>
+                  </div>
+                  <div>
+                    <dt>État</dt>
+                    <dd>
+                      {selectedProduct.status === 'ACTIVE'
+                        ? 'Publié'
+                        : selectedProduct.status === 'DRAFT'
+                          ? 'Brouillon'
+                          : selectedProduct.status === 'ARCHIVED'
+                            ? 'Archivé'
+                            : selectedProduct.status}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Catégories</dt>
+                    <dd>
+                      {selectedProduct.categories.map(({ category }) => category.name).join(', ') ||
+                        'Aucune catégorie'}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Stock disponible</dt>
+                    <dd>{selectedAvailable}</dd>
+                  </div>
+                </dl>
+
+                <div className="admin-product-detail__section">
+                  <h3>Description</h3>
+                  <p>{selectedProduct.description || 'Aucune description enregistrée.'}</p>
+                </div>
+
+                <div className="admin-product-detail__section">
+                  <h3>Variantes ({selectedProduct.variants.length})</h3>
+                  {selectedProduct.variants.length ? (
+                    <ul className="admin-product-detail__variants">
+                      {selectedProduct.variants.map((variant) => (
+                        <li key={variant.id}>
+                          <span>{variant.name}</span>
+                          <small>{variant.sku}</small>
+                          {!variant.isActive ? <small>Inactive</small> : null}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : (
+                    <p>Aucune variante enregistrée.</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <footer className="admin-product-detail__actions">
+              {selectedProduct.status === 'DRAFT' ? (
+                <button
+                  className="admin-btn admin-btn--solid"
+                  type="button"
+                  onClick={() => void publishProduct(selectedProduct)}
+                >
+                  Publier
+                </button>
+              ) : null}
+              {selectedProduct.status !== 'ARCHIVED' ? (
+                <>
+                  <button
+                    className="admin-btn admin-btn--ghost"
+                    type="button"
+                    onClick={() => editProduct(selectedProduct)}
+                  >
+                    Modifier
+                  </button>
+                  <button
+                    className="admin-btn admin-btn--ghost"
+                    type="button"
+                    onClick={() => void deleteProduct(selectedProduct)}
+                  >
+                    Supprimer
+                  </button>
+                </>
+              ) : null}
+            </footer>
+          </section>
+        </div>
+      ) : null}
       {showCreate ? (
         <div
           className="admin-modal"
