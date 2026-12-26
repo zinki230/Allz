@@ -9,17 +9,26 @@ import { useLocale } from '@/components/LocaleProvider';
 import { clearCart, useCart } from '@/lib/cart';
 import { CAMEROON_CITIES } from '@/lib/cities';
 import { formatCfa, type Catalog } from '@/lib/catalog';
+import WhatsAppMark from '@/components/WhatsAppMark';
 
-export default function Checkout({ catalog }: { catalog: Catalog }) {
+export default function Checkout({
+  catalog,
+  initialOrder,
+}: {
+  catalog: Catalog;
+  initialOrder?: { productId: string; variantId: string; size: number; quantity: number };
+}) {
   const { t } = useLocale();
   const { user } = useAuth();
   const lines = useCart();
-  const items = lines
+  const activeLines = initialOrder ? [initialOrder] : lines;
+  const items = activeLines
     .map((line) => {
       const product = catalog.products.find((item) => item.id === line.productId);
       return product ? { ...line, product } : null;
     })
     .filter((item): item is NonNullable<typeof item> => item !== null);
+  const isDirectOrder = Boolean(initialOrder);
   const [name, setName] = useState(user?.name ?? '');
   const [email, setEmail] = useState(user?.email ?? '');
   const [phone, setPhone] = useState('');
@@ -75,7 +84,7 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
         throw new Error(
           'La commande est enregistrée, mais le numéro WhatsApp du magasin manque de configuration.',
         );
-      clearCart();
+      if (!isDirectOrder) clearCart();
       setWhatsAppUrl(result.whatsAppUrl);
       window.open(result.whatsAppUrl, '_blank', 'noopener,noreferrer');
     } catch (cause) {
@@ -205,8 +214,18 @@ export default function Checkout({ catalog }: { catalog: Catalog }) {
                     <dd>À confirmer</dd>
                   </div>
                 </dl>
-                <button className="checkout__pay" type="submit" disabled={pending}>
-                  {pending ? 'Enregistrement…' : 'Commander via WhatsApp'}
+                <button
+                  className="checkout__pay checkout__whatsapp"
+                  type="submit"
+                  disabled={pending}
+                >
+                  {pending ? (
+                    'Enregistrement…'
+                  ) : (
+                    <>
+                      Commander <WhatsAppMark />
+                    </>
+                  )}
                 </button>
               </aside>
             </form>

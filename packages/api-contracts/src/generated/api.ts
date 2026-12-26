@@ -197,6 +197,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/products/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['CatalogController_deleteProduct'];
+    options?: never;
+    head?: never;
+    patch: operations['CatalogController_updateProduct'];
+    trace?: never;
+  };
   '/api/v1/products/{id}/publish': {
     parameters: {
       query?: never;
@@ -698,6 +714,16 @@ export interface components {
       variants: components['schemas']['CreateVariantDto'][];
       images?: components['schemas']['CreateProductImageDto'][];
     };
+    UpdateProductDto: {
+      slug?: string;
+      name?: string;
+      description?: string;
+      /** @description Whole XAF amount. */
+      price?: number;
+      isFeatured?: boolean;
+      categoryIds?: string[];
+      images?: components['schemas']['CreateProductImageDto'][];
+    };
     OrderLineDto: {
       /** Format: uuid */
       variantId: string;
@@ -1033,6 +1059,48 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CatalogController_deleteProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  CatalogController_updateProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateProductDto'];
+      };
+    };
     responses: {
       200: {
         headers: {

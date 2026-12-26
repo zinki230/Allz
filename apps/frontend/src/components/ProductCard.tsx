@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import CertifiedBadge from '@/components/CertifiedBadge';
 import { useLocale } from '@/components/LocaleProvider';
 import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
+import WhatsAppMark from '@/components/WhatsAppMark';
 
 type ProductCardProps = {
   name: string;
@@ -83,8 +84,8 @@ export default function ProductCard({
             </p>
           </div>
           {href ? (
-            <Link className="btn btn--solid" href={href}>
-              Commander via WhatsApp
+            <Link className="btn btn--solid card__order" href={href}>
+              Commander <WhatsAppMark />
             </Link>
           ) : null}
         </>
@@ -127,8 +128,8 @@ export default function ProductCard({
             </span>
           </p>
           {href ? (
-            <Link className="btn btn--solid" href={href}>
-              Commander via WhatsApp
+            <Link className="btn btn--solid card__order" href={href}>
+              Commander <WhatsAppMark />
             </Link>
           ) : null}
         </>

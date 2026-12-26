@@ -13,6 +13,7 @@ import {
   UseInterceptors,
   NotFoundException,
   ConflictException,
+  Delete,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { ApiBearerAuth, ApiConsumes, ApiQuery, ApiTags } from '@nestjs/swagger';
@@ -32,6 +33,9 @@ import { PermissionsGuard } from '../auth/guards/permissions.guard';
 import { CreateCategoryDto } from './dto/create-category.dto';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { CreateProductDto } from './dto/create-product.dto';
+// Runtime DTO metadata is required by Nest's ValidationPipe.
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import { UpdateProductDto } from './dto/update-product.dto';
 
 const uploadDirectory = resolve(process.cwd(), 'uploads');
 mkdirSync(uploadDirectory, { recursive: true });
@@ -180,6 +184,7 @@ export class CatalogController {
             id: true,
             sku: true,
             name: true,
+            attributes: true,
             isActive: true,
             stocks: { select: { quantityOnHand: true, quantityReserved: true } },
           },
@@ -257,6 +262,89 @@ export class CatalogController {
         variants: { select: { id: true, sku: true, name: true } },
         categories: { select: { category: { select: { id: true, slug: true, name: true } } } },
       },
+    });
+  }
+
+  @Patch('products/:id')
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'PRODUCT_MANAGER')
+  @Permissions('catalog:write')
+  async updateProduct(@Param('id') id: string, @Body() body: UpdateProductDto) {
+    const existing = await this.prisma.product.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) throw new NotFoundException('Product not found');
+    return this.prisma.product.update({
+      where: { id },
+      data: {
+        ...(body.slug !== undefined ? { slug: body.slug.trim().toLowerCase() } : {}),
+        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+        ...(body.description !== undefined ? { description: body.description.trim() } : {}),
+        ...(body.price !== undefined ? { price: body.price } : {}),
+        ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
+        ...(body.categoryIds !== undefined
+          ? {
+              categories: {
+                deleteMany: {},
+                ...(body.categoryIds.length
+                  ? { create: body.categoryIds.map((categoryId) => ({ categoryId })) }
+                  : {}),
+              },
+            }
+          : {}),
+        ...(body.images?.length
+          ? {
+              images: {
+                deleteMany: {},
+                create: body.images.map((image, index) => ({
+                  url: image.url.trim(),
+                  ...(image.altText ? { altText: image.altText.trim() } : {}),
+                  sortOrder: index,
+                  isPrimary: index === 0,
+                })),
+              },
+            }
+          : {}),
+      },
+      select: { id: true, slug: true, name: true, status: true, price: true, currency: true },
+    });
+  }
+
+  @Delete('products/:id')
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'PRODUCT_MANAGER')
+  @Permissions('catalog:write')
+  async deleteProduct(@Param('id') id: string) {
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          variants: {
+            select: {
+              id: true,
+              orderItems: { select: { id: true }, take: 1 },
+              reservations: { select: { id: true }, take: 1 },
+              stockMovements: { select: { id: true }, take: 1 },
+            },
+          },
+        },
+      });
+      if (!product) throw new NotFoundException('Product not found');
+      const variantIds = product.variants.map(({ id: variantId }) => variantId);
+      const hasHistory = product.variants.some(
+        (variant) =>
+          variant.orderItems.length || variant.reservations.length || variant.stockMovements.length,
+      );
+      if (hasHistory) {
+        await tx.product.update({ where: { id }, data: { status: 'ARCHIVED' } });
+        return { id, deleted: false, archived: true };
+      }
+      await tx.cartItem.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.inventoryStock.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.productImage.deleteMany({ where: { productId: id } });
+      await tx.productCategory.deleteMany({ where: { productId: id } });
+      await tx.productVariant.deleteMany({ where: { productId: id } });
+      await tx.product.delete({ where: { id } });
+      return { id, deleted: true, archived: false };
     });
   }
 

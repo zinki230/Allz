@@ -13,6 +13,7 @@ import { addToCart, removeProductFromCart, useCart } from '@/lib/cart';
 import ReviewForm from '@/components/ReviewForm';
 import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
 import { formatCfa, productSizesLabel, type Product } from '@/lib/catalog';
+import WhatsAppMark from '@/components/WhatsAppMark';
 
 export default function ProductDetail({
   product,
@@ -65,8 +66,18 @@ export default function ProductDetail({
   function handleBuy() {
     const chosen = requireSize();
     if (chosen === null) return;
-    if (!inCart) addToCart(product.id, chosen, quantity, product.variantIds?.[String(chosen)]);
-    router.push('/commande');
+    const variantId = product.variantIds?.[String(chosen)];
+    if (!variantId) {
+      setError('Cette pointure n’est pas disponible à la commande.');
+      return;
+    }
+    const params = new URLSearchParams({
+      productId: product.id,
+      variantId,
+      size: String(chosen),
+      quantity: String(quantity),
+    });
+    router.push(`/commande?${params.toString()}`);
   }
 
   /** Partage natif (Web Share API) avec repli : copie du lien dans le presse-papiers. */
@@ -307,7 +318,7 @@ export default function ProductDetail({
                 {inCart ? t('product.removeFromCart') : t('product.addToCart')}
               </button>
               <button className="product__buy" type="button" onClick={handleBuy}>
-                Commander via WhatsApp
+                Commander <WhatsAppMark />
               </button>
             </div>
 

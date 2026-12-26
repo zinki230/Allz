@@ -15,11 +15,12 @@ type Product = {
   currency: string;
   isFeatured: boolean;
   images: Array<{ url: string; altText: string | null }>;
-  categories: Array<{ category: { name: string } }>;
+  categories: Array<{ category: { id: string; name: string } }>;
   variants: Array<{
     id: string;
     sku: string;
     name: string;
+    attributes: unknown;
     isActive: boolean;
     stocks: Array<{ quantityOnHand: number; quantityReserved: number }>;
   }>;
@@ -36,6 +37,7 @@ export default function AdminProducts() {
   const [query, setQuery] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
   const [showCreate, setShowCreate] = useState(false);
+  const [editing, setEditing] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState('');
@@ -91,9 +93,11 @@ export default function AdminProducts() {
       !draft.name.trim() ||
       !Number.isInteger(Number(draft.price)) ||
       Number(draft.price) < 0 ||
-      !sizes.length
+      (!editing && !sizes.length)
     ) {
-      setError('Renseignez le nom, un prix entier en XAF et au moins une pointure.');
+      setError(
+        'Renseignez le nom, un prix entier en XAF et au moins une pointure pour un nouveau produit.',
+      );
       return;
     }
     setCreating(true);
@@ -116,8 +120,8 @@ export default function AdminProducts() {
         const uploaded = (await uploadResponse.json()) as { url: string };
         uploadedImageUrl = new URL(uploaded.url, API).toString();
       }
-      const response = await fetch(`${API}/products`, {
-        method: 'POST',
+      const response = await fetch(editing ? `${API}/products/${editing.id}` : `${API}/products`, {
+        method: editing ? 'PATCH' : 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         body: JSON.stringify({
           name: draft.name.trim(),
@@ -125,11 +129,15 @@ export default function AdminProducts() {
           price: Number(draft.price),
           ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
           ...(draft.categoryId ? { categoryIds: [draft.categoryId] } : {}),
-          variants: sizes.map((size) => ({
-            sku: `${slug}-${size}`.toUpperCase().slice(0, 100),
-            name: `Pointure ${size}`,
-            attributes: { size },
-          })),
+          ...(!editing
+            ? {
+                variants: sizes.map((size) => ({
+                  sku: `${slug}-${size}`.toUpperCase().slice(0, 100),
+                  name: `Pointure ${size}`,
+                  attributes: { size },
+                })),
+              }
+            : {}),
           ...(uploadedImageUrl
             ? { images: [{ url: uploadedImageUrl, altText: draft.name.trim() }] }
             : {}),
@@ -142,6 +150,7 @@ export default function AdminProducts() {
             : 'Création refusée par l’API. Vérifiez les informations saisies.',
         );
       setShowCreate(false);
+      setEditing(null);
       setDraft({
         name: '',
         slug: '',
@@ -175,6 +184,50 @@ export default function AdminProducts() {
     }
   }
 
+  function editProduct(product: Product) {
+    setEditing(product);
+    setDraft({
+      name: product.name,
+      slug: product.slug,
+      description: product.description ?? '',
+      price: String(Number(product.price)),
+      categoryId: product.categories[0]?.category.id ?? '',
+      sizes: product.variants
+        .map((variant) => {
+          const attributes =
+            variant.attributes && typeof variant.attributes === 'object'
+              ? (variant.attributes as Record<string, unknown>)
+              : {};
+          return String(attributes.size ?? attributes.pointure ?? variant.name);
+        })
+        .join(', '),
+    });
+    setImageFile(null);
+    setImagePreview(product.images[0]?.url ?? '');
+    setShowCreate(true);
+  }
+
+  async function deleteProduct(product: Product) {
+    if (
+      !window.confirm(
+        `Supprimer « ${product.name} » ? Si des commandes ou mouvements de stock le référencent, il sera archivé pour conserver l’historique.`,
+      )
+    )
+      return;
+    const token = getAccessToken();
+    if (!API || !token) return setError('Reconnectez-vous pour supprimer un produit.');
+    try {
+      const response = await fetch(`${API}/products/${product.id}`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Suppression impossible.');
+      await load();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    }
+  }
+
   useEffect(() => {
     if (!isReady) return;
     setLoading(true);
@@ -200,7 +253,20 @@ export default function AdminProducts() {
       <button
         className="admin-btn admin-btn--solid"
         type="button"
-        onClick={() => setShowCreate(true)}
+        onClick={() => {
+          setEditing(null);
+          setDraft({
+            name: '',
+            slug: '',
+            description: '',
+            price: '',
+            categoryId: '',
+            sizes: '38, 39, 40, 41, 42',
+          });
+          setImageFile(null);
+          setImagePreview('');
+          setShowCreate(true);
+        }}
       >
         Ajouter un produit
       </button>
@@ -289,7 +355,9 @@ export default function AdminProducts() {
                           ? 'Publié'
                           : product.status === 'DRAFT'
                             ? 'Brouillon'
-                            : product.status}
+                            : product.status === 'ARCHIVED'
+                              ? 'Archivé'
+                              : product.status}
                         {product.status === 'DRAFT' ? (
                           <p>
                             <button
@@ -298,6 +366,24 @@ export default function AdminProducts() {
                               onClick={() => void publishProduct(product)}
                             >
                               Publier
+                            </button>
+                          </p>
+                        ) : null}
+                        {product.status !== 'ARCHIVED' ? (
+                          <p className="admin-product-actions">
+                            <button
+                              className="admin-btn admin-btn--ghost admin-btn--sm"
+                              type="button"
+                              onClick={() => editProduct(product)}
+                            >
+                              Modifier
+                            </button>
+                            <button
+                              className="admin-btn admin-btn--ghost admin-btn--sm"
+                              type="button"
+                              onClick={() => void deleteProduct(product)}
+                            >
+                              Supprimer
                             </button>
                           </p>
                         ) : null}
@@ -323,7 +409,7 @@ export default function AdminProducts() {
           >
             <header className="admin-sheet__head">
               <h2 className="admin-sheet__title" id="create-product-title">
-                Ajouter un produit
+                {editing ? 'Modifier le produit' : 'Ajouter un produit'}
               </h2>
               <button
                 className="admin-btn admin-btn--ghost"
@@ -386,15 +472,22 @@ export default function AdminProducts() {
                 ))}
               </select>
             </label>
-            <label className="admin-field">
-              <span>Pointures (séparées par des virgules) *</span>
-              <input
-                className="admin-input"
-                required
-                value={draft.sizes}
-                onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
-              />
-            </label>
+            {!editing ? (
+              <label className="admin-field">
+                <span>Pointures (séparées par des virgules) *</span>
+                <input
+                  className="admin-input"
+                  required
+                  value={draft.sizes}
+                  onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
+                />
+              </label>
+            ) : (
+              <p className="admin-sub">
+                Variantes conservées :{' '}
+                {editing.variants.map((variant) => variant.name).join(', ') || 'aucune'}
+              </p>
+            )}
             <label className="admin-field">
               <span>Photo depuis mon appareil (facultatif, 5 Mo maximum)</span>
               <input
@@ -424,7 +517,11 @@ export default function AdminProducts() {
               />
             ) : null}
             <button className="admin-btn admin-btn--solid" type="submit" disabled={creating}>
-              {creating ? 'Enregistrement…' : 'Créer le brouillon'}
+              {creating
+                ? 'Enregistrement…'
+                : editing
+                  ? 'Enregistrer les modifications'
+                  : 'Créer le brouillon'}
             </button>
           </form>
         </div>

@@ -8,6 +8,7 @@ import CertifiedBadge from '@/components/CertifiedBadge';
 import { useLocale } from '@/components/LocaleProvider';
 import { useCart, removeLine, setLineQuantity } from '@/lib/cart';
 import { formatCfa, productSizesLabel, type Catalog } from '@/lib/catalog';
+import WhatsAppMark from '@/components/WhatsAppMark';
 
 export default function CartView({ catalog }: { catalog: Catalog }) {
   const { t } = useLocale();
@@ -221,7 +222,7 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                 </div>
               </dl>
               <Link className="cart__checkout" href="/commande">
-                Commander via WhatsApp
+                Commander <WhatsAppMark />
               </Link>
               <Link className="cart__continue" href="/boutique">
                 {t('cart.continue')}
