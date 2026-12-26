@@ -53,6 +53,7 @@ const infrastructureModules = [
         JWT_REFRESH_TTL: Joi.string().default('7d'),
         WHATSAPP_BUSINESS_NUMBER: Joi.string()
           .pattern(/^[+0-9 ]{8,20}$/)
+          .allow('')
           .optional(),
         INITIAL_ADMIN_EMAIL: Joi.string().email().optional(),
         DATABASE_URL: Joi.string().uri().required(),
