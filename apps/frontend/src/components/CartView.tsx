@@ -50,7 +50,7 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
 
   return (
     <div className="cart-page">
-      <Header variant="shop" />
+      <Header variant="shop" hideCart />
       <main className="wrap cart">
         <div className="cart__head">
           <h1 className="cart__title">

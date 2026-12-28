@@ -19,6 +19,8 @@ type HeaderProps = {
   query?: string;
   /** Recherche au fil de la frappe (boutique). */
   onQueryChange?: (value: string) => void;
+  /** Masque l'icône du panier (page panier). */
+  hideCart?: boolean;
 };
 
 const socialIcons = [
@@ -48,6 +50,7 @@ export default function Header({
   initialQuery = '',
   query,
   onQueryChange,
+  hideCart = false,
 }: HeaderProps) {
   const { t } = useLocale();
   const cartCount = useCartCount();
@@ -179,22 +182,24 @@ export default function Header({
                 <span className="pill-link__label">{t('header.favorites')}</span>
               </Link>
 
-              <Link className="pill-link" href="/panier" aria-label={t('header.cart')}>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  width={23}
-                  height={23}
-                  aria-hidden="true"
-                >
-                  <path d="M5 7h14l-1.2 12.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7z" />
-                  <path d="M9 7V5a3 3 0 0 1 6 0v2" />
-                </svg>
-                <span className="pill-link__label">{t('header.cart')}</span>
-                {cartCount > 0 ? <span className="pill-link__badge">{cartCount}</span> : null}
-              </Link>
+              {hideCart ? null : (
+                <Link className="pill-link" href="/panier" aria-label={t('header.cart')}>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    width={23}
+                    height={23}
+                    aria-hidden="true"
+                  >
+                    <path d="M5 7h14l-1.2 12.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8L5 7z" />
+                    <path d="M9 7V5a3 3 0 0 1 6 0v2" />
+                  </svg>
+                  <span className="pill-link__label">{t('header.cart')}</span>
+                  {cartCount > 0 ? <span className="pill-link__badge">{cartCount}</span> : null}
+                </Link>
+              )}
 
               <Link className="avatar" href="/compte" aria-label={t('header.account')}>
                 <svg

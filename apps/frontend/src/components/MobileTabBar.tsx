@@ -74,15 +74,23 @@ export default function MobileTabBar() {
 
   // Masque la barre au défilement vers le bas.
   useEffect(() => {
-    let lastY = window.scrollY;
+    let lastY = window.scrollY || document.documentElement.scrollTop;
     function onScroll() {
-      const y = window.scrollY;
+      const y = window.scrollY || document.documentElement.scrollTop;
       if (y > lastY && y > 80) setHidden(true);
       else if (y < lastY) setHidden(false);
       lastY = y;
     }
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    document.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('touchmove', onScroll, { passive: true });
+    window.addEventListener('wheel', onScroll, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchmove', onScroll);
+      window.removeEventListener('wheel', onScroll);
+    };
   }, []);
 
   // Déplace la bulle orange de façon fluide vers l'onglet actif.
