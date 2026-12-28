@@ -77,8 +77,8 @@ export default function MobileTabBar() {
     let lastY = window.scrollY || document.documentElement.scrollTop;
     function onScroll() {
       const y = window.scrollY || document.documentElement.scrollTop;
-      if (y > lastY && y > 80) setHidden(true);
-      else if (y < lastY) setHidden(false);
+      if (y - lastY > 8 && y > 80) setHidden(true);
+      else if (lastY - y > 8) setHidden(false);
       lastY = y;
     }
     window.addEventListener('scroll', onScroll, { passive: true });
