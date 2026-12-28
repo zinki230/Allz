@@ -107,6 +107,7 @@ export default function ProductDetail({
   }
 
   useEffect(() => {
+    if (!window.matchMedia('(max-width: 720px)').matches) return;
     const node = relatedRef.current;
     if (!node) return;
     const observer = new IntersectionObserver(
