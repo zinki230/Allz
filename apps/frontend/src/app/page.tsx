@@ -8,7 +8,13 @@ import HeroCarousel from '@/components/HeroCarousel';
 import ProductCard from '@/components/ProductCard';
 import SearchSuggestions from '@/components/SearchSuggestions';
 import { useLocale } from '@/components/LocaleProvider';
-import { formatCfa, getCatalog, productSizesLabel, type Catalog, type LocalizedText } from '@/lib/catalog';
+import {
+  formatCfa,
+  getCatalog,
+  productSizesLabel,
+  type Catalog,
+  type LocalizedText,
+} from '@/lib/catalog';
 import { useHomeContent } from '@/lib/home-content';
 
 function pick(text: LocalizedText, locale: 'fr' | 'en'): string {
@@ -20,7 +26,9 @@ export default function HomePage() {
   const [catalog, setCatalog] = useState<Catalog | null>(null);
   const home = useHomeContent();
   useEffect(() => {
-    getCatalog().then(setCatalog).catch(() => setCatalog(null));
+    getCatalog()
+      .then(setCatalog)
+      .catch(() => setCatalog(null));
   }, []);
   const popular = (catalog?.products ?? []).filter((product) => product.popular).slice(0, 3);
   const popularProducts = popular.length ? popular : (catalog?.products ?? []).slice(0, 3);

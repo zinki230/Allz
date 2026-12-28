@@ -59,9 +59,14 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
-    const isProtected = ['/favoris', '/compte', '/admin', '/livreur', '/dropshipper', '/comptable'].some(
-      (route) => url.pathname === route || url.pathname.startsWith(`${route}/`),
-    );
+    const isProtected = [
+      '/favoris',
+      '/compte',
+      '/admin',
+      '/livreur',
+      '/dropshipper',
+      '/comptable',
+    ].some((route) => url.pathname === route || url.pathname.startsWith(`${route}/`));
     if (isProtected) return;
 
     const cacheable = PAGES.includes(url.pathname);

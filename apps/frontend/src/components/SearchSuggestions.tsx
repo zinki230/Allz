@@ -42,7 +42,11 @@ export default function SearchSuggestions({
   const rootRef = useRef<HTMLDivElement>(null);
 
   const [catalog, setCatalog] = useState<Catalog | null>(null);
-  useEffect(() => { getCatalog().then(setCatalog).catch(() => setCatalog(null)); }, []);
+  useEffect(() => {
+    getCatalog()
+      .then(setCatalog)
+      .catch(() => setCatalog(null));
+  }, []);
   const products = catalog?.products ?? [];
 
   useEffect(() => {
