@@ -148,6 +148,24 @@ export default function ProductCard({
               </svg>
             </button>
           </div>
+          {href ? (
+            <Link className="btn btn--solid card__order" href={href}>
+              Commander
+              <svg
+                className="whatsapp-mark"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.8}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20.1 11.6a8.1 8.1 0 0 1-1.1 5.7A8.3 8.3 0 0 1 12 20.5a8.1 8.1 0 0 1-4.1-1.1L3 20.5l1.2-4.7a8.1 8.1 0 0 1-1.1-4.2 8.3 8.3 0 0 1 12.9-6.9 8.1 8.1 0 0 1 4.1 6.9z" />
+                <path d="M9.3 8.9c.2-.4.4-.4.6-.4h.5c.2 0 .4 0 .5.3l.7 1.6c.1.2.1.4 0 .5l-.3.4c-.1.2-.2.3 0 .6.3.5.7 1 1.2 1.4.5.4 1 .7 1.6.9.2.1.4.1.5-.1l.5-.6c.1-.2.3-.2.5-.1l1.7.8c.2.1.3.2.3.4 0 .7-.3 1.4-.8 1.9-.5.5-1.2.8-1.9.7-1 0-1.9-.3-2.8-.7a7.8 7.8 0 0 1-2.4-1.9 7.8 7.8 0 0 1-1.4-2.1c-.4-1-.5-2-.2-2.8z" />
+              </svg>
+            </Link>
+          ) : null}
         </>
       ) : (
         <>

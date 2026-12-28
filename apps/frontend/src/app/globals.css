@@ -7796,6 +7796,23 @@ html {
   height: 16px;
 }
 
+.whatsapp-mark {
+  vertical-align: middle;
+  flex: 0 0 22px;
+  width: 22px;
+  height: 22px;
+  display: inline-block;
+}
+
+.card__order {
+  width: 100%;
+  margin-top: 10px;
+  font-style: normal;
+  font-size: 14px;
+  min-height: 40px;
+  border-radius: 12px;
+}
+
 /* -------------------------------------------------------------------------- */
 /* Header hide on scroll / sticky search                                      */
 /* -------------------------------------------------------------------------- */
