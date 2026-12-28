@@ -8,7 +8,7 @@ import HeroCarousel from '@/components/HeroCarousel';
 import ProductCard from '@/components/ProductCard';
 import SearchSuggestions from '@/components/SearchSuggestions';
 import { useLocale } from '@/components/LocaleProvider';
-import { formatCfa, getCatalogSync, productSizesLabel, type LocalizedText } from '@/lib/catalog';
+import { formatCfa, getCatalog, productSizesLabel, type Catalog, type LocalizedText } from '@/lib/catalog';
 import { useHomeContent } from '@/lib/home-content';
 
 function pick(text: LocalizedText, locale: 'fr' | 'en'): string {
@@ -17,9 +17,13 @@ function pick(text: LocalizedText, locale: 'fr' | 'en'): string {
 
 export default function HomePage() {
   const { locale, t, tv } = useLocale();
-  const catalog = getCatalogSync();
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
   const home = useHomeContent();
-  const popular = catalog.products.filter((product) => product.popular).slice(0, 3);
+  useEffect(() => {
+    getCatalog().then(setCatalog).catch(() => setCatalog(null));
+  }, []);
+  const popular = (catalog?.products ?? []).filter((product) => product.popular).slice(0, 3);
+  const popularProducts = popular.length ? popular : (catalog?.products ?? []).slice(0, 3);
   // Mobile (maquette) : Femmes / Hommes / Enfants + sélection de catégorie.
   const [audience, setAudience] = useState<string>('Femme');
   const [activeCategory, setActiveCategory] = useState<string>('');
@@ -112,7 +116,7 @@ export default function HomePage() {
           </div>
 
           <div className="home-mobile-tabs" role="tablist" aria-label={t('home.categoriesTitle')}>
-            {catalog.productCategories.map((value) => (
+            {(catalog?.productCategories ?? []).map((value) => (
               <Link
                 key={value}
                 href={`/boutique?cat=${encodeURIComponent(value)}`}
@@ -237,7 +241,7 @@ export default function HomePage() {
           </div>
 
           <div className="grid-products">
-            {popular.map((product) => (
+            {popularProducts.map((product) => (
               <ProductCard
                 key={product.id}
                 name={product.name}
