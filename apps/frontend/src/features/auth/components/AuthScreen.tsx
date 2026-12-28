@@ -23,14 +23,7 @@ export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; n
           <div className="auth__providers">
             <Link
               className="auth__provider"
-              href="/maintenance"
-              aria-label={t(isLogin ? 'auth.loginApple' : 'auth.signupApple')}
-            >
-              <img src="/images/apple.png" alt="" />
-            </Link>
-            <Link
-              className="auth__provider"
-              href="/maintenance"
+              href="/connexion"
               aria-label={t(isLogin ? 'auth.loginGoogle' : 'auth.signupGoogle')}
             >
               <img src="/images/google.png" alt="" />

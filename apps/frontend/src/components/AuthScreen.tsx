@@ -1,12 +1,16 @@
 'use client';
 
-import Link from 'next/link';
 import LoginForm from '@/components/LoginForm';
 import SignupForm from '@/components/SignupForm';
 import { useLocale } from '@/components/LocaleProvider';
+import { useAuth } from '@/components/AuthProvider';
+import { GoogleLogin } from '@react-oauth/google';
+import { useRouter } from 'next/navigation';
 
 export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; next: string }) {
   const { t } = useLocale();
+  const router = useRouter();
+  const { signInWithGoogle } = useAuth();
   const isLogin = mode === 'login';
 
   return (
@@ -20,13 +24,14 @@ export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; n
 
         <div className="auth__card">
           <div className="auth__providers">
-            <Link
-              className="auth__provider"
-              href="/maintenance"
-              aria-label={t(isLogin ? 'auth.loginGoogle' : 'auth.signupGoogle')}
-            >
-              <img src="/images/google.png" alt="" />
-            </Link>
+            <GoogleLogin
+              onSuccess={async (response) => {
+                if (!response.credential) return;
+                const failure = await signInWithGoogle(response.credential);
+                if (!failure) router.replace(next);
+              }}
+              onError={() => undefined}
+            />
           </div>
 
           <div className="auth__divider">{t('auth.or')}</div>

@@ -130,7 +130,7 @@ export default function AccountView() {
                 </span>
               </Link>
 
-              <Link className="account__item" href="/maintenance">
+              <Link className="account__item" href="/contact">
                 <span>{t('account.help')}</span>
                 <span className="account__end">
                   <svg

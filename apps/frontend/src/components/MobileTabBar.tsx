@@ -12,7 +12,6 @@ const HIDDEN = [
   '/verification',
   '/commande',
   '/bienvenue',
-  '/maintenance',
   '/hors-ligne',
   '/admin',
 ];
