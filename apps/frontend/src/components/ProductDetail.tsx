@@ -7,6 +7,7 @@ import Header from '@/components/Header';
 import CertifiedBadge from '@/components/CertifiedBadge';
 import ProductCard from '@/components/ProductCard';
 import { useAuth } from '@/components/AuthProvider';
+import WhatsAppMark from '@/components/WhatsAppMark';
 import { useLocale } from '@/components/LocaleProvider';
 import { addToCart, removeProductFromCart, useCart } from '@/lib/cart';
 import ReviewForm from '@/components/ReviewForm';
@@ -66,14 +67,31 @@ export default function ProductDetail({
     }
     const chosen = requireSize();
     if (chosen === null) return;
-    addToCart(product.id, chosen, quantity);
+    const variantId = product.variantIds?.[String(chosen)];
+    if (process.env.NEXT_PUBLIC_API_BASE_URL && !variantId) {
+      setError(t('product.pickSize'));
+      return;
+    }
+    addToCart(product.id, chosen, quantity, variantId);
   }
 
   function handleBuy() {
     const chosen = requireSize();
-    if (chosen === null || !requireAccount()) return;
-    if (!inCart) addToCart(product.id, chosen, quantity);
-    router.push('/commande');
+    if (chosen === null) return;
+    if (!requireAccount()) return;
+    const variantId = product.variantIds?.[String(chosen)];
+    if (!variantId) {
+      setError('Cette pointure n’est pas disponible à la commande.');
+      return;
+    }
+    if (!inCart) addToCart(product.id, chosen, quantity, variantId);
+    const params = new URLSearchParams({
+      productId: product.id,
+      variantId,
+      size: String(chosen),
+      quantity: String(quantity),
+    });
+    router.push(`/commande?${params.toString()}`);
   }
 
   /** Partage natif (Web Share API) avec repli : copie du lien dans le presse-papiers. */
@@ -347,7 +365,7 @@ export default function ProductDetail({
                 {inCart ? t('product.removeFromCart') : t('product.addToCart')}
               </button>
               <button className="product__buy" type="button" onClick={handleBuy}>
-                {t('product.buyNow')}
+                Commander <WhatsAppMark />
               </button>
             </div>
 
