@@ -4634,10 +4634,6 @@ html {
     color: var(--paper);
   }
 
-  .tabbar {
-    position: relative;
-  }
-
   .tabbar__indicator {
     position: absolute;
     top: 8px;
