@@ -1305,6 +1305,17 @@ input {
   padding-block: clamp(8px, 0.9vw, 14px);
 }
 
+.brand,
+.pill-link,
+.avatar,
+.lang-switcher {
+  transition:
+    opacity 0.25s ease,
+    width 0.3s ease,
+    margin 0.3s ease,
+    padding 0.3s ease;
+}
+
 .shop .brand__mark {
   width: clamp(34px, 3.2vw, 46px);
   height: clamp(34px, 3.2vw, 46px);
@@ -7813,17 +7824,31 @@ html {
 .header.header--scrolled .lang-switcher,
 .header.header--scrolled .pill-link,
 .header.header--scrolled .avatar {
-  display: none;
+  opacity: 0;
+  width: 0;
+  overflow: hidden;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  transition:
+    opacity 0.25s ease,
+    width 0.3s ease,
+    margin 0.3s ease,
+    padding 0.3s ease;
 }
 
 .header.header--scrolled .shop-bar {
   width: 100%;
   margin-left: 0;
   flex-wrap: nowrap;
+  transition:
+    width 0.3s ease,
+    margin 0.3s ease;
 }
 
 .header.header--scrolled .search {
   width: 100%;
+  transition: width 0.3s ease;
 }
 
 .home-search-wrap {
