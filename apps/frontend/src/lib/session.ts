@@ -64,8 +64,28 @@ export function getAccessToken(): string | undefined {
 
 /** Chemin de retour sûr : uniquement une route interne. */
 export function safeNextPath(next: string | null | undefined, fallback = '/boutique'): string {
-  if (!next || !next.startsWith('/') || next.startsWith('//')) return fallback;
-  return next;
+  if (
+    !next ||
+    !next.startsWith('/') ||
+    next.startsWith('//') ||
+    Array.from(next).some((char) => char === '\\' || char.charCodeAt(0) < 32)
+  )
+    return fallback;
+  const destination = new URL(next, 'https://allz.invalid');
+  if (destination.origin !== 'https://allz.invalid') return fallback;
+  const authRoutes = ['/connexion', '/inscription', '/verification', '/mot-de-passe-oublie'];
+  if (
+    authRoutes.some(
+      (route) => destination.pathname === route || destination.pathname.startsWith(`${route}/`),
+    )
+  )
+    return fallback;
+  return `${destination.pathname}${destination.search}${destination.hash}`;
+}
+
+/** Recharge la page après connexion pour que le serveur lise la nouvelle session. */
+export function continueAfterAuth(next: string): void {
+  window.location.replace(safeNextPath(next));
 }
 
 export function parseSessionUser(raw: string): SessionUser | null {

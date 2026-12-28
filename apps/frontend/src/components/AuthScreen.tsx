@@ -5,13 +5,19 @@ import SignupForm from '@/components/SignupForm';
 import { useLocale } from '@/components/LocaleProvider';
 import { useAuth } from '@/components/AuthProvider';
 import { GoogleLogin } from '@react-oauth/google';
-import { useRouter } from 'next/navigation';
+import { useState } from 'react';
+import { continueAfterAuth } from '@/lib/session';
+import type { MessageKey } from '@/lib/i18n';
 
 export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; next: string }) {
   const { t } = useLocale();
-  const router = useRouter();
-  const { signInWithGoogle } = useAuth();
+  const { signInWithGoogle, isReady } = useAuth();
+  const [googleError, setGoogleError] = useState<MessageKey | null>(null);
+  const [googleBusy, setGoogleBusy] = useState(false);
   const isLogin = mode === 'login';
+
+  // Attend la restauration de session avant de lancer une nouvelle connexion.
+  if (!isReady) return <p role="status">{t('auth.connecting')}</p>;
 
   return (
     <div className={`auth auth--${isLogin ? 'login' : 'signup'}`}>
@@ -24,14 +30,29 @@ export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; n
 
         <div className="auth__card">
           <div className="auth__providers">
-            <GoogleLogin
-              onSuccess={async (response) => {
-                if (!response.credential) return;
-                const failure = await signInWithGoogle(response.credential);
-                if (!failure) router.replace(next);
-              }}
-              onError={() => undefined}
-            />
+            {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
+              <GoogleLogin
+                onSuccess={async (response) => {
+                  if (!response.credential) {
+                    setGoogleError('auth.errorGoogleSignIn');
+                    return;
+                  }
+                  setGoogleError(null);
+                  setGoogleBusy(true);
+                  const failure = await signInWithGoogle(response.credential);
+                  setGoogleBusy(false);
+                  if (failure) setGoogleError(failure as MessageKey);
+                  else continueAfterAuth(next);
+                }}
+                onError={() => setGoogleError('auth.errorGoogleSignIn')}
+              />
+            ) : null}
+            {googleBusy ? <p role="status">{t('auth.connecting')}</p> : null}
+            {googleError ? (
+              <p className="auth__error" role="alert">
+                {t(googleError)}
+              </p>
+            ) : null}
           </div>
 
           <div className="auth__divider">{t('auth.or')}</div>

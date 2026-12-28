@@ -2,15 +2,14 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { useLocale } from '@/components/LocaleProvider';
 import type { MessageKey } from '@/lib/i18n';
+import { continueAfterAuth } from '@/lib/session';
 
 export default function SignupForm({ next }: { next: string }) {
   const { t } = useLocale();
   const { user, signUp, signOut } = useAuth();
-  const router = useRouter();
   const [error, setError] = useState<MessageKey | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -31,7 +30,7 @@ export default function SignupForm({ next }: { next: string }) {
       return;
     }
 
-    router.replace(next);
+    continueAfterAuth(next);
   }
 
   if (user) {
@@ -41,7 +40,7 @@ export default function SignupForm({ next }: { next: string }) {
           {t('auth.signedInAs')} <strong>{user.name}</strong>
           <span className="auth__notice-mail">{user.email}</span>
         </p>
-        <button className="auth__submit" type="button" onClick={() => router.replace(next)}>
+        <button className="auth__submit" type="button" onClick={() => continueAfterAuth(next)}>
           {t('auth.continue')}
         </button>
         <button className="auth__linkbtn" type="button" onClick={signOut}>
