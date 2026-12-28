@@ -7857,6 +7857,11 @@ html {
   transition: width 0.3s ease;
 }
 
+.header.header--scrolled .header__inner {
+  padding-block: 4px;
+  transition: padding-block 0.3s ease;
+}
+
 .home-search-wrap {
   position: sticky;
   top: 0;
