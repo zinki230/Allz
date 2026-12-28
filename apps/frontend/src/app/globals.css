@@ -7869,8 +7869,13 @@ html {
   transition: width 0.3s ease;
 }
 
+.header.header--scrolled .search,
+.header.header--scrolled .shop-bar {
+  margin-top: 0;
+}
+
 .header.header--scrolled .header__inner {
-  padding-block: 4px;
+  padding-block: 0 4px;
   transition: padding-block 0.3s ease;
 }
 
