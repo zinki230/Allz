@@ -1,7 +1,7 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@/components/LocaleProvider';
 import { useCartCount } from '@/lib/cart';
@@ -22,18 +22,8 @@ export default function MobileTabBar() {
   const { t } = useLocale();
   const cartCount = useCartCount();
   const [hidden, setHidden] = useState(false);
-
-  useEffect(() => {
-    let lastY = window.scrollY;
-    function onScroll() {
-      const y = window.scrollY;
-      if (y > lastY && y > 80) setHidden(true);
-      else if (y < lastY) setHidden(false);
-      lastY = y;
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+  const navRef = useRef<HTMLElement | null>(null);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
 
   if (HIDDEN.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
     return null;
@@ -82,8 +72,43 @@ export default function MobileTabBar() {
     },
   ];
 
+  // Masque la barre au défilement vers le bas.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      if (y > lastY && y > 80) setHidden(true);
+      else if (y < lastY) setHidden(false);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Déplace la bulle orange de façon fluide vers l'onglet actif.
+  useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const activeLink = nav.querySelector<HTMLElement>('.tabbar__link.is-active');
+    if (!activeLink) return;
+    setIndicator({
+      left: activeLink.offsetLeft,
+      width: activeLink.offsetWidth,
+      ready: true,
+    });
+  }, [pathname]);
+
   return (
-    <nav className={`tabbar${hidden ? ' tabbar--hidden' : ''}`} aria-label={t('nav.home')}>
+    <nav
+      ref={navRef}
+      className={`tabbar${hidden ? ' tabbar--hidden' : ''}`}
+      aria-label={t('nav.home')}
+    >
+      <span
+        className={`tabbar__indicator${indicator.ready ? ' is-ready' : ''}`}
+        style={{ transform: `translateX(${indicator.left}px)`, width: indicator.width }}
+        aria-hidden="true"
+      />
       {items.map((item) => (
         <Link
           key={item.href}

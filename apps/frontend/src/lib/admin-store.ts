@@ -24,6 +24,7 @@ export type AdminProduct = {
   quantity: number;
   sizes: number[];
   image: string;
+  gallery?: string[];
   video?: string;
   types: string[];
   rating: number;
@@ -371,6 +372,7 @@ export function addAdminProduct(input: {
   quantity: number;
   sizes: number[];
   image: string;
+  gallery?: string[];
   video?: string;
   tier: NonNullable<AdminProduct['tier']>;
 }): AdminProduct {
@@ -392,6 +394,7 @@ export function addAdminProduct(input: {
     quantity: input.quantity,
     sizes: input.sizes,
     image: input.image,
+    ...(input.gallery?.length ? { gallery: input.gallery } : {}),
     ...(input.video ? { video: input.video } : {}),
     types: input.types ?? [],
     rating: 0,

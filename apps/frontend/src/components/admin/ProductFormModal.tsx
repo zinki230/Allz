@@ -29,7 +29,7 @@ export default function ProductFormModal({
   const [price, setPrice] = useState('');
   const [quantity, setQuantity] = useState('');
   const [sizes, setSizes] = useState<number[]>([]);
-  const [image, setImage] = useState('');
+  const [images, setImages] = useState<string[]>([]);
   const [video, setVideo] = useState('');
 
   function toggleSize(size: number) {
@@ -38,17 +38,24 @@ export default function ProductFormModal({
     );
   }
 
-  function handlePhoto(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    if (!file) return;
-    if (file.size > 1_500_000) {
-      // Au-delà, le stockage local du navigateur sature : on refuse la photo.
-      setImage('');
+  function handlePhotos(event: React.ChangeEvent<HTMLInputElement>) {
+    const files = Array.from(event.target.files ?? []);
+    if (!files.length) return;
+    const valid = files.filter((file) => file.size <= 1_500_000);
+    if (!valid.length) {
+      setImages([]);
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => setImage(String(reader.result ?? ''));
-    reader.readAsDataURL(file);
+    Promise.all(
+      valid.map(
+        (file) =>
+          new Promise<string>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(String(reader.result ?? ''));
+            reader.readAsDataURL(file);
+          }),
+      ),
+    ).then((results) => setImages((prev) => [...prev, ...results]));
   }
 
   function handleVideo(event: React.ChangeEvent<HTMLInputElement>) {
@@ -75,7 +82,7 @@ export default function ProductFormModal({
       !Number.isFinite(qty) ||
       qty < 0 ||
       sizes.length === 0 ||
-      !image
+      images.length === 0
     ) {
       onSaved(false);
       return;
@@ -90,7 +97,8 @@ export default function ProductFormModal({
       priceCfa: Math.round(priceCfa),
       quantity: Math.round(qty),
       sizes,
-      image,
+      image: images[0] as string,
+      ...(images.length > 1 ? { gallery: images } : {}),
       ...(video ? { video } : {}),
       tier,
     });
@@ -253,28 +261,34 @@ export default function ProductFormModal({
           </div>
 
           <section className="admin-panel">
-            <h3 className="admin-panel__title">Photo</h3>
+            <h3 className="admin-panel__title">Photos</h3>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {images.map((src, index) => (
+                <img
+                  key={index}
+                  src={src}
+                  alt={`Aperçu ${index + 1}`}
+                  style={{ width: 72, height: 72, objectFit: 'cover', borderRadius: 12 }}
+                />
+              ))}
+            </div>
             <label className="admin-photo">
-              {image ? (
-                <img src={image} alt="Aperçu de l'article" />
-              ) : (
-                <>
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={1.6}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M12 16V4M7 9l5-5 5 5" />
-                    <path d="M4 16v3h16v-3" />
-                  </svg>
-                  <span>Ajouter une photo</span>
-                </>
-              )}
-              <input type="file" accept="image/*" onChange={handlePhoto} hidden />
+              <>
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={1.6}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 16V4M7 9l5-5 5 5" />
+                  <path d="M4 16v3h16v-3" />
+                </svg>
+                <span>Ajouter des photos</span>
+              </>
+              <input type="file" accept="image/*" multiple onChange={handlePhotos} hidden />
             </label>
           </section>
 
