@@ -147,27 +147,29 @@ export default function Header({
                     </svg>
                   </button>
                 ) : null}
-                <button
-                  type="button"
-                  className="search__filter"
-                  aria-expanded={filtersOpen}
-                  aria-controls="shop-filters"
-                  aria-label={t('shop.filters')}
-                  onClick={onToggleFilters}
-                >
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    aria-hidden="true"
+                {onToggleFilters ? (
+                  <button
+                    type="button"
+                    className="search__filter"
+                    aria-expanded={filtersOpen}
+                    aria-controls="shop-filters"
+                    aria-label={t('shop.filters')}
+                    onClick={onToggleFilters}
                   >
-                    <path d="M4 7h10M4 12h16M4 17h6" />
-                    <circle cx="16" cy="7" r="2" />
-                    <circle cx="8" cy="17" r="2" />
-                  </svg>
-                </button>
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M4 7h10M4 12h16M4 17h6" />
+                      <circle cx="16" cy="7" r="2" />
+                      <circle cx="8" cy="17" r="2" />
+                    </svg>
+                  </button>
+                ) : null}
                 <SearchSuggestions
                   query={value}
                   onNavigate={() => {
