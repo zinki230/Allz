@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
 import { useDebouncedValue } from '@/lib/hooks';
-import { formatCfa, getCatalogSync } from '@/lib/catalog';
+import { formatCfa, getCatalog, type Catalog } from '@/lib/catalog';
 
 function escapeRegExp(value: string): string {
   return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -41,7 +41,9 @@ export default function SearchSuggestions({
   const [dismissed, setDismissed] = useState('');
   const rootRef = useRef<HTMLDivElement>(null);
 
-  const products = getCatalogSync().products;
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
+  useEffect(() => { getCatalog().then(setCatalog).catch(() => setCatalog(null)); }, []);
+  const products = catalog?.products ?? [];
 
   useEffect(() => {
     if (!active) setDismissed('');
