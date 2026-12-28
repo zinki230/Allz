@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -24,6 +24,19 @@ export default function HomePage() {
   const [audience, setAudience] = useState<string>('Femme');
   const [activeCategory, setActiveCategory] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+  const [searchFixed, setSearchFixed] = useState(false);
+
+  useEffect(() => {
+    function onScroll() {
+      const node = searchWrapRef.current;
+      if (!node) return;
+      setSearchFixed(window.scrollY > node.offsetTop);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
     <>
@@ -66,8 +79,8 @@ export default function HomePage() {
         {/* Mobile uniquement (≤720px, masqué en CSS sur desktop) : recherche,
             onglets Femme/Homme/Enfant et bannière promo — deuxième partie de
             l'accueil, juste sous les logos de marques. */}
-        <div className="home-mobile-head">
-          <div className="home-search-wrap">
+        <div className={`home-mobile-head${searchFixed ? ' is-search-fixed' : ''}`}>
+          <div ref={searchWrapRef} className={`home-search-wrap${searchFixed ? ' is-fixed' : ''}`}>
             <form className="home-mobile-search" role="search" action="/boutique" method="get">
               <label className="visually-hidden" htmlFor="home-mobile-search-input">
                 {t('header.searchLabel')}

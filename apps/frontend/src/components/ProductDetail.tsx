@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
@@ -35,6 +35,8 @@ export default function ProductDetail({
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
+  const [actionsHidden, setActionsHidden] = useState(false);
+  const relatedRef = useRef<HTMLElement | null>(null);
 
   const description = product.description?.[locale] ?? product.description?.fr ?? '';
 
@@ -103,6 +105,17 @@ export default function ProductDetail({
     }
     toggleFavorite(product.name);
   }
+
+  useEffect(() => {
+    const node = relatedRef.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(
+      (entries) => setActionsHidden(entries[0]?.isIntersecting ?? false),
+      { threshold: 0.1 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div className="product-page">
@@ -317,7 +330,7 @@ export default function ProductDetail({
               </div>
             </div>
 
-            <div className="product__actions">
+            <div className={`product__actions${actionsHidden ? ' product__actions--hidden' : ''}`}>
               {error ? (
                 <p className="product__error" role="alert">
                   {error}
@@ -360,7 +373,7 @@ export default function ProductDetail({
         </div>
 
         {related.length ? (
-          <section className="product__related" aria-labelledby="related-title">
+          <section className="product__related" ref={relatedRef} aria-labelledby="related-title">
             <h2 className="product__related-title" id="related-title">
               {t('product.alsoLike')}
             </h2>

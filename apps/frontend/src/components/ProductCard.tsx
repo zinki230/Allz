@@ -68,7 +68,26 @@ export default function ProductCard({
         ) : (
           <img src={image} alt={alt} width={291} height={291} loading="lazy" />
         )}
-        {compact ? (
+      </div>
+      {compact ? (
+        <>
+          <Heading className="card__name">{href ? <Link href={href}>{name}</Link> : name}</Heading>
+          <p className="card__meta">
+            {meta.split('\n').map((line, i) => (
+              <span key={i}>{line}</span>
+            ))}
+          </p>
+          <div className="card__price-row">
+            <p className="card__price">{price}</p>
+            <p className="card__rating">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
+              </svg>
+              <span>
+                {rating} ({reviews})
+              </span>
+            </p>
+          </div>
           <div className="card__quick">
             <button
               type="button"
@@ -128,27 +147,6 @@ export default function ProductCard({
                 <path d="M9 7V5a3 3 0 0 1 6 0v2" />
               </svg>
             </button>
-          </div>
-        ) : null}
-      </div>
-      {compact ? (
-        <>
-          <Heading className="card__name">{href ? <Link href={href}>{name}</Link> : name}</Heading>
-          <p className="card__meta">
-            {meta.split('\n').map((line, i) => (
-              <span key={i}>{line}</span>
-            ))}
-          </p>
-          <div className="card__price-row">
-            <p className="card__price">{price}</p>
-            <p className="card__rating">
-              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <path d="M12 2.6l2.9 6 6.6.9-4.8 4.6 1.2 6.6-5.9-3.2-5.9 3.2 1.2-6.6L2.5 9.5l6.6-.9z" />
-              </svg>
-              <span>
-                {rating} ({reviews})
-              </span>
-            </p>
           </div>
         </>
       ) : (

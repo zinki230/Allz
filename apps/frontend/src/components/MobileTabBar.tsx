@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useLocale } from '@/components/LocaleProvider';
 import { useCartCount } from '@/lib/cart';
@@ -20,6 +21,19 @@ export default function MobileTabBar() {
   const pathname = usePathname();
   const { t } = useLocale();
   const cartCount = useCartCount();
+  const [hidden, setHidden] = useState(false);
+
+  useEffect(() => {
+    let lastY = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      if (y > lastY && y > 80) setHidden(true);
+      else if (y < lastY) setHidden(false);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   if (HIDDEN.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
     return null;
@@ -69,7 +83,7 @@ export default function MobileTabBar() {
   ];
 
   return (
-    <nav className="tabbar" aria-label={t('nav.home')}>
+    <nav className={`tabbar${hidden ? ' tabbar--hidden' : ''}`} aria-label={t('nav.home')}>
       {items.map((item) => (
         <Link
           key={item.href}

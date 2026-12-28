@@ -3611,7 +3611,7 @@ input {
   }
 
   .product__related-grid {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .cart-line {
@@ -3970,6 +3970,11 @@ html {
 
 .tabbar {
   display: none;
+  transition: transform 0.25s ease;
+}
+
+.tabbar--hidden {
+  transform: translateY(calc(100% + 24px));
 }
 
 @media (max-width: 720px) {
@@ -4353,7 +4358,7 @@ html {
     bottom: calc(92px + env(safe-area-inset-bottom));
     z-index: 55;
     display: grid;
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: 1fr 1fr;
     gap: 10px;
     width: min(420px, calc(100% - 32px));
     padding: 0;
@@ -7711,13 +7716,11 @@ html {
 /* -------------------------------------------------------------------------- */
 
 .card__quick {
-  position: absolute;
-  top: 8px;
-  right: 8px;
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-  z-index: 3;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
 }
 
 .card__quick button {
@@ -7821,4 +7824,27 @@ html {
   object-fit: contain;
   transition: transform 0.2s ease;
   cursor: zoom-in;
+}
+
+.product__actions--hidden {
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(120%);
+}
+
+@media (max-width: 720px) {
+  .home-search-wrap.is-fixed {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 30;
+    padding: 10px 16px;
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(8px);
+  }
+
+  .home-mobile-head.is-search-fixed {
+    padding-top: 62px;
+  }
 }
