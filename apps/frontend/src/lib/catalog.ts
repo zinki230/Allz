@@ -84,6 +84,7 @@ export type Product = {
   name: string;
   priceCfa: number;
   image: string;
+  video?: string;
   alt: string;
   description?: LocalizedText;
   gallery?: string[];

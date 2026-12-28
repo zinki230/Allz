@@ -2,6 +2,9 @@ import type { NextConfig } from 'next';
 import { resolve } from 'node:path';
 
 const nextConfig: NextConfig = {
+  images: {
+    formats: ['image/avif', 'image/webp'],
+  },
   turbopack: {
     root: resolve(process.cwd(), '../..'),
   },

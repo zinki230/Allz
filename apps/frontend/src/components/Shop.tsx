@@ -5,7 +5,6 @@ import { useLocale } from '@/components/LocaleProvider';
 import { useDebouncedValue } from '@/lib/hooks';
 import { useFilterSettings } from '@/lib/filter-settings';
 import Header from '@/components/Header';
-import Footer from '@/components/Footer';
 import ProductCard from '@/components/ProductCard';
 import { type Catalog, formatCfa, productSizesLabel } from '@/lib/catalog';
 
@@ -360,6 +359,8 @@ export default function Shop({
                   alt={product.alt}
                   tier={product.tier}
                   compact
+                  productId={product.id}
+                  sizes={product.sizes}
                   href={`/produit/${product.id}`}
                 />
               ))
@@ -400,7 +401,6 @@ export default function Shop({
           </nav>
         </section>
       </main>
-      <Footer />
     </div>
   );
 }

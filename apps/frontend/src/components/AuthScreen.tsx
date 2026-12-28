@@ -1,19 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
-import { useAuth } from '@/components/AuthProvider';
 import LoginForm from '@/components/LoginForm';
 import SignupForm from '@/components/SignupForm';
 import { useLocale } from '@/components/LocaleProvider';
-import { useRouter } from 'next/navigation';
-import { useState } from 'react';
 
 export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; next: string }) {
   const { t } = useLocale();
-  const { signInWithGoogle } = useAuth();
-  const router = useRouter();
-  const [googleError, setGoogleError] = useState<string | null>(null);
   const isLogin = mode === 'login';
 
   return (
@@ -30,35 +23,13 @@ export default function AuthScreen({ mode, next }: { mode: 'login' | 'signup'; n
             <Link
               className="auth__provider"
               href="/maintenance"
-              aria-label={t(isLogin ? 'auth.loginApple' : 'auth.signupApple')}
+              aria-label={t(isLogin ? 'auth.loginGoogle' : 'auth.signupGoogle')}
             >
-              <img src="/images/apple.png" alt="" />
+              <img src="/images/google.png" alt="" />
             </Link>
-            {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ? (
-              <GoogleLogin
-                text={isLogin ? 'signin_with' : 'signup_with'}
-                onSuccess={(credential: CredentialResponse) => {
-                  if (!credential.credential) {
-                    setGoogleError(t('auth.errorGoogleSignIn'));
-                    return;
-                  }
-                  void signInWithGoogle(credential.credential).then((error) => {
-                    if (error) setGoogleError(t(error as 'auth.errorGoogleSignIn'));
-                    else router.replace(next);
-                  });
-                }}
-                onError={() => setGoogleError(t('auth.errorGoogleSignIn'))}
-              />
-            ) : (
-              <button className="auth__provider" type="button" disabled aria-label={t(isLogin ? 'auth.loginGoogle' : 'auth.signupGoogle')}>
-                <img src="/images/google.png" alt="" />
-              </button>
-            )}
           </div>
 
           <div className="auth__divider">{t('auth.or')}</div>
-
-          {googleError ? <p className="auth__error" role="alert">{googleError}</p> : null}
 
           {isLogin ? <LoginForm next={next} /> : <SignupForm next={next} />}
         </div>

@@ -4,7 +4,6 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
-import Footer from '@/components/Footer';
 import CertifiedBadge from '@/components/CertifiedBadge';
 import ProductCard from '@/components/ProductCard';
 import { useAuth } from '@/components/AuthProvider';
@@ -12,8 +11,7 @@ import { useLocale } from '@/components/LocaleProvider';
 import { addToCart, removeProductFromCart, useCart } from '@/lib/cart';
 import ReviewForm from '@/components/ReviewForm';
 import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
-import { formatCfa, productSizesLabel, TIER_LABELS, type Product } from '@/lib/catalog';
-import WhatsAppMark from '@/components/WhatsAppMark';
+import { formatCfa, productSizesLabel, type Product } from '@/lib/catalog';
 
 export default function ProductDetail({
   product,
@@ -31,6 +29,8 @@ export default function ProductDetail({
 
   const gallery = product.gallery?.length ? product.gallery : [product.image];
   const [index, setIndex] = useState(0);
+  const [imageOpen, setImageOpen] = useState(false);
+  const [zoom, setZoom] = useState(1);
   const [size, setSize] = useState<number | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
@@ -47,7 +47,16 @@ export default function ProductDetail({
     return size;
   }
 
+  /** L'achat est réservé aux comptes : sans session, on passe par la connexion. */
+  function requireAccount(): boolean {
+    if (user) return true;
+    const target = `${window.location.pathname}${window.location.search}`;
+    router.push(`/connexion?next=${encodeURIComponent(target)}`);
+    return false;
+  }
+
   function handleAdd() {
+    if (!requireAccount()) return;
     if (inCart) {
       removeProductFromCart(product.id);
       setError(null);
@@ -55,29 +64,14 @@ export default function ProductDetail({
     }
     const chosen = requireSize();
     if (chosen === null) return;
-    const variantId = product.variantIds?.[String(chosen)];
-    if (process.env.NEXT_PUBLIC_API_BASE_URL && !variantId) {
-      setError(t('product.pickSize'));
-      return;
-    }
-    addToCart(product.id, chosen, quantity, variantId);
+    addToCart(product.id, chosen, quantity);
   }
 
   function handleBuy() {
     const chosen = requireSize();
-    if (chosen === null) return;
-    const variantId = product.variantIds?.[String(chosen)];
-    if (!variantId) {
-      setError('Cette pointure n’est pas disponible à la commande.');
-      return;
-    }
-    const params = new URLSearchParams({
-      productId: product.id,
-      variantId,
-      size: String(chosen),
-      quantity: String(quantity),
-    });
-    router.push(`/commande?${params.toString()}`);
+    if (chosen === null || !requireAccount()) return;
+    if (!inCart) addToCart(product.id, chosen, quantity);
+    router.push('/commande');
   }
 
   /** Partage natif (Web Share API) avec repli : copie du lien dans le presse-papiers. */
@@ -135,7 +129,28 @@ export default function ProductDetail({
           <div className="product__gallery">
             <div className="product__media">
               <div className="product__media-frame">
-                <img src={gallery[index]} alt={product.alt} width={1500} height={1500} />
+                <button
+                  type="button"
+                  className="product__media-open"
+                  aria-label="Agrandir l'image"
+                  onClick={() => {
+                    setImageOpen(true);
+                    setZoom(1);
+                  }}
+                >
+                  {product.video ? (
+                    <video
+                      src={product.video}
+                      poster={gallery[index]}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                    />
+                  ) : (
+                    <img src={gallery[index]} alt={product.alt} width={1500} height={1500} />
+                  )}
+                </button>
               </div>
               {gallery.length > 1 ? (
                 <div className="product__arrows">
@@ -209,11 +224,6 @@ export default function ProductDetail({
 
             <div className="product__description">
               <h2 className="product__description-title">{t('product.description')}</h2>
-              {product.tier ? (
-                <p className="product__description-text">
-                  <strong>Gamme :</strong> {TIER_LABELS[product.tier] ?? product.tier}
-                </p>
-              ) : null}
               <p className="product__description-text">{description}</p>
             </div>
 
@@ -323,7 +333,7 @@ export default function ProductDetail({
                 {inCart ? t('product.removeFromCart') : t('product.addToCart')}
               </button>
               <button className="product__buy" type="button" onClick={handleBuy}>
-                Commander <WhatsAppMark />
+                {t('product.buyNow')}
               </button>
             </div>
 
@@ -381,7 +391,22 @@ export default function ProductDetail({
         ) : null}
       </main>
 
-      <Footer />
+      {imageOpen ? (
+        <div className="image-modal" role="dialog" aria-modal="true" onClick={() => setImageOpen(false)}>
+          <div className="image-modal__bar">
+            <button type="button" onClick={(e) => { e.stopPropagation(); setZoom((z) => Math.max(1, z - 0.25)); }} aria-label="Zoom arrière">−</button>
+            <button type="button" onClick={(e) => { e.stopPropagation(); setZoom((z) => Math.min(4, z + 0.25)); }} aria-label="Zoom avant">+</button>
+            <button type="button" onClick={() => setImageOpen(false)} aria-label="Fermer">×</button>
+          </div>
+          <img
+            className="image-modal__img"
+            src={gallery[index]}
+            alt={product.alt}
+            style={{ transform: `scale(${zoom})` }}
+            onClick={(e) => e.stopPropagation()}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

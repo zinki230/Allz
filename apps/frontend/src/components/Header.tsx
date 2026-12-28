@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import AnnouncementBar from '@/components/AnnouncementBar';
 import LanguageSwitcher from '@/components/LanguageSwitcher';
@@ -53,7 +53,22 @@ export default function Header({
   const cartCount = useCartCount();
   const { socials } = useSiteContent();
   const [localQuery, setLocalQuery] = useState(initialQuery);
+  const [hidden, setHidden] = useState(false);
   const value = query ?? localQuery;
+
+  // La barre de navigation se masque au défilement vers le bas et revient vers le haut.
+  useEffect(() => {
+    if (variant !== 'over') return;
+    let lastY = window.scrollY;
+    function onScroll() {
+      const y = window.scrollY;
+      if (y > lastY && y > 80) setHidden(true);
+      else if (y < lastY) setHidden(false);
+      lastY = y;
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [variant]);
 
   function handleQueryChange(next: string) {
     if (query === undefined) setLocalQuery(next);
@@ -204,7 +219,7 @@ export default function Header({
   return (
     <>
       <AnnouncementBar />
-      <header className="header header--over">
+      <header className={`header header--over${hidden ? ' header--hidden' : ''}`}>
         <div className="wrap header__inner">
           <Link className="brand" href="/">
             <img className="brand__mark" src="/images/logo.png" alt="" width={57} height={57} />

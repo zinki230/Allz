@@ -7705,3 +7705,118 @@ html {
     flex: 1 1 100px;
   }
 }
+
+/* -------------------------------------------------------------------------- */
+/* Quick actions on boutique cards                                            */
+/* -------------------------------------------------------------------------- */
+
+.card__quick {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  z-index: 3;
+}
+
+.card__quick button {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+  transition: transform 0.16s ease, background 0.16s ease;
+}
+
+.card__quick button:hover {
+  transform: scale(1.08);
+  background: var(--orange);
+  color: var(--paper);
+}
+
+.card__quick svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Header hide on scroll / sticky search                                      */
+/* -------------------------------------------------------------------------- */
+
+.header {
+  transition: transform 0.25s ease;
+}
+
+.header--hidden {
+  transform: translateY(-100%);
+}
+
+.shop .header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+}
+
+.home-search-wrap {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Product image modal (full screen + zoom)                                   */
+/* -------------------------------------------------------------------------- */
+
+.product__media-open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+  background: none;
+  border: 0;
+  padding: 0;
+}
+
+.image-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(0, 0, 0, 0.92);
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.image-modal__bar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: flex;
+  gap: 8px;
+  z-index: 2;
+}
+
+.image-modal__bar button {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  font-size: 22px;
+  display: grid;
+  place-items: center;
+}
+
+.image-modal__img {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  transition: transform 0.2s ease;
+  cursor: zoom-in;
+}

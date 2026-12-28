@@ -30,6 +30,7 @@ export default function ProductFormModal({
   const [quantity, setQuantity] = useState('');
   const [sizes, setSizes] = useState<number[]>([]);
   const [image, setImage] = useState('');
+  const [video, setVideo] = useState('');
 
   function toggleSize(size: number) {
     setSizes((prev) =>
@@ -47,6 +48,18 @@ export default function ProductFormModal({
     }
     const reader = new FileReader();
     reader.onload = () => setImage(String(reader.result ?? ''));
+    reader.readAsDataURL(file);
+  }
+
+  function handleVideo(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    if (file.size > 8_000_000) {
+      setVideo('');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setVideo(String(reader.result ?? ''));
     reader.readAsDataURL(file);
   }
 
@@ -78,6 +91,7 @@ export default function ProductFormModal({
       quantity: Math.round(qty),
       sizes,
       image,
+      ...(video ? { video } : {}),
       tier,
     });
     onSaved(true);
@@ -261,6 +275,32 @@ export default function ProductFormModal({
                 </>
               )}
               <input type="file" accept="image/*" onChange={handlePhoto} hidden />
+            </label>
+          </section>
+
+          <section className="admin-panel">
+            <h3 className="admin-panel__title">Vidéo</h3>
+            <label className="admin-photo">
+              {video ? (
+                <video src={video} controls style={{ width: '100%' }} />
+              ) : (
+                <>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={1.6}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M12 16V4M7 9l5-5 5 5" />
+                    <path d="M4 16v3h16v-3" />
+                  </svg>
+                  <span>Ajouter une vidéo</span>
+                </>
+              )}
+              <input type="file" accept="video/*" onChange={handleVideo} hidden />
             </label>
           </section>
 

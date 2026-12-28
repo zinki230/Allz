@@ -24,6 +24,7 @@ export type AdminProduct = {
   quantity: number;
   sizes: number[];
   image: string;
+  video?: string;
   types: string[];
   rating: number;
   reviews: number;
@@ -85,15 +86,14 @@ export const ADMIN_TIERS: Array<{ value: NonNullable<AdminProduct['tier']>; labe
   { value: 'entree', label: 'Entrée de gamme' },
   { value: 'milieu', label: 'Milieu de gamme' },
   { value: 'haut', label: 'Haut de gamme' },
-  { value: 'premium', label: 'Premium' },
+  { value: 'ultra', label: 'Ultra haut de gamme' },
 ];
 
 export const TIER_LABELS: Record<string, string> = {
   entree: 'Entrée de gamme',
   milieu: 'Milieu de gamme',
   haut: 'Haut de gamme',
-  premium: 'Premium',
-  ultra: 'Premium',
+  ultra: 'Ultra haut de gamme',
 };
 
 export type AdminSettings = {
@@ -371,6 +371,7 @@ export function addAdminProduct(input: {
   quantity: number;
   sizes: number[];
   image: string;
+  video?: string;
   tier: NonNullable<AdminProduct['tier']>;
 }): AdminProduct {
   const state = readAdminState();
@@ -391,6 +392,7 @@ export function addAdminProduct(input: {
     quantity: input.quantity,
     sizes: input.sizes,
     image: input.image,
+    ...(input.video ? { video: input.video } : {}),
     types: input.types ?? [],
     rating: 0,
     reviews: 0,

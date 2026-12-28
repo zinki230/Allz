@@ -38,14 +38,21 @@ function subscribe(onChange: () => void): () => void {
 export default function LocaleProvider({ children }: { children: ReactNode }) {
   const locale = useSyncExternalStore(subscribe, readLocale, () => 'fr' as Locale);
 
-  useEffect(() => {
-    document.documentElement.lang = locale;
-  }, [locale]);
-
   const setLocale = useCallback((next: Locale) => {
     window.localStorage.setItem(STORAGE_KEY, next);
     window.dispatchEvent(new Event(LOCALE_EVENT));
   }, []);
+
+  // Ouvre le site dans la langue par défaut du navigateur si aucune langue n'est mémorisée.
+  useEffect(() => {
+    if (window.localStorage.getItem(STORAGE_KEY)) return;
+    const browserLocale: Locale = navigator.language.toLowerCase().startsWith('en') ? 'en' : 'fr';
+    if (browserLocale !== locale) setLocale(browserLocale);
+  }, [locale, setLocale]);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
 
   const t = useCallback(
     (key: MessageKey, vars?: Record<string, string | number>) => translate(locale, key, vars),
