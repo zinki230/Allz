@@ -24,10 +24,6 @@ export default function MobileTabBar() {
   const navRef = useRef<HTMLElement | null>(null);
   const [indicator, setIndicator] = useState({ left: 0, width: 0, ready: false });
 
-  if (HIDDEN.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
-    return null;
-  }
-
   const items = [
     {
       href: '/',
@@ -104,6 +100,10 @@ export default function MobileTabBar() {
       ready: true,
     });
   }, [pathname]);
+
+  if (HIDDEN.some((route) => pathname === route || pathname.startsWith(`${route}/`))) {
+    return null;
+  }
 
   return (
     <nav
