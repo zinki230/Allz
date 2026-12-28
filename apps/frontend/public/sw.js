@@ -9,7 +9,7 @@
  * Les données du catalogue restent gérées par le CMS/backend : rien de métier ici.
  */
 
-const VERSION = 'allz-v1';
+const VERSION = 'allz-v2';
 const OFFLINE_URL = '/hors-ligne';
 
 /** Pages publiques dont on garde une copie pour la consultation hors ligne. */
@@ -59,6 +59,11 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname.startsWith('/api/')) return;
 
   if (request.mode === 'navigate') {
+    const isProtected = ['/favoris', '/compte', '/admin', '/livreur', '/dropshipper', '/comptable'].some(
+      (route) => url.pathname === route || url.pathname.startsWith(`${route}/`),
+    );
+    if (isProtected) return;
+
     const cacheable = PAGES.includes(url.pathname);
 
     event.respondWith(
