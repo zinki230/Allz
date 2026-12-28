@@ -150,7 +150,7 @@ export default function ProductCard({
           </div>
           {href ? (
             <Link className="btn btn--solid card__order" href={href}>
-              Commander
+              {t('product.commander')}
               <svg
                 className="whatsapp-mark"
                 viewBox="0 0 24 24"

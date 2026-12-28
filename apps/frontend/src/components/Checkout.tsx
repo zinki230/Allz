@@ -223,7 +223,7 @@ export default function Checkout({
                     'Enregistrement…'
                   ) : (
                     <>
-                      Commander <WhatsAppMark />
+                      {t('product.commander')} <WhatsAppMark />
                     </>
                   )}
                 </button>

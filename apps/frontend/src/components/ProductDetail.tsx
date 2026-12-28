@@ -365,7 +365,7 @@ export default function ProductDetail({
                 {inCart ? t('product.removeFromCart') : t('product.addToCart')}
               </button>
               <button className="product__buy" type="button" onClick={handleBuy}>
-                Commander <WhatsAppMark />
+                {t('product.commander')} <WhatsAppMark />
               </button>
             </div>
 
