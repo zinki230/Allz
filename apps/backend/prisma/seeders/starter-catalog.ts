@@ -153,7 +153,9 @@ async function seedStarterCatalog() {
       created += 1;
     }
 
-    console.log(`Starter catalog: ${created} drafts created, ${skipped} existing products skipped.`);
+    console.log(
+      `Starter catalog: ${created} drafts created, ${skipped} existing products skipped.`,
+    );
   } finally {
     await prisma.$disconnect();
   }

@@ -240,7 +240,9 @@ async function seedWomenFlyerCatalog() {
       created += 1;
     }
 
-    console.log(`Women flyer catalog: ${created} drafts created, ${skipped} existing products skipped.`);
+    console.log(
+      `Women flyer catalog: ${created} drafts created, ${skipped} existing products skipped.`,
+    );
   } finally {
     await prisma.$disconnect();
   }

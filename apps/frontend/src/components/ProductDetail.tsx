@@ -392,11 +392,36 @@ export default function ProductDetail({
       </main>
 
       {imageOpen ? (
-        <div className="image-modal" role="dialog" aria-modal="true" onClick={() => setImageOpen(false)}>
+        <div
+          className="image-modal"
+          role="dialog"
+          aria-modal="true"
+          onClick={() => setImageOpen(false)}
+        >
           <div className="image-modal__bar">
-            <button type="button" onClick={(e) => { e.stopPropagation(); setZoom((z) => Math.max(1, z - 0.25)); }} aria-label="Zoom arrière">−</button>
-            <button type="button" onClick={(e) => { e.stopPropagation(); setZoom((z) => Math.min(4, z + 0.25)); }} aria-label="Zoom avant">+</button>
-            <button type="button" onClick={() => setImageOpen(false)} aria-label="Fermer">×</button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoom((z) => Math.max(1, z - 0.25));
+              }}
+              aria-label="Zoom arrière"
+            >
+              −
+            </button>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setZoom((z) => Math.min(4, z + 0.25));
+              }}
+              aria-label="Zoom avant"
+            >
+              +
+            </button>
+            <button type="button" onClick={() => setImageOpen(false)} aria-label="Fermer">
+              ×
+            </button>
           </div>
           <img
             className="image-modal__img"

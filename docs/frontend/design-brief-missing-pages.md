@@ -21,16 +21,16 @@ Le catalogue, les comptes, le panier et le paiement ne sont pas entièrement rel
 
 ## Priorité 1 — parcours client à concevoir
 
-| Écran / route proposée | Écrans et états à livrer |
-| --- | --- |
-| Favoris — `/favoris` | Liste, état vide, suppression d’un favori, produit indisponible, accès invité qui renvoie vers la connexion. Le cœur existe sur les cartes produit, mais la page de liste n’existe pas. |
-| Espace client — `/compte` | Tableau de bord client, résumé du compte, accès aux commandes, adresses et profil, état sans commande, session expirée / reconnexion. |
-| Profil — `/compte/profil` | Consultation et modification du nom, e-mail et téléphone, confirmation de changement d’e-mail, erreurs de validation, sauvegarde réussie. |
-| Adresses — `/compte/adresses` | Liste, adresse par défaut, ajout, modification, suppression avec confirmation, validation de zone de livraison. |
-| Commandes — `/compte/commandes` et `/compte/commandes/[id]` | Historique, filtres par statut, détail d’une commande, articles, total, paiement, adresse, étapes de préparation et de livraison, commande annulée/échouée. |
-| Suivi de livraison — intégré au détail de commande | Progression (confirmée, préparation, remise au livreur, en cours, livrée), informations du livreur si disponibles, retard ou échec de livraison. |
-| Mot de passe oublié — `/mot-de-passe-oublie` | Saisie e-mail, confirmation d’envoi, e-mail inconnu traité sans révélation, erreurs et possibilité de renvoyer. Le lien existe dans la connexion, mais la page manque. |
-| Réinitialisation — `/reinitialiser-mot-de-passe` | Nouveau mot de passe, confirmation, lien expiré/invalide et confirmation de changement réussi. |
+| Écran / route proposée                                      | Écrans et états à livrer                                                                                                                                                                |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Favoris — `/favoris`                                        | Liste, état vide, suppression d’un favori, produit indisponible, accès invité qui renvoie vers la connexion. Le cœur existe sur les cartes produit, mais la page de liste n’existe pas. |
+| Espace client — `/compte`                                   | Tableau de bord client, résumé du compte, accès aux commandes, adresses et profil, état sans commande, session expirée / reconnexion.                                                   |
+| Profil — `/compte/profil`                                   | Consultation et modification du nom, e-mail et téléphone, confirmation de changement d’e-mail, erreurs de validation, sauvegarde réussie.                                               |
+| Adresses — `/compte/adresses`                               | Liste, adresse par défaut, ajout, modification, suppression avec confirmation, validation de zone de livraison.                                                                         |
+| Commandes — `/compte/commandes` et `/compte/commandes/[id]` | Historique, filtres par statut, détail d’une commande, articles, total, paiement, adresse, étapes de préparation et de livraison, commande annulée/échouée.                             |
+| Suivi de livraison — intégré au détail de commande          | Progression (confirmée, préparation, remise au livreur, en cours, livrée), informations du livreur si disponibles, retard ou échec de livraison.                                        |
+| Mot de passe oublié — `/mot-de-passe-oublie`                | Saisie e-mail, confirmation d’envoi, e-mail inconnu traité sans révélation, erreurs et possibilité de renvoyer. Le lien existe dans la connexion, mais la page manque.                  |
+| Réinitialisation — `/reinitialiser-mot-de-passe`            | Nouveau mot de passe, confirmation, lien expiré/invalide et confirmation de changement réussi.                                                                                          |
 
 ### Tunnel de commande : états à compléter
 
