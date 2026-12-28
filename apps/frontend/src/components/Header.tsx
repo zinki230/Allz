@@ -57,6 +57,7 @@ export default function Header({
   const { socials } = useSiteContent();
   const [localQuery, setLocalQuery] = useState(initialQuery);
   const [hidden, setHidden] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const value = query ?? localQuery;
 
   // La barre de navigation se masque au défilement vers le bas et revient vers le haut.
@@ -73,6 +74,16 @@ export default function Header({
     return () => window.removeEventListener('scroll', onScroll);
   }, [variant]);
 
+  useEffect(() => {
+    if (variant !== 'shop') return;
+    function onScroll() {
+      setScrolled(window.scrollY > 24);
+    }
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [variant]);
+
   function handleQueryChange(next: string) {
     if (query === undefined) setLocalQuery(next);
     onQueryChange?.(next);
@@ -82,7 +93,7 @@ export default function Header({
     return (
       <>
         <AnnouncementBar />
-        <header className="header">
+        <header className={`header${scrolled ? ' header--scrolled' : ''}`}>
           <div className="wrap header__inner">
             <Link className="brand" href="/">
               <img className="brand__mark" src="/images/logo.png" alt="" width={57} height={57} />

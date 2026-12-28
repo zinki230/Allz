@@ -7808,6 +7808,24 @@ html {
   backdrop-filter: blur(8px);
 }
 
+/* En défilement, seul la barre de recherche reste visible dans l'en-tête boutique. */
+.header.header--scrolled .brand,
+.header.header--scrolled .lang-switcher,
+.header.header--scrolled .pill-link,
+.header.header--scrolled .avatar {
+  display: none;
+}
+
+.header.header--scrolled .shop-bar {
+  width: 100%;
+  margin-left: 0;
+  flex-wrap: nowrap;
+}
+
+.header.header--scrolled .search {
+  width: 100%;
+}
+
 .home-search-wrap {
   position: sticky;
   top: 0;
