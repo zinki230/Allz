@@ -91,6 +91,11 @@ const fr = {
   'product.promoText':
     'Découvrez notre sélection de chaussures et profitez de 15 % de réduction pour tout achat supérieur à 50 000 FCFA. Faites-vous plaisir avec vos modèles préférés tout en réalisant des économies !',
   'product.pickSize': 'Choisissez une pointure.',
+  'product.sizeDialogTitle': 'Choisissez votre pointure',
+  'product.sizeDialogText': 'Sélectionnez une pointure avant de poursuivre votre commande.',
+  'product.sizeDialogConfirm': 'Confirmer la pointure',
+  'product.sizeDialogClose': 'Fermer la fenêtre',
+  'product.sizeDialogUnavailable': 'Aucune pointure disponible pour ce produit.',
   'product.loginToBuy': 'Connectez-vous à votre compte pour acheter.',
   'product.notFound': "Ce produit n'existe pas ou n'est plus disponible.",
   'product.rating': 'Note',
@@ -395,6 +400,11 @@ const en: Record<MessageKey, string> = {
   'product.promoText':
     'Browse our shoe selection and get 15% off any order over 50,000 FCFA. Treat yourself to your favourite models while saving money!',
   'product.pickSize': 'Please choose a size.',
+  'product.sizeDialogTitle': 'Choose your size',
+  'product.sizeDialogText': 'Select a size before continuing with your order.',
+  'product.sizeDialogConfirm': 'Confirm size',
+  'product.sizeDialogClose': 'Close dialog',
+  'product.sizeDialogUnavailable': 'No sizes are available for this product.',
   'product.loginToBuy': 'Log in to your account to buy.',
   'product.notFound': 'This product does not exist or is no longer available.',
   'product.rating': 'Rating',

@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import CertifiedBadge from '@/components/CertifiedBadge';
 import ProductCard from '@/components/ProductCard';
+import SizePickerDialog from '@/components/SizePickerDialog';
 import { useAuth } from '@/components/AuthProvider';
 import WhatsAppMark from '@/components/WhatsAppMark';
 import { useLocale } from '@/components/LocaleProvider';
@@ -33,6 +34,7 @@ export default function ProductDetail({
   const [imageOpen, setImageOpen] = useState(false);
   const [zoom, setZoom] = useState(1);
   const [size, setSize] = useState<number | null>(null);
+  const [sizeAction, setSizeAction] = useState<'add' | 'buy' | null>(null);
   const [quantity, setQuantity] = useState(1);
   const [error, setError] = useState<string | null>(null);
   const [shared, setShared] = useState(false);
@@ -40,15 +42,6 @@ export default function ProductDetail({
   const relatedRef = useRef<HTMLElement | null>(null);
 
   const description = product.description?.[locale] ?? product.description?.fr ?? '';
-
-  function requireSize(): number | null {
-    if (size === null) {
-      setError(t('product.pickSize'));
-      return null;
-    }
-    setError(null);
-    return size;
-  }
 
   /** L'achat est réservé aux comptes : sans session, on passe par la connexion. */
   function requireAccount(): boolean {
@@ -59,26 +52,41 @@ export default function ProductDetail({
   }
 
   function handleAdd() {
-    if (!requireAccount()) return;
     if (inCart) {
+      if (!requireAccount()) return;
       removeProductFromCart(product.id);
       setError(null);
       return;
     }
-    const chosen = requireSize();
-    if (chosen === null) return;
+    if (size === null) {
+      setSizeAction('add');
+      return;
+    }
+    addChosen(size);
+  }
+
+  function addChosen(chosen: number) {
+    if (!requireAccount()) return;
+    setError(null);
     const variantId = product.variantIds?.[String(chosen)];
     if (process.env.NEXT_PUBLIC_API_BASE_URL && !variantId) {
-      setError(t('product.pickSize'));
+      setError(t('product.sizeDialogUnavailable'));
       return;
     }
     addToCart(product.id, chosen, quantity, variantId);
   }
 
   function handleBuy() {
-    const chosen = requireSize();
-    if (chosen === null) return;
+    if (size === null) {
+      setSizeAction('buy');
+      return;
+    }
+    buyChosen(size);
+  }
+
+  function buyChosen(chosen: number) {
     if (!requireAccount()) return;
+    setError(null);
     const variantId = product.variantIds?.[String(chosen)];
     if (!variantId) {
       setError('Cette pointure n’est pas disponible à la commande.');
@@ -410,6 +418,9 @@ export default function ProductDetail({
                   tier={item.tier}
                   compact
                   href={`/produit/${item.id}`}
+                  productId={item.id}
+                  sizes={item.sizes}
+                  variantIds={item.variantIds}
                 />
               ))}
               <Link className="product__more" href="/boutique">
@@ -423,6 +434,19 @@ export default function ProductDetail({
         ) : null}
       </main>
 
+      {sizeAction ? (
+        <SizePickerDialog
+          sizes={product.sizes}
+          onClose={() => setSizeAction(null)}
+          onConfirm={(chosen) => {
+            const action = sizeAction;
+            setSize(chosen);
+            setSizeAction(null);
+            if (action === 'add') addChosen(chosen);
+            else buyChosen(chosen);
+          }}
+        />
+      ) : null}
       {imageOpen ? (
         <div
           className="image-modal"

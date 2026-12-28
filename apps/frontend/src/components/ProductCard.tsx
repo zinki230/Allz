@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import CertifiedBadge from '@/components/CertifiedBadge';
 import { useLocale } from '@/components/LocaleProvider';
 import { toggleFavorite, useIsFavorite } from '@/lib/favorites';
 import { addToCart } from '@/lib/cart';
+import SizePickerDialog from '@/components/SizePickerDialog';
 
 type ProductCardProps = {
   name: string;
@@ -24,6 +26,7 @@ type ProductCardProps = {
   /** Identifiant produit pour l'ajout rapide au panier. */
   productId?: string;
   sizes?: number[];
+  variantIds?: Record<string, string> | undefined;
 };
 
 export default function ProductCard({
@@ -40,11 +43,13 @@ export default function ProductCard({
   compact = false,
   productId,
   sizes,
+  variantIds,
 }: ProductCardProps) {
   const { t } = useLocale();
   const { user } = useAuth();
   const router = useRouter();
   const favorite = useIsFavorite(name);
+  const [sizePickerOpen, setSizePickerOpen] = useState(false);
   const Heading = headingLevel;
 
   function handleFavorite() {
@@ -55,6 +60,26 @@ export default function ProductCard({
       return;
     }
     toggleFavorite(name);
+  }
+
+  function handleQuickAdd() {
+    if (productId && sizes?.length) setSizePickerOpen(true);
+    else if (href) router.push(href);
+  }
+
+  function confirmQuickAdd(size: number) {
+    setSizePickerOpen(false);
+    if (!user) {
+      const target = `${window.location.pathname}${window.location.search}`;
+      router.push(`/connexion?next=${encodeURIComponent(target)}`);
+      return;
+    }
+    const variantId = variantIds?.[String(size)];
+    if (process.env.NEXT_PUBLIC_API_BASE_URL && !variantId) {
+      if (href) router.push(href);
+      return;
+    }
+    if (productId) addToCart(productId, size, 1, variantId);
   }
 
   return (
@@ -124,18 +149,7 @@ export default function ProductCard({
                 <path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7" />
               </svg>
             </button>
-            <button
-              type="button"
-              aria-label="Ajouter au panier"
-              onClick={() => {
-                if (!user) {
-                  const target = `${window.location.pathname}${window.location.search}`;
-                  router.push(`/connexion?next=${encodeURIComponent(target)}`);
-                  return;
-                }
-                if (productId && sizes?.length) addToCart(productId, sizes[0] as number, 1);
-              }}
-            >
+            <button type="button" aria-label="Ajouter au panier" onClick={handleQuickAdd}>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -207,6 +221,13 @@ export default function ProductCard({
           </p>
         </>
       )}
+      {sizePickerOpen && sizes ? (
+        <SizePickerDialog
+          sizes={sizes}
+          onClose={() => setSizePickerOpen(false)}
+          onConfirm={confirmQuickAdd}
+        />
+      ) : null}
     </article>
   );
 }

@@ -361,6 +361,7 @@ export default function Shop({
                   compact
                   productId={product.id}
                   sizes={product.sizes}
+                  variantIds={product.variantIds}
                   href={`/produit/${product.id}`}
                 />
               ))

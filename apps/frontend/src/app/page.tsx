@@ -263,6 +263,7 @@ export default function HomePage() {
                 compact
                 productId={product.id}
                 sizes={product.sizes}
+                variantIds={product.variantIds}
                 href={`/produit/${product.id}`}
               />
             ))}
