@@ -3970,7 +3970,9 @@ html {
 
 .tabbar {
   display: none;
-  transition: transform 0.25s ease;
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
 }
 
 .tabbar.tabbar--hidden {
@@ -4369,6 +4371,9 @@ html {
     box-shadow: none;
     backdrop-filter: none;
     transform: translateX(-50%);
+    transition:
+      transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+      bottom 0.4s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .product__actions .product__add {
@@ -7794,6 +7799,15 @@ html {
   backdrop-filter: blur(8px);
 }
 
+.product-page .header,
+.cart-page .header {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+}
+
 .home-search-wrap {
   position: sticky;
   top: 0;
@@ -7873,4 +7887,8 @@ html {
   .home-mobile-head.is-search-fixed {
     padding-top: 62px;
   }
+}
+
+body:has(.tabbar.tabbar--hidden) .product__actions {
+  bottom: calc(14px + env(safe-area-inset-bottom));
 }
