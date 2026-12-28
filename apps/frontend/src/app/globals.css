@@ -174,11 +174,17 @@ body::before {
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: url('/images/background.png');
+  background-image: url('/images/background-optimized-v1-1280.webp');
   background-repeat: no-repeat;
   background-position: center top;
   background-size: cover;
   opacity: 0.55;
+}
+
+@media (max-width: 700px) {
+  body::before {
+    background-image: url('/images/background-optimized-v1-640.webp');
+  }
 }
 
 img {
@@ -639,6 +645,12 @@ input {
   height: 100%;
   object-fit: cover;
   display: block;
+}
+
+.hero__slide picture {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .hero__scrim {
@@ -1810,11 +1822,21 @@ input {
 }
 
 .auth--login {
-  background-image: url('/images/auth-login-bg.png');
+  background-image: url('/images/auth-login-bg-optimized-v1-1280.webp');
 }
 
 .auth--signup {
-  background-image: url('/images/auth-signup-bg.png');
+  background-image: url('/images/auth-signup-bg-optimized-v1-1280.webp');
+}
+
+@media (max-width: 700px) {
+  .auth--login {
+    background-image: url('/images/auth-login-bg-optimized-v1-640.webp');
+  }
+
+  .auth--signup {
+    background-image: url('/images/auth-signup-bg-optimized-v1-640.webp');
+  }
 }
 
 .auth__scrim {

@@ -6,6 +6,33 @@ import { useLocale } from '@/components/LocaleProvider';
 import type { HeroSlide } from '@/lib/catalog';
 
 const DURATION = 900;
+const optimizedHeroes: Record<string, string> = {
+  '/images/hero-bg.png': 'hero-bg',
+  '/images/hero-bg-2.png': 'hero-bg-2',
+  '/images/hero-bg-3.png': 'hero-bg-3',
+};
+
+function HeroImage({ image, priority = false }: { image: string; priority?: boolean }) {
+  const name = optimizedHeroes[image];
+  if (!name)
+    return <img src={image} alt="" decoding="async" fetchPriority={priority ? 'high' : 'low'} />;
+  const base = `/images/${name}-optimized-v1`;
+  return (
+    <picture>
+      <source
+        type="image/webp"
+        srcSet={`${base}-640.webp 640w, ${base}-1024.webp 1024w, ${base}-1487.webp 1487w`}
+        sizes="(max-width: 700px) 100vh, 100vw"
+      />
+      <img
+        src={`${base}-1024.webp`}
+        alt=""
+        decoding="async"
+        fetchPriority={priority ? 'high' : 'low'}
+      />
+    </picture>
+  );
+}
 
 export default function HeroCarousel({
   slides,
@@ -21,6 +48,7 @@ export default function HeroCarousel({
   const [pos, setPos] = useState(0);
   const [animate, setAnimate] = useState(true);
   const [cycle, setCycle] = useState(0);
+  const [loaded, setLoaded] = useState<number[]>([0]);
   const posRef = useRef(0);
   const touchStart = useRef<number | null>(null);
 
@@ -80,6 +108,16 @@ export default function HeroCarousel({
     if (posRef.current >= real) goToPos(0, false);
   }, [goToPos, real]);
 
+  // Charge la prochaine bannière après le rendu initial, puis au fil du défilement.
+  useEffect(() => {
+    if (real < 2) return;
+    const nextIndex = (pos + 1) % real;
+    const timer = window.setTimeout(() => {
+      setLoaded((previous) => (previous.includes(nextIndex) ? previous : [...previous, nextIndex]));
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [pos, real]);
+
   if (!real) return null;
   const shown = pos >= real ? 0 : pos;
   const current = slides[shown] ?? slides[0];
@@ -116,17 +154,14 @@ export default function HeroCarousel({
         >
           {slides.map((slide, index) => (
             <div className={`hero__slide${index === shown ? ' is-active' : ''}`} key={index}>
-              <img
-                src={slide.image}
-                alt=""
-                decoding="async"
-                fetchPriority={index === 0 ? 'high' : 'auto'}
-              />
+              {index === shown || loaded.includes(index) ? (
+                <HeroImage image={slide.image} priority={index === 0} />
+              ) : null}
             </div>
           ))}
           {real > 1 ? (
             <div className="hero__slide" aria-hidden="true">
-              <img src={slides[0]?.image ?? ''} alt="" decoding="async" />
+              <HeroImage image={slides[0]?.image ?? ''} />
             </div>
           ) : null}
         </div>
