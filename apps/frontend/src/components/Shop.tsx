@@ -362,6 +362,7 @@ export default function Shop({
                   productId={product.id}
                   sizes={product.sizes}
                   variantIds={product.variantIds}
+                  hasColors={Boolean(product.colorVariants?.length)}
                   href={`/produit/${product.id}`}
                 />
               ))

@@ -12,7 +12,7 @@ import {
   Min,
   ValidateNested,
 } from 'class-validator';
-import { CreateProductImageDto } from './create-product.dto';
+import { CreateProductImageDto, CreateVariantDto } from './create-product.dto';
 import { ProductTier } from '../../../generated/prisma/client';
 
 export class UpdateProductDto {
@@ -62,4 +62,11 @@ export class UpdateProductDto {
   @ValidateNested({ each: true })
   @Type(() => CreateProductImageDto)
   images?: CreateProductImageDto[];
+
+  @ApiPropertyOptional({ type: [CreateVariantDto] })
+  @IsOptional()
+  @IsArray()
+  @ValidateNested({ each: true })
+  @Type(() => CreateVariantDto)
+  variants?: CreateVariantDto[];
 }

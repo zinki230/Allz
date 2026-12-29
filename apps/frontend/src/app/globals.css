@@ -3560,28 +3560,62 @@ input {
     margin-left: 0;
   }
 
-  /* Boutique mobile : en-tête épuré, barre de recherche pleine largeur,
-     icône de filtre intégrée, grille 2 colonnes. */
-  .shop .brand,
-  .shop .lang-switcher,
-  .shop .pill-link,
-  .shop .avatar {
+  /* Mobile : logo, favoris, panier et compte partagent la première ligne.
+     La recherche occupe la ligne suivante sur la boutique. */
+  .shop .brand {
+    display: flex;
+    flex: 0 0 auto;
+    order: 0;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .shop .brand__mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  .shop .brand__name {
+    font-size: 1.25rem;
+  }
+
+  .shop .lang-switcher {
     display: none;
   }
 
   .shop .header__inner {
-    padding-block: 12px;
-    gap: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    padding-block: 10px;
+    gap: 10px 7px;
   }
 
   .shop .shop-bar {
-    width: 100%;
-    margin-left: 0;
-    flex-wrap: nowrap;
+    display: contents;
+  }
+
+  .shop .pill-link,
+  .shop .avatar {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    flex: 0 0 auto;
+    order: 0;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .shop .pill-link__label {
+    display: none;
   }
 
   .shop .search {
     width: 100%;
+    flex: 1 0 100%;
+    order: 1;
     height: 48px;
     border-radius: 16px;
     border-color: transparent;

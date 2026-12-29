@@ -718,6 +718,8 @@ export interface components {
     CreateProductImageDto: {
       url: string;
       altText?: string;
+      colorName?: string;
+      colorHex?: string;
     };
     CreateProductDto: {
       slug: string;
@@ -746,6 +748,7 @@ export interface components {
       tier?: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
       categoryIds?: string[];
       images?: components['schemas']['CreateProductImageDto'][];
+      variants?: components['schemas']['CreateVariantDto'][];
     };
     OrderLineDto: {
       /** Format: uuid */

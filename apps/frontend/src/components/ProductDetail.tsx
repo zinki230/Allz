@@ -30,7 +30,13 @@ export default function ProductDetail({
   const cartLines = useCart();
   const inCart = cartLines.some((line) => line.productId === product.id);
 
-  const gallery = product.gallery?.length ? product.gallery : [product.image];
+  const fallbackGallery = product.gallery?.length ? product.gallery : [product.image];
+  const colorVariants = product.colorVariants ?? [];
+  const [selectedColor, setSelectedColor] = useState<string | null>(colorVariants[0]?.name ?? null);
+  const selectedColorVariant = colorVariants.find((color) => color.name === selectedColor);
+  const gallery = selectedColorVariant?.images.length
+    ? selectedColorVariant.images
+    : fallbackGallery;
   const [index, setIndex] = useState(0);
   const [imageRatio, setImageRatio] = useState(1);
   const [imageOpen, setImageOpen] = useState(false);
@@ -50,6 +56,19 @@ export default function ProductDetail({
     if (!track) return;
     setIndex(next);
     track.scrollTo({ left: next * track.clientWidth, behavior: 'auto' });
+  }
+
+  function selectColor(color: string) {
+    setSelectedColor(color);
+    setIndex(0);
+    galleryTrack.current?.scrollTo({ left: 0, behavior: 'auto' });
+  }
+
+  function selectedVariantId(sizeValue: number) {
+    const colorKey = selectedColor?.toLocaleLowerCase();
+    if (colorKey && colorVariants.length > 0)
+      return product.variantIdsByColor?.[colorKey]?.[String(sizeValue)];
+    return product.variantIds?.[String(sizeValue)];
   }
 
   /** L'achat est réservé aux comptes : sans session, on passe par la connexion. */
@@ -77,12 +96,12 @@ export default function ProductDetail({
   function addChosen(chosen: number) {
     if (!requireAccount()) return;
     setError(null);
-    const variantId = product.variantIds?.[String(chosen)];
+    const variantId = selectedVariantId(chosen);
     if (process.env.NEXT_PUBLIC_API_BASE_URL && !variantId) {
       setError(t('product.sizeDialogUnavailable'));
       return;
     }
-    addToCart(product.id, chosen, quantity, variantId);
+    addToCart(product.id, chosen, quantity, variantId, selectedColor ?? undefined);
   }
 
   function handleBuy() {
@@ -96,18 +115,20 @@ export default function ProductDetail({
   function buyChosen(chosen: number) {
     if (!requireAccount()) return;
     setError(null);
-    const variantId = product.variantIds?.[String(chosen)];
+    const variantId = selectedVariantId(chosen);
     if (!variantId) {
       setError('Cette pointure n’est pas disponible à la commande.');
       return;
     }
-    if (!inCart) addToCart(product.id, chosen, quantity, variantId);
+    if (!cartLines.some((line) => line.variantId === variantId))
+      addToCart(product.id, chosen, quantity, variantId, selectedColor ?? undefined);
     const params = new URLSearchParams({
       productId: product.id,
       variantId,
       size: String(chosen),
       quantity: String(quantity),
     });
+    if (selectedColor) params.set('color', selectedColor);
     router.push(`/commande?${params.toString()}`);
   }
 
@@ -242,6 +263,27 @@ export default function ProductDetail({
                 </div>
               )}
             </div>
+            {colorVariants.length > 0 && (
+              <div className="product__color-picker" role="group" aria-label={t('product.color')}>
+                <span className="product__color-label">
+                  {t('product.color')} <strong>{selectedColor}</strong>
+                </span>
+                <div className="product__color-options">
+                  {colorVariants.map((color) => (
+                    <button
+                      key={color.name}
+                      type="button"
+                      className="product__color-swatch"
+                      aria-label={color.name}
+                      aria-pressed={selectedColor === color.name}
+                      onClick={() => selectColor(color.name)}
+                    >
+                      <span style={{ backgroundColor: color.hex }} />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             {gallery.length > 1 && (
               <div
                 className="product__thumbnails"
@@ -461,6 +503,7 @@ export default function ProductDetail({
                   productId={item.id}
                   sizes={item.sizes}
                   variantIds={item.variantIds}
+                  hasColors={Boolean(item.colorVariants?.length)}
                 />
               ))}
               <Link className="product__more" href="/boutique">

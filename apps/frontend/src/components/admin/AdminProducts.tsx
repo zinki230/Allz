@@ -16,7 +16,12 @@ type Product = {
   currency: string;
   isFeatured: boolean;
   tier: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
-  images: Array<{ url: string; altText: string | null }>;
+  images: Array<{
+    url: string;
+    altText: string | null;
+    colorName: string | null;
+    colorHex: string | null;
+  }>;
   categories: Array<{ category: { id: string; name: string } }>;
   variants: Array<{
     id: string;
@@ -28,6 +33,7 @@ type Product = {
   }>;
 };
 type Category = { id: string; name: string; slug: string };
+type ColorDraft = { name: string; hex: string; files: File[]; previews: string[] };
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
@@ -51,6 +57,7 @@ export default function AdminProducts() {
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [keepCurrentImages, setKeepCurrentImages] = useState(true);
+  const [colorDrafts, setColorDrafts] = useState<ColorDraft[]>([]);
   const [draft, setDraft] = useState({
     name: '',
     slug: '',
@@ -114,10 +121,18 @@ export default function AdminProducts() {
     setCreating(true);
     setError('');
     try {
-      let uploadedImageUrls: string[] = [];
+      const uploadedImages: Array<{
+        url: string;
+        colorName?: string;
+        colorHex?: string;
+      }> = [];
+      const retainedImageCount = keepCurrentImages ? (editing?.images.length ?? 0) : 0;
+      const selectedImageCount =
+        imageFiles.length + colorDrafts.reduce((sum, group) => sum + group.files.length, 0);
+      if (retainedImageCount + selectedImageCount > 8) {
+        throw new Error('Un produit peut contenir au maximum 8 images au total.');
+      }
       if (imageFiles.length) {
-        if (imageFiles.length + (keepCurrentImages ? (editing?.images.length ?? 0) : 0) > 8)
-          throw new Error('Un produit peut contenir au maximum 8 images.');
         if (imageFiles.some((file) => file.size > 5 * 1024 * 1024))
           throw new Error('Chaque image doit faire 5 Mo maximum.');
         const formData = new FormData();
@@ -132,8 +147,63 @@ export default function AdminProducts() {
             'Téléversement refusé. Choisissez jusqu’à 8 images JPEG, PNG, WebP ou AVIF de 5 Mo maximum chacune.',
           );
         const uploaded = (await uploadResponse.json()) as { urls: string[] };
-        uploadedImageUrls = uploaded.urls.map((url) => new URL(url, API).toString());
+        uploadedImages.push(...uploaded.urls.map((url) => ({ url: new URL(url, API).toString() })));
       }
+      for (const group of colorDrafts) {
+        if (!group.name.trim() || !/^#[0-9a-f]{6}$/i.test(group.hex)) {
+          throw new Error('Renseignez le nom et la couleur hexadécimale de chaque coloris.');
+        }
+        if (group.files.some((file) => file.size > 5 * 1024 * 1024))
+          throw new Error('Chaque image doit faire 5 Mo maximum.');
+        const hasSavedImages = Boolean(
+          editing?.images.some((image) => image.colorName === group.name.trim()),
+        );
+        if (!group.files.length && (!editing || !hasSavedImages))
+          throw new Error(`Ajoutez au moins une image pour le coloris ${group.name}.`);
+        if (!group.files.length) continue;
+        const formData = new FormData();
+        group.files.forEach((file) => formData.append('files', file));
+        const response = await fetch(`${API}/admin/products/images`, {
+          method: 'POST',
+          headers: { authorization: `Bearer ${token}` },
+          body: formData,
+        });
+        if (!response.ok) throw new Error(`Téléversement refusé pour le coloris ${group.name}.`);
+        const uploaded = (await response.json()) as { urls: string[] };
+        uploadedImages.push(
+          ...uploaded.urls.map((url) => ({
+            url: new URL(url, API).toString(),
+            colorName: group.name.trim(),
+            colorHex: group.hex.toUpperCase(),
+          })),
+        );
+      }
+      const colorSlug = (value: string) =>
+        value
+          .normalize('NFD')
+          .replace(/[\u0300-\u036f]/g, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '');
+      const variants = sizes.flatMap((shoeSize) =>
+        colorDrafts.length
+          ? colorDrafts.map((group) => ({
+              sku: `${slug}-${colorSlug(group.name)}-${shoeSize}`.toUpperCase().slice(0, 100),
+              name: `${group.name.trim()} · pointure ${shoeSize}`,
+              attributes: {
+                size: shoeSize,
+                color: group.name.trim(),
+                colorHex: group.hex.toUpperCase(),
+              },
+            }))
+          : [
+              {
+                sku: `${slug}-${shoeSize}`.toUpperCase().slice(0, 100),
+                name: `Pointure ${shoeSize}`,
+                attributes: { size: shoeSize },
+              },
+            ],
+      );
       const response = await fetch(editing ? `${API}/products/${editing.id}` : `${API}/products`, {
         method: editing ? 'PATCH' : 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -144,20 +214,15 @@ export default function AdminProducts() {
           tier: draft.tier,
           ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
           ...(draft.categoryId ? { categoryIds: [draft.categoryId] } : {}),
-          ...(!editing
-            ? {
-                variants: sizes.map((size) => ({
-                  sku: `${slug}-${size}`.toUpperCase().slice(0, 100),
-                  name: `Pointure ${size}`,
-                  attributes: { size },
-                })),
-              }
-            : {}),
-          ...(uploadedImageUrls.length
+          variants,
+          ...(uploadedImages.length || (editing && !keepCurrentImages)
             ? {
                 images: [
                   ...(keepCurrentImages ? (editing?.images ?? []) : []),
-                  ...uploadedImageUrls.map((url) => ({ url, altText: draft.name.trim() })),
+                  ...uploadedImages.map((image) => ({
+                    ...image,
+                    altText: draft.name.trim(),
+                  })),
                 ],
               }
             : {}),
@@ -183,6 +248,7 @@ export default function AdminProducts() {
       setImageFiles([]);
       setImagePreviews([]);
       setKeepCurrentImages(true);
+      setColorDrafts([]);
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
@@ -230,6 +296,30 @@ export default function AdminProducts() {
     setImageFiles([]);
     setImagePreviews([]);
     setKeepCurrentImages(true);
+    const existingColors = new Map<string, { name: string; hex: string }>();
+    for (const image of product.images) {
+      if (image.colorName) {
+        existingColors.set(image.colorName, {
+          name: image.colorName,
+          hex: image.colorHex ?? '#808080',
+        });
+      }
+    }
+    for (const variant of product.variants) {
+      const attributes =
+        variant.attributes && typeof variant.attributes === 'object'
+          ? (variant.attributes as Record<string, unknown>)
+          : {};
+      if (typeof attributes.color === 'string') {
+        existingColors.set(attributes.color, {
+          name: attributes.color,
+          hex: typeof attributes.colorHex === 'string' ? attributes.colorHex : '#808080',
+        });
+      }
+    }
+    setColorDrafts(
+      [...existingColors.values()].map((color) => ({ ...color, files: [], previews: [] })),
+    );
     setShowCreate(true);
   }
 
@@ -303,6 +393,7 @@ export default function AdminProducts() {
           });
           setImageFiles([]);
           setImagePreviews([]);
+          setColorDrafts([]);
           setKeepCurrentImages(false);
           setShowCreate(true);
         }}
@@ -723,8 +814,137 @@ export default function AdminProducts() {
                 {editing.variants.map((variant) => variant.name).join(', ') || 'aucune'}
               </p>
             )}
+            <section className="admin-field" aria-label="Coloris du produit">
+              <span>Coloris et images associées</span>
+              <p className="admin-sub">
+                Chaque coloris génère ses variantes de pointure. Sur la fiche, le client pourra
+                choisir une couleur puis parcourir ses photos.
+              </p>
+              {colorDrafts.map((group, groupIndex) => (
+                <fieldset className="admin-color-group" key={groupIndex}>
+                  <legend>Coloris {groupIndex + 1}</legend>
+                  <div className="admin-color-group__fields">
+                    <label className="admin-field">
+                      <span>Nom de la couleur</span>
+                      <input
+                        className="admin-input"
+                        value={group.name}
+                        placeholder="Ex. Rouge"
+                        onChange={(event) =>
+                          setColorDrafts((current) =>
+                            current.map((item, index) =>
+                              index === groupIndex ? { ...item, name: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <label className="admin-field admin-color-group__picker">
+                      <span>Nuance</span>
+                      <input
+                        type="color"
+                        value={group.hex}
+                        aria-label={`Nuance du coloris ${group.name || groupIndex + 1}`}
+                        onChange={(event) =>
+                          setColorDrafts((current) =>
+                            current.map((item, index) =>
+                              index === groupIndex ? { ...item, hex: event.target.value } : item,
+                            ),
+                          )
+                        }
+                      />
+                    </label>
+                    <button
+                      className="admin-btn admin-btn--ghost"
+                      type="button"
+                      onClick={() =>
+                        setColorDrafts((current) =>
+                          current.filter((_, index) => index !== groupIndex),
+                        )
+                      }
+                    >
+                      Retirer
+                    </button>
+                  </div>
+                  <label className="admin-field">
+                    <span>Photos de ce coloris (jusqu’à 8 images au total par produit)</span>
+                    <input
+                      className="admin-input"
+                      type="file"
+                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      multiple
+                      onChange={(event) => {
+                        const files = Array.from(event.target.files ?? []);
+                        setColorDrafts((current) =>
+                          current.map((item, index) =>
+                            index === groupIndex ? { ...item, files, previews: [] } : item,
+                          ),
+                        );
+                        void Promise.all(
+                          files.map(
+                            (file) =>
+                              new Promise<string>((resolve, reject) => {
+                                const reader = new FileReader();
+                                reader.onload = () => resolve(String(reader.result ?? ''));
+                                reader.onerror = () =>
+                                  reject(new Error('Lecture de l’image impossible.'));
+                                reader.readAsDataURL(file);
+                              }),
+                          ),
+                        )
+                          .then((previews) =>
+                            setColorDrafts((current) =>
+                              current.map((item, index) =>
+                                index === groupIndex ? { ...item, previews } : item,
+                              ),
+                            ),
+                          )
+                          .catch(() =>
+                            setError('Impossible de lire une des images sélectionnées.'),
+                          );
+                      }}
+                    />
+                  </label>
+                  <div className="admin-color-group__previews">
+                    {(keepCurrentImages
+                      ? (editing?.images ?? []).filter((image) => image.colorName === group.name)
+                      : []
+                    ).map((image, index) => (
+                      <img
+                        key={`${image.url}-${index}`}
+                        src={productImageSource(image.url)}
+                        alt={image.altText ?? group.name}
+                        width={80}
+                        height={80}
+                      />
+                    ))}
+                    {group.previews.map((preview, index) => (
+                      <img
+                        key={`${preview}-${index}`}
+                        src={preview}
+                        alt={`${group.name} ${index + 1}`}
+                        width={80}
+                        height={80}
+                      />
+                    ))}
+                  </div>
+                </fieldset>
+              ))}
+              <button
+                className="admin-btn admin-btn--ghost"
+                type="button"
+                onClick={() =>
+                  setColorDrafts((current) => [
+                    ...current,
+                    { name: '', hex: '#808080', files: [], previews: [] },
+                  ])
+                }
+              >
+                Ajouter un coloris
+              </button>
+            </section>
             <label className="admin-field">
-              <span>Images depuis mon appareil (8 maximum, 5 Mo par image)</span>
+              <span>Photos sans coloris spécifique (facultatif)</span>
               <input
                 className="admin-input"
                 type="file"

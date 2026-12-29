@@ -8,6 +8,7 @@ export type CartLine = {
   size: number;
   quantity: number;
   variantId?: string;
+  color?: string;
 };
 
 const CART_KEY = 'allz_cart';
@@ -85,6 +86,7 @@ function linesFromApi(cart: ApiCart): CartLine[] {
     const size = Number(
       attributes.size ?? attributes.pointure ?? item.variant.name.match(/\d+(?:\.\d+)?/)?.[0],
     );
+    const color = typeof attributes.color === 'string' ? attributes.color : undefined;
     return Number.isFinite(size)
       ? [
           {
@@ -92,6 +94,7 @@ function linesFromApi(cart: ApiCart): CartLine[] {
             size,
             quantity: item.quantity,
             variantId: item.variantId,
+            ...(color ? { color } : {}),
           },
         ]
       : [];
@@ -129,14 +132,36 @@ export function useCartCount(): number {
   return useCart().reduce((total, line) => total + line.quantity, 0);
 }
 
-export function addToCart(productId: string, size: number, quantity = 1, variantId?: string): void {
+export function addToCart(
+  productId: string,
+  size: number,
+  quantity = 1,
+  variantId?: string,
+  color?: string,
+): void {
   const lines = parse(snapshot());
-  const existing = lines.find((line) => line.productId === productId && line.size === size);
+  const existing = lines.find((line) =>
+    variantId && line.variantId
+      ? line.variantId === variantId
+      : line.productId === productId && line.size === size && line.color === color,
+  );
   if (existing) {
     existing.quantity = Math.min(99, existing.quantity + quantity);
     if (variantId) existing.variantId = variantId;
-  } else lines.push({ productId, size, quantity, ...(variantId ? { variantId } : {}) });
-  const saved = lines.find((line) => line.productId === productId && line.size === size)!;
+    if (color) existing.color = color;
+  } else
+    lines.push({
+      productId,
+      size,
+      quantity,
+      ...(variantId ? { variantId } : {}),
+      ...(color ? { color } : {}),
+    });
+  const saved = lines.find((line) =>
+    variantId
+      ? line.variantId === variantId
+      : line.productId === productId && line.size === size && line.color === color,
+  )!;
   write(lines);
   if (saved.variantId)
     void api(`/cart/items/${saved.variantId}`, 'PUT', { quantity: saved.quantity }).catch(
@@ -144,15 +169,21 @@ export function addToCart(productId: string, size: number, quantity = 1, variant
     );
 }
 
-export function setLineQuantity(productId: string, size: number, quantity: number): void {
-  const current = parse(snapshot()).find(
-    (line) => line.productId === productId && line.size === size,
-  );
+export function setLineQuantity(
+  productId: string,
+  size: number,
+  quantity: number,
+  variantId?: string,
+  color?: string,
+): void {
+  const matches = (line: CartLine) =>
+    variantId && line.variantId
+      ? line.variantId === variantId
+      : line.productId === productId && line.size === size && line.color === color;
+  const current = parse(snapshot()).find(matches);
   const next = parse(snapshot())
     .map((line) =>
-      line.productId === productId && line.size === size
-        ? { ...line, quantity: Math.max(0, Math.min(99, quantity)) }
-        : line,
+      matches(line) ? { ...line, quantity: Math.max(0, Math.min(99, quantity)) } : line,
     )
     .filter((line) => line.quantity > 0);
   write(next);
@@ -166,18 +197,25 @@ export function setLineQuantity(productId: string, size: number, quantity: numbe
   }
 }
 
-export function removeLine(productId: string, size: number): void {
-  const current = parse(snapshot()).find(
-    (line) => line.productId === productId && line.size === size,
-  );
-  write(parse(snapshot()).filter((line) => !(line.productId === productId && line.size === size)));
+export function removeLine(
+  productId: string,
+  size: number,
+  variantId?: string,
+  color?: string,
+): void {
+  const matches = (line: CartLine) =>
+    variantId && line.variantId
+      ? line.variantId === variantId
+      : line.productId === productId && line.size === size && line.color === color;
+  const current = parse(snapshot()).find(matches);
+  write(parse(snapshot()).filter((line) => !matches(line)));
   if (current?.variantId)
     void api(`/cart/items/${current.variantId}`, 'DELETE').catch(() => undefined);
 }
 
 export function removeProductFromCart(productId: string): void {
   for (const line of parse(snapshot()).filter((item) => item.productId === productId))
-    removeLine(line.productId, line.size);
+    removeLine(line.productId, line.size, line.variantId, line.color);
 }
 
 export function clearCart(): void {

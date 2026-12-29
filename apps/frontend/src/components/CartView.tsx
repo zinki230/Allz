@@ -41,8 +41,8 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
 
   function removeSelected() {
     for (const item of items) {
-      const key = `${item.productId}-${item.size}`;
-      if (selected.has(key)) removeLine(item.productId, item.size);
+      const key = `${item.productId}-${item.variantId ?? item.size}-${item.color ?? ''}`;
+      if (selected.has(key)) removeLine(item.productId, item.size, item.variantId, item.color);
     }
     setSelected(new Set());
     setSelecting(false);
@@ -95,7 +95,7 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
           <div className="cart__layout">
             <ul className="cart__list">
               {items.map((item) => {
-                const key = `${item.productId}-${item.size}`;
+                const key = `${item.productId}-${item.variantId ?? item.size}-${item.color ?? ''}`;
                 const isSelected = selected.has(key);
                 return (
                   <li
@@ -128,7 +128,13 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                     <span className="cart-line__media">
                       <img
                         className="cart-line__img"
-                        src={item.product.image}
+                        src={
+                          item.color
+                            ? (item.product.colorVariants?.find(
+                                (color) => color.name === item.color,
+                              )?.images[0] ?? item.product.image)
+                            : item.product.image
+                        }
                         alt={item.product.alt}
                         width={96}
                         height={96}
@@ -145,6 +151,11 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                       <p className="cart-line__meta cart-line__meta--size">
                         {t('product.size')} {item.size} × {item.quantity}
                       </p>
+                      {item.color ? (
+                        <p className="cart-line__meta">
+                          {t('product.color')} {item.color}
+                        </p>
+                      ) : null}
                       <div className="cart-line__price-row">
                         <p className="cart-line__price">
                           {formatCfa(item.product.priceCfa * item.quantity)}
@@ -165,7 +176,13 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                           type="button"
                           aria-label={`${t('cart.quantity', { name: item.product.name })} -`}
                           onClick={() =>
-                            setLineQuantity(item.productId, item.size, item.quantity - 1)
+                            setLineQuantity(
+                              item.productId,
+                              item.size,
+                              item.quantity - 1,
+                              item.variantId,
+                              item.color,
+                            )
                           }
                         >
                           −
@@ -175,7 +192,13 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                           type="button"
                           aria-label={`${t('cart.quantity', { name: item.product.name })} +`}
                           onClick={() =>
-                            setLineQuantity(item.productId, item.size, item.quantity + 1)
+                            setLineQuantity(
+                              item.productId,
+                              item.size,
+                              item.quantity + 1,
+                              item.variantId,
+                              item.color,
+                            )
                           }
                         >
                           +
@@ -185,7 +208,9 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                         type="button"
                         className="cart-line__remove"
                         aria-label={t('cart.remove', { name: item.product.name })}
-                        onClick={() => removeLine(item.productId, item.size)}
+                        onClick={() =>
+                          removeLine(item.productId, item.size, item.variantId, item.color)
+                        }
                       >
                         <svg
                           viewBox="0 0 24 24"

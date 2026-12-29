@@ -201,7 +201,10 @@ export class CatalogController {
         currency: true,
         isFeatured: true,
         tier: true,
-        images: { orderBy: { sortOrder: 'asc' }, select: { url: true, altText: true } },
+        images: {
+          orderBy: { sortOrder: 'asc' },
+          select: { url: true, altText: true, colorName: true, colorHex: true },
+        },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
           where: { isActive: true },
@@ -234,7 +237,7 @@ export class CatalogController {
         updatedAt: true,
         images: {
           orderBy: [{ isPrimary: 'desc' }, { sortOrder: 'asc' }],
-          select: { url: true, altText: true },
+          select: { url: true, altText: true, colorName: true, colorHex: true },
         },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
@@ -263,7 +266,10 @@ export class CatalogController {
         price: true,
         currency: true,
         tier: true,
-        images: { orderBy: { sortOrder: 'asc' }, select: { url: true, altText: true } },
+        images: {
+          orderBy: { sortOrder: 'asc' },
+          select: { url: true, altText: true, colorName: true, colorHex: true },
+        },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
           where: { isActive: true },
@@ -306,6 +312,8 @@ export class CatalogController {
                 create: body.images.map((image, index) => ({
                   url: image.url.trim(),
                   ...(image.altText ? { altText: image.altText.trim() } : {}),
+                  ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
+                  ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
                   sortOrder: index,
                   isPrimary: index === 0,
                 })),
@@ -360,9 +368,28 @@ export class CatalogController {
                 create: body.images.map((image, index) => ({
                   url: image.url.trim(),
                   ...(image.altText ? { altText: image.altText.trim() } : {}),
+                  ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
+                  ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
                   sortOrder: index,
                   isPrimary: index === 0,
                 })),
+              },
+            }
+          : {}),
+        ...(body.variants?.length
+          ? {
+              variants: {
+                createMany: {
+                  data: body.variants.map((variant) => ({
+                    sku: variant.sku.trim(),
+                    name: variant.name.trim(),
+                    ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
+                    ...(variant.priceOverride !== undefined
+                      ? { priceOverride: variant.priceOverride }
+                      : {}),
+                  })),
+                  skipDuplicates: true,
+                },
               },
             }
           : {}),

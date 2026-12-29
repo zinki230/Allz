@@ -9,6 +9,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  Matches,
   IsUrl,
   MaxLength,
   Min,
@@ -41,6 +42,17 @@ export class CreateProductImageDto {
   @IsString()
   @MaxLength(300)
   altText?: string;
+
+  @ApiPropertyOptional({ maxLength: 80 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  colorName?: string;
+
+  @ApiPropertyOptional({ pattern: '^#[0-9A-Fa-f]{6}$' })
+  @IsOptional()
+  @Matches(/^#[0-9A-Fa-f]{6}$/)
+  colorHex?: string;
 }
 
 export class CreateProductDto {

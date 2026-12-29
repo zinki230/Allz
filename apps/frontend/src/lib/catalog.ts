@@ -96,12 +96,14 @@ export type Product = {
   /* Types d'articles (Basket, Mocassins, ...), liste gérée par l'admin */
   types: string[];
   colors: string[];
+  colorVariants?: Array<{ name: string; hex: string; images: string[] }>;
   sizes: number[];
   /* Gamme du produit, choisie à l'enregistrement dans l'admin */
   tier?: ProductTier;
   popular?: boolean;
   /** Backend variant identifiers indexed by numeric size, when loaded from API. */
   variantIds?: Record<string, string>;
+  variantIdsByColor?: Record<string, Record<string, string>>;
 };
 
 export type CatalogRange = { min: number; max: number };
@@ -225,7 +227,12 @@ export async function getCatalog(): Promise<Catalog> {
       price: string | number;
       isFeatured?: boolean;
       tier?: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
-      images?: Array<{ url: string; altText?: string | null }>;
+      images?: Array<{
+        url: string;
+        altText?: string | null;
+        colorName?: string | null;
+        colorHex?: string | null;
+      }>;
       categories?: Array<{ category: { name: string; slug: string } }>;
       variants?: Array<{
         id: string;
@@ -254,6 +261,8 @@ export async function getCatalog(): Promise<Catalog> {
     const products: Product[] = rows.map((row) => {
       const variants = row.variants ?? [];
       const variantIds: Record<string, string> = {};
+      const variantIdsByColor: Record<string, Record<string, string>> = {};
+      const colorVariants = new Map<string, { name: string; hex: string; images: string[] }>();
       const sizes = variants.flatMap((variant) => {
         const attributes =
           variant.attributes && typeof variant.attributes === 'object'
@@ -263,9 +272,28 @@ export async function getCatalog(): Promise<Catalog> {
           attributes.size ?? attributes.pointure ?? variant.name.match(/\d+(?:\.\d+)?/)?.[0];
         const size = Number(raw);
         if (!Number.isFinite(size)) return [];
-        variantIds[String(size)] = variant.id;
+        const color = typeof attributes.color === 'string' ? attributes.color : '';
+        if (color) {
+          const colorKey = color.toLocaleLowerCase();
+          variantIdsByColor[colorKey] ??= {};
+          variantIdsByColor[colorKey]![String(size)] = variant.id;
+          colorVariants.set(color, {
+            name: color,
+            hex: typeof attributes.colorHex === 'string' ? attributes.colorHex : '#808080',
+            images: colorVariants.get(color)?.images ?? [],
+          });
+        } else variantIds[String(size)] = variant.id;
         return [size];
       });
+      for (const productImage of row.images ?? []) {
+        if (!productImage.colorName) continue;
+        const existing = colorVariants.get(productImage.colorName);
+        colorVariants.set(productImage.colorName, {
+          name: productImage.colorName,
+          hex: productImage.colorHex ?? existing?.hex ?? '#808080',
+          images: [...(existing?.images ?? []), productImage.url],
+        });
+      }
       const image = row.images?.[0];
       return {
         id: row.slug,
@@ -283,15 +311,17 @@ export async function getCatalog(): Promise<Catalog> {
                 ? 'haut'
                 : 'premium',
         ...(row.description ? { description: { fr: row.description, en: row.description } } : {}),
-        gallery: (row.images ?? []).map(({ url }) => url),
+        gallery: (row.images ?? []).filter(({ colorName }) => !colorName).map(({ url }) => url),
         rating: 0,
         reviews: 0,
         collection: row.categories?.[0]?.category.name ?? 'Toutes',
         categories: (row.categories ?? []).map(({ category }) => category.name),
         types: (row.categories ?? []).map(({ category }) => category.name),
-        colors: [],
+        colors: [...colorVariants.keys()],
+        colorVariants: [...colorVariants.values()],
         sizes: [...new Set(sizes)].sort((a, b) => a - b),
         variantIds,
+        variantIdsByColor,
       };
     });
     return normalizeCatalog({

@@ -280,6 +280,52 @@
   justify-content: safe center;
 }
 
+.product__color-picker {
+  display: grid;
+  gap: 10px;
+  margin: 16px 0 4px;
+}
+
+.product__color-label {
+  color: #49433e;
+  font-size: 0.9rem;
+}
+
+.product__color-label strong {
+  margin-left: 5px;
+  color: #181512;
+}
+
+.product__color-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.product__color-swatch {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  padding: 4px;
+  place-items: center;
+  border: 1px solid #d8d2cc;
+  border-radius: 50%;
+  background: #fff;
+  cursor: pointer;
+}
+
+.product__color-swatch[aria-pressed='true'] {
+  border: 2px solid #e87500;
+  box-shadow: 0 0 0 2px #fff inset;
+}
+
+.product__color-swatch span {
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgb(0 0 0 / 12%);
+  border-radius: inherit;
+}
+
 .product-viewer button:focus-visible,
 .product__thumbnails button:focus-visible {
   outline: 2px solid #a64d00;
@@ -287,6 +333,59 @@
 }
 
 @media (max-width: 720px) {
+  .product-page .header__inner {
+    display: flex;
+    flex-wrap: nowrap;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 10px;
+  }
+
+  .product-page .brand {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .product-page .brand__mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  .product-page .brand__name {
+    font-size: 1.25rem;
+  }
+
+  .product-page .shop-bar {
+    display: flex;
+    width: auto;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 7px;
+    margin-left: auto;
+  }
+
+  .product-page .lang-switcher {
+    display: none;
+  }
+
+  .product-page .pill-link,
+  .product-page .avatar {
+    display: inline-flex;
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .product-page .pill-link__label {
+    display: none;
+  }
+
   .product-page .product.wrap {
     padding-inline: 0;
   }

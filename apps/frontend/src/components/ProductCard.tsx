@@ -27,6 +27,7 @@ type ProductCardProps = {
   productId?: string;
   sizes?: number[];
   variantIds?: Record<string, string> | undefined;
+  hasColors?: boolean;
 };
 
 export default function ProductCard({
@@ -44,6 +45,7 @@ export default function ProductCard({
   productId,
   sizes,
   variantIds,
+  hasColors = false,
 }: ProductCardProps) {
   const { t } = useLocale();
   const { user } = useAuth();
@@ -63,6 +65,10 @@ export default function ProductCard({
   }
 
   function handleQuickAdd() {
+    if (hasColors && href) {
+      router.push(href);
+      return;
+    }
     if (productId && sizes?.length) setSizePickerOpen(true);
     else if (href) router.push(href);
   }
