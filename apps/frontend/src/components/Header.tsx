@@ -21,6 +21,7 @@ type HeaderProps = {
   onQueryChange?: (value: string) => void;
   /** Masque l'icône du panier (page panier). */
   hideCart?: boolean;
+  hideSearch?: boolean;
 };
 
 const socialIcons = [
@@ -51,6 +52,7 @@ export default function Header({
   query,
   onQueryChange,
   hideCart = false,
+  hideSearch = false,
 }: HeaderProps) {
   const { t } = useLocale();
   const cartCount = useCartCount();
@@ -100,83 +102,85 @@ export default function Header({
               <span className="brand__name">Allz</span>
             </Link>
 
-            <div className="shop-bar">
-              <form className="search" role="search" action="/boutique" method="get">
-                <label className="visually-hidden" htmlFor="shop-search">
-                  {t('header.searchLabel')}
-                </label>
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth={2}
-                  width={23}
-                  height={23}
-                  aria-hidden="true"
-                >
-                  <circle cx={11} cy={11} r={7} />
-                  <path d="m16.5 16.5 4 4" strokeLinecap="round" />
-                </svg>
-                <input
-                  id="shop-search"
-                  name="q"
-                  type="search"
-                  value={value}
-                  placeholder={t('header.searchPlaceholder')}
-                  autoComplete="off"
-                  enterKeyHint="search"
-                  onChange={(event) => handleQueryChange(event.target.value)}
-                />
-                {value ? (
-                  <button
-                    type="button"
-                    className="search__clear"
-                    aria-label={t('header.clearSearch')}
-                    title={t('header.clearSearch')}
-                    onClick={() => handleQueryChange('')}
+            <div className={`shop-bar${hideSearch ? ' shop-bar--no-search' : ''}`}>
+              {!hideSearch && (
+                <form className="search" role="search" action="/boutique" method="get">
+                  <label className="visually-hidden" htmlFor="shop-search">
+                    {t('header.searchLabel')}
+                  </label>
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    width={23}
+                    height={23}
+                    aria-hidden="true"
                   >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      aria-hidden="true"
+                    <circle cx={11} cy={11} r={7} />
+                    <path d="m16.5 16.5 4 4" strokeLinecap="round" />
+                  </svg>
+                  <input
+                    id="shop-search"
+                    name="q"
+                    type="search"
+                    value={value}
+                    placeholder={t('header.searchPlaceholder')}
+                    autoComplete="off"
+                    enterKeyHint="search"
+                    onChange={(event) => handleQueryChange(event.target.value)}
+                  />
+                  {value ? (
+                    <button
+                      type="button"
+                      className="search__clear"
+                      aria-label={t('header.clearSearch')}
+                      title={t('header.clearSearch')}
+                      onClick={() => handleQueryChange('')}
                     >
-                      <path d="M6 6l12 12M18 6 6 18" />
-                    </svg>
-                  </button>
-                ) : null}
-                {onToggleFilters ? (
-                  <button
-                    type="button"
-                    className="search__filter"
-                    aria-expanded={filtersOpen}
-                    aria-controls="shop-filters"
-                    aria-label={t('shop.filters')}
-                    onClick={onToggleFilters}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2}
-                      strokeLinecap="round"
-                      aria-hidden="true"
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2.2}
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M6 6l12 12M18 6 6 18" />
+                      </svg>
+                    </button>
+                  ) : null}
+                  {onToggleFilters ? (
+                    <button
+                      type="button"
+                      className="search__filter"
+                      aria-expanded={filtersOpen}
+                      aria-controls="shop-filters"
+                      aria-label={t('shop.filters')}
+                      onClick={onToggleFilters}
                     >
-                      <path d="M4 7h10M4 12h16M4 17h6" />
-                      <circle cx="16" cy="7" r="2" />
-                      <circle cx="8" cy="17" r="2" />
-                    </svg>
-                  </button>
-                ) : null}
-                <SearchSuggestions
-                  query={value}
-                  onNavigate={() => {
-                    if (query === undefined) setLocalQuery('');
-                  }}
-                />
-              </form>
+                      <svg
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={2}
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                      >
+                        <path d="M4 7h10M4 12h16M4 17h6" />
+                        <circle cx="16" cy="7" r="2" />
+                        <circle cx="8" cy="17" r="2" />
+                      </svg>
+                    </button>
+                  ) : null}
+                  <SearchSuggestions
+                    query={value}
+                    onNavigate={() => {
+                      if (query === undefined) setLocalQuery('');
+                    }}
+                  />
+                </form>
+              )}
 
               <LanguageSwitcher />
 

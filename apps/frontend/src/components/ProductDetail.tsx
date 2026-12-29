@@ -32,8 +32,9 @@ export default function ProductDetail({
 
   const gallery = product.gallery?.length ? product.gallery : [product.image];
   const [index, setIndex] = useState(0);
+  const [imageRatio, setImageRatio] = useState(1);
   const [imageOpen, setImageOpen] = useState(false);
-  const galleryTouch = useRef<{ x: number; y: number } | null>(null);
+  const galleryTrack = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState<number | null>(null);
   const [sizeAction, setSizeAction] = useState<'add' | 'buy' | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -43,6 +44,13 @@ export default function ProductDetail({
   const relatedRef = useRef<HTMLElement | null>(null);
 
   const description = product.description?.[locale] ?? product.description?.fr ?? '';
+
+  function selectImage(next: number) {
+    const track = galleryTrack.current;
+    if (!track) return;
+    setIndex(next);
+    track.scrollTo({ left: next * track.clientWidth, behavior: 'auto' });
+  }
 
   /** L'achat est réservé aux comptes : sans session, on passe par la connexion. */
   function requireAccount(): boolean {
@@ -147,7 +155,7 @@ export default function ProductDetail({
 
   return (
     <div className="product-page">
-      <Header variant="shop" />
+      <Header variant="shop" hideSearch />
 
       <main className="wrap product">
         <Link className="product__back" href="/boutique">
@@ -171,77 +179,68 @@ export default function ProductDetail({
             <div className="product__media">
               <div
                 className="product__media-frame"
-                onTouchStart={(event) => {
-                  const touch = event.touches[0];
-                  if (touch) galleryTouch.current = { x: touch.clientX, y: touch.clientY };
+                ref={galleryTrack}
+                style={{ aspectRatio: imageRatio }}
+                onScroll={(event) => {
+                  const track = event.currentTarget;
+                  if (track.clientWidth) {
+                    setIndex(
+                      Math.max(
+                        0,
+                        Math.min(
+                          gallery.length - 1,
+                          Math.round(track.scrollLeft / track.clientWidth),
+                        ),
+                      ),
+                    );
+                  }
                 }}
-                onTouchEnd={(event) => {
-                  const start = galleryTouch.current;
-                  const touch = event.changedTouches[0];
-                  galleryTouch.current = null;
-                  if (!start || !touch || gallery.length < 2) return;
-                  const dx = touch.clientX - start.x;
-                  const dy = touch.clientY - start.y;
-                  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
-                    setIndex((i) =>
-                      Math.max(0, Math.min(gallery.length - 1, i + (dx < 0 ? 1 : -1))),
+                onKeyDown={(event) => {
+                  if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+                    event.preventDefault();
+                    selectImage(
+                      Math.max(
+                        0,
+                        Math.min(gallery.length - 1, index + (event.key === 'ArrowRight' ? 1 : -1)),
+                      ),
                     );
                   }
                 }}
               >
-                <button
-                  type="button"
-                  className="product__media-open"
-                  aria-label="Agrandir l'image"
-                  onClick={() => setImageOpen(true)}
-                >
-                  <img
-                    src={gallery[index]}
-                    alt={product.alt}
-                    width={1500}
-                    height={1500}
-                    fetchPriority="high"
-                  />
-                </button>
+                {gallery.map((src, i) => (
+                  <button
+                    key={`${src}-${i}`}
+                    type="button"
+                    className="product__media-open"
+                    aria-label="Agrandir l'image"
+                    onClick={() => {
+                      selectImage(i);
+                      setImageOpen(true);
+                    }}
+                  >
+                    <img
+                      src={src}
+                      alt={product.alt}
+                      width={1500}
+                      height={1500}
+                      loading={i === 0 ? 'eager' : 'lazy'}
+                      fetchPriority={i === 0 ? 'high' : 'auto'}
+                      draggable={false}
+                      onLoad={(event) => {
+                        const image = event.currentTarget;
+                        if (i === 0 && image.naturalWidth && image.naturalHeight) {
+                          setImageRatio(image.naturalWidth / image.naturalHeight);
+                        }
+                      }}
+                    />
+                  </button>
+                ))}
               </div>
-              {gallery.length > 1 ? (
-                <div className="product__arrows">
-                  <button
-                    type="button"
-                    className="product__arrow"
-                    aria-label={t('product.back')}
-                    onClick={() => setIndex((i) => (i - 1 + gallery.length) % gallery.length)}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M14 5l-7 7 7 7" />
-                    </svg>
-                  </button>
-                  <button
-                    type="button"
-                    className="product__arrow"
-                    aria-label={t('product.seeMore')}
-                    onClick={() => setIndex((i) => (i + 1) % gallery.length)}
-                  >
-                    <svg
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth={2.2}
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                    >
-                      <path d="M10 5l7 7-7 7" />
-                    </svg>
-                  </button>
+              {gallery.length > 1 && (
+                <div className="product__gallery-position" aria-live="polite">
+                  {index + 1} / {gallery.length}
                 </div>
-              ) : null}
+              )}
             </div>
             {gallery.length > 1 && (
               <div
@@ -255,7 +254,7 @@ export default function ProductDetail({
                     key={`${src}-${i}`}
                     aria-label={`${t('product.imageGallery')} ${i + 1}`}
                     aria-pressed={index === i}
-                    onClick={() => setIndex(i)}
+                    onClick={() => selectImage(i)}
                   >
                     <img src={src} alt="" loading="lazy" />
                   </button>
@@ -493,7 +492,7 @@ export default function ProductDetail({
           images={gallery}
           name={product.name}
           initialIndex={index}
-          onIndexChange={setIndex}
+          onIndexChange={selectImage}
           onClose={() => setImageOpen(false)}
         />
       ) : null}

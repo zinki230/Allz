@@ -124,28 +124,6 @@ export default function ProductImageViewer({
             </div>
           ))}
         </div>
-        {images.length > 1 && (
-          <>
-            <button
-              className="product-viewer__arrow product-viewer__arrow--prev"
-              type="button"
-              disabled={index === 0}
-              onClick={() => goTo(index - 1)}
-              aria-label={t('product.previousImage')}
-            >
-              ‹
-            </button>
-            <button
-              className="product-viewer__arrow product-viewer__arrow--next"
-              type="button"
-              disabled={index === images.length - 1}
-              onClick={() => goTo(index + 1)}
-              aria-label={t('product.nextImage')}
-            >
-              ›
-            </button>
-          </>
-        )}
       </div>
       {images.length > 1 && (
         <div className="product-viewer__thumbs">
