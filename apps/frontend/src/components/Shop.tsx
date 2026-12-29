@@ -351,6 +351,7 @@ export default function Shop({
                 <ProductCard
                   key={product.id}
                   name={product.name}
+                  brand={product.brand}
                   price={formatCfa(product.priceCfa)}
                   meta={`${product.types.map(tv).join(' · ')}\n${t('product.sizes')} ${productSizesLabel(product)}`}
                   rating={String(product.rating).replace('.', ',')}

@@ -57,6 +57,9 @@ export default function Footer() {
               <li>
                 <Link href="/guide">{t('footer.guide')}</Link>
               </li>
+              <li>
+                <Link href="/a-propos">{t('footer.about')}</Link>
+              </li>
             </ul>
           </div>
 

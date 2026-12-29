@@ -16,6 +16,7 @@ import { AddressesModule } from './modules/addresses/addresses.module';
 import { HealthController } from './modules/health/health.controller';
 import { OperationsModule } from './modules/operations/operations.module';
 import { CartsModule } from './modules/carts/carts.module';
+import { SettingsModule } from './modules/settings/settings.module';
 
 const envFile = [resolve(process.cwd(), '.env'), resolve(process.cwd(), '../../.env')].find(
   existsSync,
@@ -89,6 +90,7 @@ const infrastructureModules = [
     OrdersModule,
     AddressesModule,
     CartsModule,
+    SettingsModule,
     OperationsModule,
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 100 }]),
     ...infrastructureModules,

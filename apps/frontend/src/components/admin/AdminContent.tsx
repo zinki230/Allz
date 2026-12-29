@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { getAccessToken } from '@/lib/session';
 import type { InfoPageContent, InfoSlug } from '@/lib/content';
 import {
   INFO_LABELS,
@@ -12,19 +13,39 @@ import {
 } from '@/lib/site-content';
 
 type Tab = 'contact' | 'socials' | InfoSlug;
+const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
 export default function AdminContent() {
   const [draft, setDraft] = useState<SiteContent>(() => readSiteContent());
   const [tab, setTab] = useState<Tab>('contact');
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
 
   // Au montage, on recharge la version enregistrée dans le navigateur.
   useEffect(() => {
     setDraft(readSiteContent());
+    if (!API) return;
+    let cancelled = false;
+    void fetch(`${API}/content/about`, { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as InfoPageContent | null;
+      })
+      .then((about) => {
+        if (!cancelled && about) {
+          setDraft((current) => ({ ...current, pages: { ...current.pages, about } }));
+        }
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   function touch() {
     setSaved(false);
+    setSaveError('');
   }
 
   function updatePage(slug: InfoSlug, updater: (page: InfoPageContent) => InfoPageContent) {
@@ -35,15 +56,45 @@ export default function AdminContent() {
     }));
   }
 
-  function handleSave() {
-    saveSiteContent(draft);
-    setSaved(true);
+  async function handleSave() {
+    setSaving(true);
+    setSaveError('');
+    try {
+      if (tab === 'about') {
+        const token = getAccessToken();
+        if (!API || !token) throw new Error('Reconnectez-vous avec un compte administrateur.');
+        const response = await fetch(`${API}/admin/content/about`, {
+          method: 'PUT',
+          headers: {
+            authorization: `Bearer ${token}`,
+            'content-type': 'application/json',
+          },
+          body: JSON.stringify(draft.pages.about),
+        });
+        if (!response.ok) throw new Error('Enregistrement de la page À propos impossible.');
+      } else {
+        saveSiteContent(draft);
+      }
+      setSaved(true);
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : 'Enregistrement impossible.');
+    } finally {
+      setSaving(false);
+    }
   }
 
   function handleReset() {
-    resetSiteContent();
-    setDraft(readSiteContent());
+    if (tab === 'about') {
+      setDraft((current) => ({
+        ...current,
+        pages: { ...current.pages, about: readSiteContent().pages.about },
+      }));
+    } else {
+      resetSiteContent();
+      setDraft(readSiteContent());
+    }
     setSaved(false);
+    setSaveError('');
   }
 
   const page = tab === 'contact' || tab === 'socials' ? null : draft.pages[tab];
@@ -515,13 +566,23 @@ export default function AdminContent() {
         ) : null}
 
         <div className="admin-content__actions">
-          <button className="admin-btn admin-btn--solid" type="button" onClick={handleSave}>
-            Enregistrer
+          <button
+            className="admin-btn admin-btn--solid"
+            type="button"
+            onClick={() => void handleSave()}
+            disabled={saving}
+          >
+            {saving ? 'Enregistrement…' : 'Enregistrer'}
           </button>
           <button className="admin-btn admin-btn--ghost" type="button" onClick={handleReset}>
             Réinitialiser les contenus
           </button>
           {saved ? <span className="admin-settings__saved">Contenus enregistrés.</span> : null}
+          {saveError ? (
+            <span className="admin-settings__error" role="alert">
+              {saveError}
+            </span>
+          ) : null}
         </div>
       </section>
     </>

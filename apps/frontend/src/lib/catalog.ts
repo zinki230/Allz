@@ -82,6 +82,7 @@ export function tierBadge(tier?: string): TierBadge | null {
 export type Product = {
   id: string;
   name: string;
+  brand?: string;
   priceCfa: number;
   image: string;
   video?: string;
@@ -223,6 +224,7 @@ export async function getCatalog(): Promise<Catalog> {
       id: string;
       slug: string;
       name: string;
+      brand?: string | null;
       description?: string | null;
       price: string | number;
       isFeatured?: boolean;
@@ -298,6 +300,7 @@ export async function getCatalog(): Promise<Catalog> {
       return {
         id: row.slug,
         name: row.name,
+        ...(row.brand ? { brand: row.brand } : {}),
         priceCfa: Number(row.price),
         image: image?.url ?? '/images/product-sneakers.png',
         alt: image?.altText ?? row.name,

@@ -280,6 +280,16 @@
   justify-content: safe center;
 }
 
+.product__brand,
+.card__brand {
+  margin: 0 0 5px;
+  color: #79634e;
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
 .product__color-picker {
   display: grid;
   gap: 10px;

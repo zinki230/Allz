@@ -318,6 +318,7 @@ export default function ProductDetail({
           <div className="product__info">
             <div className="product__title-row">
               <h1 className="product__name">{product.name}</h1>
+              {product.brand ? <p className="product__brand">{product.brand}</p> : null}
               <CertifiedBadge tier={product.tier} />
             </div>
 
@@ -491,6 +492,7 @@ export default function ProductDetail({
                 <ProductCard
                   key={item.id}
                   name={item.name}
+                  brand={item.brand}
                   price={formatCfa(item.priceCfa)}
                   meta={`${item.types.map(tv).join(' · ')}\n${t('product.sizes')} ${productSizesLabel(item)}`}
                   rating={String(item.rating).replace('.', ',')}

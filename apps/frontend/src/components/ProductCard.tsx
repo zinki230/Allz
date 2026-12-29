@@ -12,6 +12,7 @@ import SizePickerDialog from '@/components/SizePickerDialog';
 
 type ProductCardProps = {
   name: string;
+  brand?: string | undefined;
   price: string;
   meta: string;
   rating: string;
@@ -32,6 +33,7 @@ type ProductCardProps = {
 
 export default function ProductCard({
   name,
+  brand,
   price,
   meta,
   rating,
@@ -102,6 +104,7 @@ export default function ProductCard({
       </div>
       {compact ? (
         <>
+          {brand ? <p className="card__brand">{brand}</p> : null}
           <Heading className="card__name">{href ? <Link href={href}>{name}</Link> : name}</Heading>
           <p className="card__meta">
             {meta.split('\n').map((line, i) => (
@@ -189,6 +192,7 @@ export default function ProductCard({
         </>
       ) : (
         <>
+          {brand ? <p className="card__brand">{brand}</p> : null}
           <button
             className={`card__fav${favorite ? ' is-fav' : ''}`}
             type="button"

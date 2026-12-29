@@ -3,13 +3,35 @@
 import Footer from '@/components/Footer';
 import Header from '@/components/Header';
 import { useLocale } from '@/components/LocaleProvider';
-import type { InfoSlug } from '@/lib/content';
+import { useEffect, useState } from 'react';
+import type { InfoPageContent, InfoSlug } from '@/lib/content';
 import { useSiteContent } from '@/lib/site-content';
+
+const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
 export default function InfoPage({ slug }: { slug: InfoSlug }) {
   const { locale, t } = useLocale();
   const { pages } = useSiteContent();
-  const content = pages[slug];
+  const [publishedAbout, setPublishedAbout] = useState<InfoPageContent | null>(null);
+
+  useEffect(() => {
+    if (slug !== 'about' || !API) return;
+    let cancelled = false;
+    void fetch(`${API}/content/about`, { cache: 'no-store' })
+      .then(async (response) => {
+        if (!response.ok) return null;
+        return (await response.json()) as InfoPageContent | null;
+      })
+      .then((page) => {
+        if (!cancelled && page) setPublishedAbout(page);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const content = slug === 'about' ? (publishedAbout ?? pages[slug]) : pages[slug];
 
   return (
     <div className="info-page">

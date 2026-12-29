@@ -405,6 +405,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/content/about': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AboutController_getAboutPage'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/content/about': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['AboutController_saveAboutPage'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/users': {
     parameters: {
       query?: never;
@@ -724,6 +756,7 @@ export interface components {
     CreateProductDto: {
       slug: string;
       name: string;
+      brand?: string;
       description?: string;
       /** @description Whole XAF amount. */
       price: number;
@@ -740,6 +773,7 @@ export interface components {
     UpdateProductDto: {
       slug?: string;
       name?: string;
+      brand?: string;
       description?: string;
       /** @description Whole XAF amount. */
       price?: number;
@@ -804,6 +838,19 @@ export interface components {
     };
     SetCartItemDto: {
       quantity: number;
+    };
+    LocalizedContentDto: {
+      fr: string;
+      en: string;
+    };
+    AboutSectionDto: {
+      title: components['schemas']['LocalizedContentDto'];
+      paragraphs: components['schemas']['LocalizedContentDto'][];
+    };
+    AboutPageDto: {
+      title: components['schemas']['LocalizedContentDto'];
+      intro: components['schemas']['LocalizedContentDto'];
+      sections: components['schemas']['AboutSectionDto'][];
     };
     UserStatusDto: Record<string, never>;
     RoleDto: Record<string, never>;
@@ -1421,6 +1468,44 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AboutController_getAboutPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AboutController_saveAboutPage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['AboutPageDto'];
+      };
+    };
     responses: {
       200: {
         headers: {

@@ -12,6 +12,8 @@ La route protégée `GET /api/v1/auth/me` renvoie le profil actif et ses codes d
 
 Les nouveaux écrans d'exploitation peuvent lire `GET /api/v1/orders/admin?status=...` avec les rôles `ADMIN` ou `ORDER_MANAGER` et la permission `orders:read`. Le coursier peut lire uniquement ses missions avec `GET /api/v1/courier/deliveries` (`COURIER`, `delivery:read`); les changements d'état continuent d'utiliser les transitions validées de `PATCH /api/v1/admin/deliveries/:id/status`.
 
+La page publique À propos est lue sur `GET /api/v1/content/about`. Un administrateur peut publier son contenu bilingue (titre, introduction et sections) avec `PUT /api/v1/admin/content/about`; la valeur est conservée dans la table `settings`. Les produits exposent aussi leur marque facultative dans les réponses catalogue et acceptent `brand` lors de leur création ou modification.
+
 L'inscription crée un compte client sans rôle administratif. `pnpm db:seed` crée les rôles `ADMIN`, `PRODUCT_MANAGER`, `ORDER_MANAGER` et leurs permissions, sans créer d'utilisateur. Pour accorder l'accès initial administrateur à un compte existant, fournir temporairement `INITIAL_ADMIN_EMAIL` au seed.
 
 Le numéro marchand WhatsApp se configure avec `WHATSAPP_BUSINESS_NUMBER`. Sans cette valeur, l'ordre web est enregistré et la réponse indique `whatsAppUrl: null`. Le navigateur n'accepte aucun montant calculé côté client comme vérité : les prix proviennent des variantes enregistrées.

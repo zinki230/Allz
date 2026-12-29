@@ -58,6 +58,11 @@ export class CreateProductImageDto {
 export class CreateProductDto {
   @ApiProperty({ maxLength: 180 }) @IsString() @MaxLength(180) slug!: string;
   @ApiProperty({ maxLength: 200 }) @IsString() @MaxLength(200) name!: string;
+  @ApiPropertyOptional({ maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  brand?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
   @ApiProperty({ minimum: 0, description: 'Whole XAF amount.' }) @IsInt() @Min(0) price!: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isFeatured?: boolean;

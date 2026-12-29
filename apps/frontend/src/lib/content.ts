@@ -26,9 +26,49 @@ export type InfoPageContent = {
   faq?: FaqItem[];
 };
 
-export type InfoSlug = 'faq' | 'guide' | 'livraison' | 'conditions' | 'confidentialite';
+export type InfoSlug = 'about' | 'faq' | 'guide' | 'livraison' | 'conditions' | 'confidentialite';
 
 export const infoPages: Record<InfoSlug, InfoPageContent> = {
+  about: {
+    title: { fr: 'À propos d’Allz', en: 'About Allz' },
+    intro: {
+      fr: 'Allz est une boutique en ligne camerounaise dédiée aux chaussures pour toute la famille.',
+      en: 'Allz is a Cameroonian online shop dedicated to footwear for the whole family.',
+    },
+    sections: [
+      {
+        title: { fr: 'Notre mission', en: 'Our mission' },
+        paragraphs: [
+          {
+            fr: 'Nous voulons rendre le choix de chaussures simple et accessible, avec des modèles pour femmes, hommes et enfants.',
+            en: 'We want to make choosing footwear simple and accessible, with styles for women, men and children.',
+          },
+        ],
+      },
+      {
+        title: { fr: 'Notre sélection', en: 'Our selection' },
+        paragraphs: [
+          {
+            fr: 'La boutique rassemble des modèles du quotidien et des occasions spéciales. Les tailles, couleurs, prix et disponibilités sont indiqués sur chaque fiche produit.',
+            en: 'The shop brings together everyday styles and special occasion footwear. Sizes, colors, prices and availability are shown on each product page.',
+          },
+        ],
+      },
+      {
+        title: { fr: 'Commander avec Allz', en: 'Ordering with Allz' },
+        paragraphs: [
+          {
+            fr: 'Vous pouvez parcourir le catalogue en ligne et nous contacter sur WhatsApp pour confirmer votre commande, le stock et la livraison.',
+            en: 'Browse the online catalog and contact us on WhatsApp to confirm your order, stock and delivery.',
+          },
+          {
+            fr: 'Nous livrons notamment à Douala et Yaoundé. Notre équipe vous confirme les modalités selon votre adresse.',
+            en: 'We deliver in Douala and Yaoundé, among other locations. Our team confirms the arrangements for your address.',
+          },
+        ],
+      },
+    ],
+  },
   faq: {
     title: { fr: 'Questions fréquentes', en: 'Frequently asked questions' },
     intro: {

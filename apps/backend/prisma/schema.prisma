@@ -260,6 +260,7 @@ model Product {
   id          String            @id @default(uuid()) @db.Uuid
   slug        String            @unique @db.VarChar(180)
   name        String            @db.VarChar(200)
+  brand       String?           @db.VarChar(120)
   description String?           @db.Text
   status      ProductStatus     @default(DRAFT)
   tier        ProductTier       @default(MID)

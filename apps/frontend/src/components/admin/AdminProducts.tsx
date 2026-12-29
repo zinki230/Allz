@@ -10,6 +10,7 @@ type Product = {
   id: string;
   slug: string;
   name: string;
+  brand: string | null;
   description: string | null;
   status: string;
   price: string | number;
@@ -60,6 +61,7 @@ export default function AdminProducts() {
   const [colorDrafts, setColorDrafts] = useState<ColorDraft[]>([]);
   const [draft, setDraft] = useState({
     name: '',
+    brand: '',
     slug: '',
     description: '',
     price: '',
@@ -209,6 +211,7 @@ export default function AdminProducts() {
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         body: JSON.stringify({
           name: draft.name.trim(),
+          brand: draft.brand.trim(),
           slug,
           price: Number(draft.price),
           tier: draft.tier,
@@ -238,6 +241,7 @@ export default function AdminProducts() {
       setEditing(null);
       setDraft({
         name: '',
+        brand: '',
         slug: '',
         description: '',
         price: '',
@@ -278,6 +282,7 @@ export default function AdminProducts() {
     setEditing(product);
     setDraft({
       name: product.name,
+      brand: product.brand ?? '',
       slug: product.slug,
       description: product.description ?? '',
       price: String(Number(product.price)),
@@ -384,6 +389,7 @@ export default function AdminProducts() {
           setEditing(null);
           setDraft({
             name: '',
+            brand: '',
             slug: '',
             description: '',
             price: '',
@@ -737,6 +743,16 @@ export default function AdminProducts() {
                 required
                 value={draft.name}
                 onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Marque</span>
+              <input
+                className="admin-input"
+                maxLength={120}
+                value={draft.brand}
+                onChange={(event) => setDraft({ ...draft, brand: event.target.value })}
+                placeholder="Ex. Nike, Adidas…"
               />
             </label>
             <label className="admin-field">

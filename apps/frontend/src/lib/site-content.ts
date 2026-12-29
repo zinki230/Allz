@@ -32,6 +32,7 @@ export type SiteContent = {
 export const SOCIAL_LABELS = ['Facebook', 'Instagram', 'TikTok', 'X'] as const;
 
 export const INFO_SLUGS: InfoSlug[] = [
+  'about',
   'faq',
   'guide',
   'livraison',
@@ -40,6 +41,7 @@ export const INFO_SLUGS: InfoSlug[] = [
 ];
 
 export const INFO_LABELS: Record<InfoSlug, string> = {
+  about: 'À propos',
   faq: 'FAQ',
   guide: 'Guide des tailles',
   livraison: 'Livraison et retours',

@@ -28,6 +28,12 @@ export class UpdateProductDto {
   @MaxLength(200)
   name?: string;
 
+  @ApiPropertyOptional({ maxLength: 120 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  brand?: string;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
