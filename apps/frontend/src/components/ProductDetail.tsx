@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import Header from '@/components/Header';
 import CertifiedBadge from '@/components/CertifiedBadge';
 import ProductCard from '@/components/ProductCard';
+import ProductImageViewer from '@/components/ProductImageViewer';
 import SizePickerDialog from '@/components/SizePickerDialog';
 import { useAuth } from '@/components/AuthProvider';
 import WhatsAppMark from '@/components/WhatsAppMark';
@@ -32,7 +33,7 @@ export default function ProductDetail({
   const gallery = product.gallery?.length ? product.gallery : [product.image];
   const [index, setIndex] = useState(0);
   const [imageOpen, setImageOpen] = useState(false);
-  const [zoom, setZoom] = useState(1);
+  const galleryTouch = useRef<{ x: number; y: number } | null>(null);
   const [size, setSize] = useState<number | null>(null);
   const [sizeAction, setSizeAction] = useState<'add' | 'buy' | null>(null);
   const [quantity, setQuantity] = useState(1);
@@ -168,28 +169,39 @@ export default function ProductDetail({
         <div className="product__grid">
           <div className="product__gallery">
             <div className="product__media">
-              <div className="product__media-frame">
+              <div
+                className="product__media-frame"
+                onTouchStart={(event) => {
+                  const touch = event.touches[0];
+                  if (touch) galleryTouch.current = { x: touch.clientX, y: touch.clientY };
+                }}
+                onTouchEnd={(event) => {
+                  const start = galleryTouch.current;
+                  const touch = event.changedTouches[0];
+                  galleryTouch.current = null;
+                  if (!start || !touch || gallery.length < 2) return;
+                  const dx = touch.clientX - start.x;
+                  const dy = touch.clientY - start.y;
+                  if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+                    setIndex((i) =>
+                      Math.max(0, Math.min(gallery.length - 1, i + (dx < 0 ? 1 : -1))),
+                    );
+                  }
+                }}
+              >
                 <button
                   type="button"
                   className="product__media-open"
                   aria-label="Agrandir l'image"
-                  onClick={() => {
-                    setImageOpen(true);
-                    setZoom(1);
-                  }}
+                  onClick={() => setImageOpen(true)}
                 >
-                  {product.video ? (
-                    <video
-                      src={product.video}
-                      poster={gallery[index]}
-                      controls
-                      playsInline
-                      preload="metadata"
-                      style={{ width: '100%', height: '100%', objectFit: 'contain' }}
-                    />
-                  ) : (
-                    <img src={gallery[index]} alt={product.alt} width={1500} height={1500} />
-                  )}
+                  <img
+                    src={gallery[index]}
+                    alt={product.alt}
+                    width={1500}
+                    height={1500}
+                    fetchPriority="high"
+                  />
                 </button>
               </div>
               {gallery.length > 1 ? (
@@ -231,6 +243,35 @@ export default function ProductDetail({
                 </div>
               ) : null}
             </div>
+            {gallery.length > 1 && (
+              <div
+                className="product__thumbnails"
+                role="group"
+                aria-label={t('product.imageGallery')}
+              >
+                {gallery.map((src, i) => (
+                  <button
+                    type="button"
+                    key={`${src}-${i}`}
+                    aria-label={`${t('product.imageGallery')} ${i + 1}`}
+                    aria-pressed={index === i}
+                    onClick={() => setIndex(i)}
+                  >
+                    <img src={src} alt="" loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            )}
+            {product.video && (
+              <video
+                className="product__video"
+                src={product.video}
+                poster={product.image}
+                controls
+                playsInline
+                preload="none"
+              />
+            )}
           </div>
 
           <div className="product__info">
@@ -448,45 +489,13 @@ export default function ProductDetail({
         />
       ) : null}
       {imageOpen ? (
-        <div
-          className="image-modal"
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setImageOpen(false)}
-        >
-          <div className="image-modal__bar">
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setZoom((z) => Math.max(1, z - 0.25));
-              }}
-              aria-label="Zoom arrière"
-            >
-              −
-            </button>
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                setZoom((z) => Math.min(4, z + 0.25));
-              }}
-              aria-label="Zoom avant"
-            >
-              +
-            </button>
-            <button type="button" onClick={() => setImageOpen(false)} aria-label="Fermer">
-              ×
-            </button>
-          </div>
-          <img
-            className="image-modal__img"
-            src={gallery[index]}
-            alt={product.alt}
-            style={{ transform: `scale(${zoom})` }}
-            onClick={(e) => e.stopPropagation()}
-          />
-        </div>
+        <ProductImageViewer
+          images={gallery}
+          name={product.name}
+          initialIndex={index}
+          onIndexChange={setIndex}
+          onClose={() => setImageOpen(false)}
+        />
       ) : null}
     </div>
   );

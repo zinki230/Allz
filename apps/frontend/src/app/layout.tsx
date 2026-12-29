@@ -8,6 +8,7 @@ import ClientEffects from '@/components/ClientEffects';
 import MobileTabBar from '@/components/MobileTabBar';
 import PwaRegister from '@/components/PwaRegister';
 import './globals.css';
+import './product-gallery.css';
 
 const barlow = Barlow({
   subsets: ['latin'],
