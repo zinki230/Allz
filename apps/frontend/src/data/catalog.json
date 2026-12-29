@@ -183,14 +183,14 @@
     "max": 25000
   },
   "priceStep": 500,
-  "pageSize": 6,
+  "pageSize": 100,
   "products": [
     {
       "id": "air-jordan-1",
       "name": "Air Jordan 1",
       "tier": "premium",
       "priceCfa": 18500,
-      "image": "/images/product-air-jordan-1.png",
+      "image": "/images/product-air-jordan-1.webp",
       "alt": "Air Jordan 1 bleu, blanc et noir",
       "description": {
         "fr": "La Air Jordan 1 associe un cuir premium à une silhouette devenue incontournable. Son maintien, son amorti et ses finitions soignées en font la paire idéale au quotidien comme pour vos sorties.",
@@ -210,7 +210,7 @@
       "name": "Air Force 1",
       "tier": "haut",
       "priceCfa": 15000,
-      "image": "/images/product-air-force-1.png",
+      "image": "/images/product-air-force-1.webp",
       "alt": "Air Force 1 blanche",
       "description": {
         "fr": "Un classique intemporel en cuir blanc, avec sa semelle Air iconique. Confortable dès le premier pas, la Air Force 1 s'accorde avec toutes vos tenues.",
@@ -230,7 +230,7 @@
       "name": "Sneakers",
       "tier": "milieu",
       "priceCfa": 19300,
-      "image": "/images/product-sneakers.png",
+      "image": "/images/product-sneakers.webp",
       "alt": "Sneakers",
       "description": {
         "fr": "Une sneaker noire au design épuré, pensée pour accompagner chaque déplacement. Sa tige respirante et sa semelle souple assurent un confort durable du matin au soir.",
@@ -250,7 +250,7 @@
       "name": "Berwick",
       "tier": "haut",
       "priceCfa": 18500,
-      "image": "/images/boutique-berwick.png",
+      "image": "/images/boutique-berwick.webp",
       "alt": "Berwick, chaussure habillée en cuir",
       "description": {
         "fr": "La Berwick est une chaussure habillée en cuir lisse, montée sur une semelle résistante. Elle apporte une touche élégante à vos tenues de bureau comme à vos grandes occasions.",
@@ -269,7 +269,7 @@
       "name": "Slip-on",
       "tier": "entree",
       "priceCfa": 15000,
-      "image": "/images/boutique-slipon.png",
+      "image": "/images/boutique-slipon.webp",
       "alt": "Slip-on noire",
       "description": {
         "fr": "Un slip-on noir sans lacets, facile à enfiler et léger à porter. Sa toile souple épouse le pied pour un confort immédiat, été comme hiver.",
@@ -288,7 +288,7 @@
       "name": "Double monk",
       "tier": "premium",
       "priceCfa": 19300,
-      "image": "/images/boutique-double-monk.png",
+      "image": "/images/boutique-double-monk.webp",
       "alt": "Double monk en cuir",
       "description": {
         "fr": "Le Double monk séduit par ses deux brides et sa finition en cuir patiné. Une chaussure habillée au caractère affirmé, aussi à l'aise au bureau qu'en soirée.",

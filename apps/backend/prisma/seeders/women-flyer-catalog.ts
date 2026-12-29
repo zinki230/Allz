@@ -15,7 +15,7 @@ const products = [
     description:
       'Sandales ouvertes à plateforme épaisse, brides marron et semelle à motif multicolore. Un modèle original à porter avec une tenue décontractée ou habillée. Visuel issu du flyer Allz ; référence exacte et disponibilité à confirmer.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-sabot-marron.jpg',
+    image: '/images/catalog/flyer-femme-sabot-marron.webp',
     altText: 'Sandales sabots marron à plateforme et semelle imprimée',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -25,7 +25,7 @@ const products = [
     description:
       'Sandales blanches ouvertes avec brides à boucles, détails dorés et plateforme à motif. Une silhouette marquée qui reste facile à associer. Visuel issu du flyer Allz ; référence exacte et disponibilité à confirmer.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-sabot-blanc.jpg',
+    image: '/images/catalog/flyer-femme-sabot-blanc.webp',
     altText: 'Sandales sabots blanches à boucles et plateforme imprimée',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -35,7 +35,7 @@ const products = [
     description:
       'Mules ouvertes rouges à talon bloc et semelle épaisse. Le flyer présente également des variantes de couleur noire, marron et blanche. Le flyer ne précise pas les pointures ; la gamme 36 à 41 est provisoire et doit être confirmée avant publication.',
     price: 8000,
-    image: '/images/catalog/flyer-femme-mule-rouge.jpg',
+    image: '/images/catalog/flyer-femme-mule-rouge.webp',
     altText: 'Mules rouges ouvertes à plateforme et talon bloc',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -45,7 +45,7 @@ const products = [
     description:
       'Sandales ouvertes à plateforme, talon bloc et bande brillante. Le flyer montre plusieurs coloris, dont blanc, bordeaux et bleu. Référence exacte et disponibilité à confirmer.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-sandale-argentee.jpg',
+    image: '/images/catalog/flyer-femme-sandale-argentee.webp',
     altText: 'Sandales plateforme blanches avec détails brillants',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -55,7 +55,7 @@ const products = [
     description:
       'Bottines à lacets, revers fourré, talon bloc et semelle crantée. Ce flyer présente les coloris noir et camel. Référence exacte et disponibilité à confirmer.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-bottine-noire-brune.jpg',
+    image: '/images/catalog/flyer-femme-bottine-noire-brune.webp',
     altText: 'Bottines à lacets fourrées noires et camel',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -65,7 +65,7 @@ const products = [
     description:
       'Bottines camel à lacets avec revers fourré, détails décoratifs et talon bloc sur semelle crantée. Référence exacte et disponibilité à confirmer.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-bottine-camel.jpg',
+    image: '/images/catalog/flyer-femme-bottine-camel.webp',
     altText: 'Bottines camel à lacets et revers fourré',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -75,7 +75,7 @@ const products = [
     description:
       'Bottines noires à lacets avec revers fourré, détails décoratifs et talon bloc sur semelle crantée. Référence exacte et disponibilité à confirmer.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-bottine-noire.jpg',
+    image: '/images/catalog/flyer-femme-bottine-noire.webp',
     altText: 'Bottines noires à lacets et revers fourré',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -85,7 +85,7 @@ const products = [
     description:
       'Sandales ouvertes à talon compensé habillé d’un effet corde, brides bleu denim, détails métalliques et boucle. Le flyer indique les pointures 36 à 40. Référence exacte et disponibilité à confirmer.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-sandale-denim.jpg',
+    image: '/images/catalog/flyer-femme-sandale-denim.webp',
     altText: 'Sandales compensées bleues effet denim',
     sizes: [36, 37, 38, 39, 40],
   },
@@ -95,7 +95,7 @@ const products = [
     description:
       'Sandales noires ouvertes à plateforme épaisse avec semelle à motif multicolore et détails métalliques. Référence exacte et disponibilité à confirmer.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-sandale-imprimee.jpg',
+    image: '/images/catalog/flyer-femme-sandale-imprimee.webp',
     altText: 'Sandales noires à plateforme avec semelle imprimée',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -105,7 +105,7 @@ const products = [
     description:
       'Sandales ouvertes à talon bloc brillant, avec brides blanches et empiècement bleu. Le flyer indique 15 000 FCFA. La gamme 36 à 41 est reprise du coloris bordeaux du même modèle et reste à confirmer avant publication.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-sandale-plateforme-bleue.jpg',
+    image: '/images/catalog/flyer-femme-sandale-plateforme-bleue.webp',
     altText: 'Sandales à plateforme bleu et blanc avec talon brillant',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -115,7 +115,7 @@ const products = [
     description:
       'Sandales ouvertes à talon bloc brillant, avec brides blanches et empiècement bordeaux. Le flyer indique les pointures 36 à 41.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-sandale-plateforme-bordeaux.jpg',
+    image: '/images/catalog/flyer-femme-sandale-plateforme-bordeaux.webp',
     altText: 'Sandales à plateforme bordeaux et blanc avec talon brillant',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -125,7 +125,7 @@ const products = [
     description:
       'Sandales noires ouvertes à plateforme épaisse, brides décoratives et talon bloc brillant. Le flyer indique 15 000 FCFA. La gamme 36 à 41 est une déduction à confirmer avant publication.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-sandale-plateforme-noire.jpg',
+    image: '/images/catalog/flyer-femme-sandale-plateforme-noire.webp',
     altText: 'Sandales noires à plateforme et talon brillant',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -135,7 +135,7 @@ const products = [
     description:
       'Sandales ouvertes blanches à plateforme et talon bloc habillés d’un effet brillant. Le flyer indique les pointures 36 à 41.',
     price: 15000,
-    image: '/images/catalog/flyer-femme-sandale-double-bride-blanche.jpg',
+    image: '/images/catalog/flyer-femme-sandale-double-bride-blanche.webp',
     altText: 'Sandales blanches à double bride et talon bloc brillant',
     sizes: [36, 37, 38, 39, 40, 41],
   },
@@ -145,7 +145,7 @@ const products = [
     description:
       'Sandales compensées violettes à brides décorées, détails métalliques et semelle effet corde. Le flyer indique les pointures 36 à 40.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-compensee-violette.jpg',
+    image: '/images/catalog/flyer-femme-compensee-violette.webp',
     altText: 'Sandales compensées violettes à semelle corde',
     sizes: [36, 37, 38, 39, 40],
   },
@@ -155,7 +155,7 @@ const products = [
     description:
       'Sandales compensées noires à brides décorées, détails métalliques et semelle effet corde. Le flyer indique les pointures 36 à 40.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-compensee-noire.jpg',
+    image: '/images/catalog/flyer-femme-compensee-noire.webp',
     altText: 'Sandales compensées noires à semelle corde',
     sizes: [36, 37, 38, 39, 40],
   },
@@ -165,7 +165,7 @@ const products = [
     description:
       'Sandales sabots marron à plateforme épaisse, brides à boucles et semelle à motif multicolore. Le flyer indique les pointures 36 à 41.',
     price: 10000,
-    image: '/images/catalog/flyer-femme-sabot-marron-imprime-2.jpg',
+    image: '/images/catalog/flyer-femme-sabot-marron-imprime-2.webp',
     altText: 'Sandales sabots marron à semelle multicolore',
     sizes: [36, 37, 38, 39, 40, 41],
   },

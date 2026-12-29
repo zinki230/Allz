@@ -1028,6 +1028,10 @@ export interface operations {
   CatalogController_products: {
     parameters: {
       query?: {
+        /** @description Page size, from 1 to 100. */
+        limit?: number;
+        /** @description Number of products to skip. */
+        offset?: number;
         search?: unknown;
       };
       header?: never;

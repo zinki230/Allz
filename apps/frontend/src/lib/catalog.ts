@@ -132,7 +132,7 @@ export type Catalog = {
 
 const DEFAULT_SIZE_STEP = 1;
 const DEFAULT_PRICE_STEP = 500;
-const DEFAULT_PAGE_SIZE = 6;
+const DEFAULT_PAGE_SIZE = 100;
 
 function toInt(value: unknown, fallback: number): number {
   const n = typeof value === 'number' ? value : Number(value);
@@ -217,9 +217,7 @@ export async function getCatalog(): Promise<Catalog> {
   const baseUrl = process.env.API_BASE_URL ?? process.env.NEXT_PUBLIC_API_BASE_URL;
   if (!baseUrl) return catalog;
   try {
-    const response = await fetch(`${baseUrl.replace(/\/$/, '')}/products`, { cache: 'no-store' });
-    if (!response.ok) return { ...catalog, products: [] };
-    const rows = (await response.json()) as Array<{
+    type ProductRow = {
       id: string;
       slug: string;
       name: string;
@@ -235,7 +233,24 @@ export async function getCatalog(): Promise<Catalog> {
         attributes: unknown;
         priceOverride?: string | number | null;
       }>;
-    }>;
+    };
+    const rows: ProductRow[] = [];
+    const seen = new Set<string>();
+    const limit = 100;
+    for (let offset = 0; ; offset += limit) {
+      const response = await fetch(
+        `${baseUrl.replace(/\/$/, '')}/products?limit=${limit}&offset=${offset}`,
+        { cache: 'no-store' },
+      );
+      if (!response.ok) return { ...catalog, products: [] };
+      const page = (await response.json()) as ProductRow[];
+      for (const row of page) {
+        if (seen.has(row.id)) throw new Error('Repeated catalog page');
+        seen.add(row.id);
+        rows.push(row);
+      }
+      if (page.length < limit) break;
+    }
     const products: Product[] = rows.map((row) => {
       const variants = row.variants ?? [];
       const variantIds: Record<string, string> = {};
@@ -282,6 +297,7 @@ export async function getCatalog(): Promise<Catalog> {
     return normalizeCatalog({
       ...catalog,
       products,
+      pageSize: limit,
       filterCollections: [...new Set(products.map(({ collection }) => collection))],
       productCategories: [...new Set(products.flatMap(({ categories }) => categories))],
       types: [...new Set(products.flatMap(({ types }) => types))],

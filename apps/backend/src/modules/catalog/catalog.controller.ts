@@ -24,11 +24,14 @@ import {
   ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
-import { IsOptional, IsString, MaxLength } from 'class-validator';
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validator';
+import { Type } from 'class-transformer';
 import { mkdirSync } from 'node:fs';
+import { unlink, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
-import { diskStorage } from 'multer';
+import { memoryStorage } from 'multer';
+import { encodeProductImage } from './product-image-codec';
 import { PrismaService } from '../../database/prisma.service';
 import { AccessTokenGuard } from '../auth/guards/access-token.guard';
 import { Roles } from '../auth/guards/roles.decorator';
@@ -55,6 +58,8 @@ const allowedImageTypes: Record<string, string> = {
 
 class CatalogQueryDto {
   @IsOptional() @IsString() @MaxLength(120) search?: string;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) offset?: number;
+  @IsOptional() @Type(() => Number) @IsInt() @Min(1) @Max(100) limit?: number;
 }
 
 @ApiTags('catalog')
@@ -91,13 +96,7 @@ export class CatalogController {
   @Post('admin/products/images')
   @UseInterceptors(
     FilesInterceptor('files', 8, {
-      storage: diskStorage({
-        destination: uploadDirectory,
-        filename: (_request, file, callback) => {
-          const extension = allowedImageTypes[file.mimetype];
-          callback(null, `${randomUUID()}.${extension}`);
-        },
-      }),
+      storage: memoryStorage(),
       limits: { fileSize: 5 * 1024 * 1024, files: 8 },
       fileFilter: (_request, file, callback) => {
         if (!allowedImageTypes[file.mimetype]) {
@@ -108,9 +107,26 @@ export class CatalogController {
       },
     }),
   )
-  uploadProductImages(@UploadedFiles() files?: Array<{ filename: string }>) {
+  async uploadProductImages(@UploadedFiles() files?: Express.Multer.File[]) {
     if (!files?.length) throw new BadRequestException('At least one product image is required');
-    return { urls: files.map((file) => `/uploads/${file.filename}`) };
+    const saved: string[] = [];
+    try {
+      for (const file of files) {
+        let output: Buffer;
+        try {
+          output = await encodeProductImage(file.buffer);
+        } catch {
+          throw new BadRequestException('Invalid or unsupported product image.');
+        }
+        const filename = `${randomUUID()}.webp`;
+        await writeFile(resolve(uploadDirectory, filename), output, { flag: 'wx' });
+        saved.push(filename);
+      }
+      return { urls: saved.map((filename) => `/uploads/${filename}`) };
+    } catch (error) {
+      await Promise.allSettled(saved.map((filename) => unlink(resolve(uploadDirectory, filename))));
+      throw error;
+    }
   }
 
   @Get('categories') categories() {
@@ -148,6 +164,18 @@ export class CatalogController {
 
   @Get('products')
   @ApiQuery({ name: 'search', required: false })
+  @ApiQuery({
+    name: 'offset',
+    required: false,
+    type: Number,
+    description: 'Number of products to skip.',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    description: 'Page size, from 1 to 100.',
+  })
   products(@Query() query: CatalogQueryDto) {
     return this.prisma.product.findMany({
       where: {
@@ -161,8 +189,9 @@ export class CatalogController {
             }
           : {}),
       },
-      orderBy: [{ isFeatured: 'desc' }, { publishedAt: 'desc' }],
-      take: 50,
+      orderBy: [{ isFeatured: 'desc' }, { publishedAt: 'desc' }, { id: 'asc' }],
+      skip: query.offset ?? 0,
+      take: query.limit ?? 50,
       select: {
         id: true,
         slug: true,
