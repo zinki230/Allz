@@ -9,7 +9,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useLocale } from '@/components/LocaleProvider';
 import { useCartCount } from '@/lib/cart';
 import type { MessageKey } from '@/lib/i18n';
-import { changePassword, writeSession } from '@/lib/session';
+import { changePassword, isAdminUser, writeSession } from '@/lib/session';
 
 function initials(name: string): string {
   return name
@@ -112,6 +112,25 @@ export default function AccountView() {
                   </svg>
                 </span>
               </Link>
+
+              {isAdminUser(user) ? (
+                <Link className="account__item" href="/admin">
+                  <span>Espace admin</span>
+                  <span className="account__end">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 5l7 7-7 7" />
+                    </svg>
+                  </span>
+                </Link>
+              ) : null}
 
               <Link className="account__item" href="/boutique">
                 <span>{t('account.shop')}</span>
