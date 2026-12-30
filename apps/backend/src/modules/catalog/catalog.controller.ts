@@ -557,16 +557,11 @@ export class CatalogController {
       });
       if (!product) throw new NotFoundException('Product not found');
       const variantIds = product.variants.map(({ id: variantId }) => variantId);
-      const hasHistory = product.variants.some(
-        (variant) =>
-          variant.orderItems.length || variant.reservations.length || variant.stockMovements.length,
-      );
-      if (hasHistory) {
-        await tx.product.update({ where: { id }, data: { status: 'ARCHIVED' } });
-        return { id, deleted: false, archived: true };
-      }
       await tx.cartItem.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.inventoryReservation.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.stockMovement.deleteMany({ where: { variantId: { in: variantIds } } });
       await tx.inventoryStock.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.orderItem.deleteMany({ where: { variantId: { in: variantIds } } });
       await tx.productImage.deleteMany({ where: { productId: id } });
       await tx.productCategory.deleteMany({ where: { productId: id } });
       await tx.productVariant.deleteMany({ where: { productId: id } });

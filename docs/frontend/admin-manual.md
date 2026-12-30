@@ -70,7 +70,7 @@ En cas d'erreur, le message renvoyé par l'API s'affiche (slug ou SKU déjà exi
 
 - « Publier » : passe le produit de Brouillon à Publié (visible sur le site).
 - « Marquer indisponible » : repasse en Brouillon (masqué du site, sans suppression).
-- La suppression définitive n'est possible que si aucune commande ne référence le produit ; sinon il est archivé.
+- « Supprimer » efface définitivement le produit et ses variantes. Cette action est irréversible.
 
 ### 4.5 Stock
 

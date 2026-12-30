@@ -477,7 +477,7 @@ export default function AdminProducts() {
   async function deleteProduct(product: Product) {
     if (
       !window.confirm(
-        `Supprimer « ${product.name} » ? Si des commandes ou mouvements de stock le référencent, il sera archivé pour conserver l’historique.`,
+        `Supprimer définitivement « ${product.name} » ? Cette action est irréversible.`,
       )
     )
       return;
@@ -708,7 +708,7 @@ export default function AdminProducts() {
                             </button>
                           </p>
                         ) : null}
-                        {product.status !== 'ARCHIVED' ? (
+                        {true ? (
                           <p className="admin-product-actions">
                             <button
                               className="admin-btn admin-btn--ghost admin-btn--sm"
@@ -877,7 +877,7 @@ export default function AdminProducts() {
                   Marquer indisponible
                 </button>
               ) : null}
-              {selectedProduct.status !== 'ARCHIVED' ? (
+              {true ? (
                 <>
                   <button
                     className="admin-btn admin-btn--ghost"
