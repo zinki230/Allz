@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { getAccessToken, subscribeSession } from '@/lib/session';
 
 export type CartLine = {
@@ -103,27 +103,37 @@ function linesFromApi(cart: ApiCart): CartLine[] {
 
 export function useCart(): CartLine[] {
   const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const syncingRef = useRef(false);
   useEffect(() => {
-    let cancelled = false;
     const token = getAccessToken();
     if (!token) return;
-    void api('/cart', 'GET')
-      .then(async (result) => {
-        if (!result || cancelled) return;
-        const remote = linesFromApi(result as ApiCart);
-        // Preserve a just-created browser cart by sending its known variants before refreshing.
-        for (const line of parse(snapshot())) {
-          if (line.variantId && !remote.some((saved) => saved.variantId === line.variantId)) {
-            await api(`/cart/items/${line.variantId}`, 'PUT', { quantity: line.quantity });
+    // Debounce pour éviter les synchronisations concurrentes qui écrasent le panier.
+    const timer = window.setTimeout(() => {
+      if (syncingRef.current) return;
+      syncingRef.current = true;
+      let cancelled = false;
+      void api('/cart', 'GET')
+        .then(async (result) => {
+          if (!result || cancelled) return;
+          const remote = linesFromApi(result as ApiCart);
+          // Preserve a just-created browser cart by sending its known variants before refreshing.
+          for (const line of parse(snapshot())) {
+            if (line.variantId && !remote.some((saved) => saved.variantId === line.variantId)) {
+              await api(`/cart/items/${line.variantId}`, 'PUT', { quantity: line.quantity });
+            }
           }
-        }
-        const latest = await api('/cart', 'GET');
-        if (!cancelled && latest) write(linesFromApi(latest as ApiCart));
-      })
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
+          const latest = await api('/cart', 'GET');
+          if (!cancelled && latest) write(linesFromApi(latest as ApiCart));
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          syncingRef.current = false;
+        });
+      return () => {
+        cancelled = true;
+      };
+    }, 250);
+    return () => window.clearTimeout(timer);
   }, [raw]);
   return useMemo(() => parse(raw), [raw]);
 }
