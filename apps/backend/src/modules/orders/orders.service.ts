@@ -226,7 +226,16 @@ export class OrdersService {
       .catch(() =>
         this.logger.warn(`Order confirmation email could not be queued for ${order.id}`),
       );
-    return order;
+    const configuredPhone = this.config.get<string>('WHATSAPP_BUSINESS_NUMBER')?.replace(/\D/g, '');
+    const phone = configuredPhone?.length === 9 ? `237${configuredPhone}` : configuredPhone;
+    const itemLines = order.items
+      .map((item) => `${item.quantity} × ${item.productName} (${item.variantName})`)
+      .join('\n');
+    const message = `Bonjour, je souhaite confirmer la commande ${order.orderNumber} :\n${itemLines}\nTotal indicatif : ${order.total} ${order.currency}.`;
+    return {
+      ...order,
+      whatsAppUrl: phone ? `https://wa.me/${phone}?text=${encodeURIComponent(message)}` : null,
+    };
   }
 
   async confirmWebOrder(orderId: string, actorId: string, note?: string) {

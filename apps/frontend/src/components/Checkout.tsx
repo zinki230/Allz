@@ -7,6 +7,7 @@ import Footer from '@/components/Footer';
 import { useAuth } from '@/components/AuthProvider';
 import { useLocale } from '@/components/LocaleProvider';
 import { clearCart, useCart } from '@/lib/cart';
+import { getAccessToken } from '@/lib/session';
 import { CAMEROON_CITIES } from '@/lib/cities';
 import { formatCfa, type Catalog } from '@/lib/catalog';
 import WhatsAppMark from '@/components/WhatsAppMark';
@@ -62,18 +63,35 @@ export default function Checkout({
       return;
     }
     setPending(true);
+    const token = getAccessToken();
     try {
-      const response = await fetch(`${baseUrl}/orders/web-whatsapp`, {
+      const authenticated = Boolean(token);
+      const url = authenticated
+        ? `${baseUrl}/orders/web`
+        : `${baseUrl}/orders/web-whatsapp`;
+      const headers: Record<string, string> = { 'content-type': 'application/json' };
+      if (token) headers.authorization = `Bearer ${token}`;
+      const body = authenticated
+        ? {
+            items: orderItems,
+            recipientName: name.trim(),
+            phone: phone.trim(),
+            ...(email.trim() ? { email: email.trim() } : {}),
+            city,
+            neighborhood: neighborhood.trim(),
+          }
+        : {
+            items: orderItems,
+            guestName: name.trim(),
+            guestPhone: phone.trim(),
+            ...(email.trim() ? { guestEmail: email.trim() } : {}),
+            city,
+            neighborhood: neighborhood.trim(),
+          };
+      const response = await fetch(url, {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({
-          items: orderItems,
-          guestName: name.trim(),
-          guestPhone: phone.trim(),
-          ...(email.trim() ? { guestEmail: email.trim() } : {}),
-          city,
-          neighborhood: neighborhood.trim(),
-        }),
+        headers,
+        body: JSON.stringify(body),
       });
       if (!response.ok)
         throw new Error(
