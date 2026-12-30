@@ -736,7 +736,6 @@ input {
   width: clamp(48px, 7.6vw, 110px);
   aspect-ratio: 1;
   object-fit: contain;
-  border-radius: 50%;
   filter: grayscale(1) contrast(1.05);
   opacity: 0.85;
   transition:
