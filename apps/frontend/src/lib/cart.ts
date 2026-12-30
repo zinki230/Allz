@@ -101,6 +101,9 @@ function linesFromApi(cart: ApiCart): CartLine[] {
   });
 }
 
+let cartSyncInFlight = false;
+let cartClearing = false;
+
 export function useCart(): CartLine[] {
   const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   const syncingRef = useRef(false);
@@ -109,8 +112,9 @@ export function useCart(): CartLine[] {
     if (!token) return;
     // Debounce pour éviter les synchronisations concurrentes qui écrasent le panier.
     const timer = window.setTimeout(() => {
-      if (syncingRef.current) return;
+      if (syncingRef.current || cartSyncInFlight || cartClearing) return;
       syncingRef.current = true;
+      cartSyncInFlight = true;
       let cancelled = false;
       void api('/cart', 'GET')
         .then(async (result) => {
@@ -137,6 +141,7 @@ export function useCart(): CartLine[] {
         .catch(() => undefined)
         .finally(() => {
           syncingRef.current = false;
+          cartSyncInFlight = false;
         });
       return () => {
         cancelled = true;
@@ -238,10 +243,12 @@ export function removeProductFromCart(productId: string): void {
 }
 
 export async function clearCart(): Promise<void> {
+  cartClearing = true;
   const lines = parse(snapshot());
   // Supprime d'abord côté serveur, puis vide le panier local pour éviter
   // qu'une synchronisation ultérieure ne réimporte les articles.
   for (const line of lines)
     if (line.variantId) await api(`/cart/items/${line.variantId}`, 'DELETE').catch(() => undefined);
   write([]);
+  cartClearing = false;
 }
