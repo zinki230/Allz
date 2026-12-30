@@ -22,7 +22,7 @@ function HeroImage({ image, priority = false }: { image: string; priority?: bool
       <source
         type="image/webp"
         srcSet={`${base}-640.webp 640w, ${base}-1024.webp 1024w, ${base}-1487.webp 1487w`}
-        sizes="(max-width: 700px) 100vh, 100vw"
+        sizes="100vw"
       />
       <img
         src={`${base}-1024.webp`}

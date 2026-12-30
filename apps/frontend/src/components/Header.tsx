@@ -60,20 +60,37 @@ export default function Header({
   const [localQuery, setLocalQuery] = useState(initialQuery);
   const [hidden, setHidden] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const value = query ?? localQuery;
 
   // La barre de navigation se masque au défilement vers le bas et revient vers le haut.
+  // Sur mobile, une fois la bannière dépassée, elle devient fixe et blanche.
   useEffect(() => {
     if (variant !== 'over') return;
     let lastY = window.scrollY;
     function onScroll() {
       const y = window.scrollY;
+      const mobile = window.matchMedia('(max-width: 720px)').matches;
+      const hero = mobile ? document.querySelector('.hero') : null;
+      const heroBottom = hero ? hero.getBoundingClientRect().bottom : 0;
+      const past = hero ? heroBottom <= 56 : false;
+      setPastHero(past);
+      if (past) {
+        setHidden(false);
+        lastY = y;
+        return;
+      }
       if (y > lastY && y > 80) setHidden(true);
       else if (y < lastY) setHidden(false);
       lastY = y;
     }
+    onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
   }, [variant]);
 
   useEffect(() => {
@@ -241,7 +258,9 @@ export default function Header({
   return (
     <>
       <AnnouncementBar />
-      <header className={`header header--over${hidden ? ' header--hidden' : ''}`}>
+      <header
+        className={`header header--over${hidden ? ' header--hidden' : ''}${pastHero ? ' header--fixed' : ''}`}
+      >
         <div className="wrap header__inner">
           <Link className="brand" href="/">
             <img className="brand__mark" src="/images/logo.png" alt="" width={57} height={57} />

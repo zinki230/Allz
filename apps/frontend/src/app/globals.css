@@ -4449,48 +4449,91 @@ html {
     background: var(--orange);
   }
 
-  /* --- Bannière héros mobile : carte compacte façon bannière Play Store.
-         Même carrousel (défilement auto, balayage, points) mais pas plein écran. --- */
+  /* --- Bannière héros mobile : bord à bord, façon bannière Play Store.
+         Même carrousel (défilement auto, balayage, points). --- */
   .header--over {
-    position: relative;
-    top: auto;
-    color: var(--ink);
-    background: #fff;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    position: absolute;
+    top: var(--announce-height, 0px);
+    background: none;
+    color: #fff;
+    box-shadow: none;
+    padding-top: env(safe-area-inset-top, 0px);
+    transition:
+      background 0.25s ease,
+      color 0.25s ease,
+      box-shadow 0.25s ease;
   }
 
   .header--over .header__inner {
     padding-block: 10px;
   }
 
+  .header--over .brand__name {
+    color: #fff;
+    transition: color 0.25s ease;
+  }
+
   .header--over.header--hidden {
     transform: none;
   }
 
+  /* Au scroll, une fois la bannière dépassée : header fixe blanc, texte noir. */
+  .header--over.header--fixed {
+    position: fixed;
+    top: 0;
+    inset-inline: 0;
+    z-index: 40;
+    background: #fff;
+    color: var(--ink);
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
+    padding-top: env(safe-area-inset-top, 0px);
+    animation: mobile-header-in 0.25s ease both;
+  }
+
+  .header--over.header--fixed .brand__name {
+    color: var(--ink);
+  }
+
+  @keyframes mobile-header-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
   .hero {
     display: block;
-    min-height: 0;
-    height: 216px;
-    margin: 12px clamp(14px, 4vw, 20px) 0;
+    height: 60vh;
+    height: 60svh;
+    min-height: 380px;
+    margin: 0;
     padding: 0;
-    border-radius: 24px;
+    border-radius: 0;
     overflow: hidden;
-    background: #2a211a;
-    box-shadow: 0 6px 22px rgba(0, 0, 0, 0.22);
+    background: #15110d;
+    box-shadow: none;
     color: #fff;
   }
 
   .hero__bg {
-    border-radius: 24px;
+    border-radius: 0;
   }
 
+  .hero__slide img {
+    object-fit: cover;
+    object-position: center 35%;
+  }
+
+  /* Dégradé sombre en haut (logo lisible) + fondu vers la section suivante en bas. */
   .hero__scrim {
-    background: linear-gradient(
-      180deg,
-      rgba(0, 0, 0, 0.06) 0%,
-      rgba(0, 0, 0, 0.22) 42%,
-      rgba(0, 0, 0, 0.8) 100%
-    );
+    background:
+      linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0, rgba(0, 0, 0, 0) 120px),
+      linear-gradient(0deg, #fff 0, rgba(255, 255, 255, 0) 64px),
+      linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.45) 100%);
   }
 
   .hero__content {
@@ -4503,36 +4546,38 @@ html {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 14px 16px 14px;
+    padding: 0 18px calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
   .hero__title {
-    font-size: 22px;
-    line-height: 1.04;
+    font-size: clamp(24px, 7vw, 34px);
+    line-height: 1.02;
     max-width: 16ch;
-    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
   }
 
   .hero__sub {
-    margin-top: 6px;
-    font-size: 12px;
+    margin-top: 8px;
+    font-size: 13px;
     line-height: 1.3;
-    max-width: 30ch;
-    color: rgba(255, 255, 255, 0.88);
+    max-width: 32ch;
+    color: rgba(255, 255, 255, 0.9);
+    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
   }
 
   .hero .cta-row {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
-    margin-top: 10px;
+    margin-top: 12px;
     max-width: none;
   }
 
   .hero .cta-row .btn {
     flex: 0 1 auto;
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 12px;
+    min-height: 38px;
+    padding: 8px 14px;
+    font-size: 13px;
     white-space: nowrap;
   }
 
@@ -4543,18 +4588,28 @@ html {
 
   .hero__dots {
     position: absolute;
-    top: 12px;
-    right: 14px;
+    top: auto;
+    right: 0;
+    left: 0;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    justify-content: center;
     margin: 0;
   }
 
   .hero__dot {
     width: 8px;
     height: 8px;
+    background: rgba(0, 0, 0, 0.28);
+    box-shadow: none;
+  }
+
+  .hero__dot:hover {
+    background: rgba(0, 0, 0, 0.45);
   }
 
   .hero__dot.is-active {
     width: 22px;
+    background: var(--orange);
   }
 
   /* Espacements plus serrés entre les sections de l'accueil mobile. */
@@ -4577,7 +4632,11 @@ html {
   }
 
   .brands-section {
-    padding-block: 4px 2px;
+    padding-block: 16px;
+  }
+
+  .brands__logos {
+    padding-block: 0;
   }
 
   /* --- 3) Masquer les blocs desktop remplacés sur mobile --- */

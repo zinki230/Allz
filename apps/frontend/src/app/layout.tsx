@@ -41,7 +41,8 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#ff8500',
+  // Sombre assorti au haut du bandeau de l'accueil mobile.
+  themeColor: '#111111',
   width: 'device-width',
   initialScale: 1,
   minimumScale: 0.25,
