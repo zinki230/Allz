@@ -3465,6 +3465,15 @@ input {
     background-attachment: scroll;
   }
 
+  .checkout {
+    padding-bottom: calc(116px + env(safe-area-inset-bottom));
+  }
+
+  .checkout__pay {
+    min-height: 56px;
+    touch-action: manipulation;
+  }
+
   /* Mobile : les deux boutons d'achat restent visibles au-dessus de la
      barre d'onglets, sans avoir à descendre dans la fiche. */
   .product__actions {
