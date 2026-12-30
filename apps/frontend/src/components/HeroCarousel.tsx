@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useLocale } from '@/components/LocaleProvider';
+import { usePwaInstall } from '@/lib/pwa-install';
 import type { HeroSlide } from '@/lib/catalog';
 
 const DURATION = 900;
@@ -49,9 +50,32 @@ export default function HeroCarousel({
   const [animate, setAnimate] = useState(true);
   const [cycle, setCycle] = useState(0);
   const [loaded, setLoaded] = useState<number[]>([0]);
+  const [isMobile, setIsMobile] = useState(false);
+  const [installHint, setInstallHint] = useState(false);
+  const { installed: appInstalled, install: installApp } = usePwaInstall();
   const posRef = useRef(0);
   const touchStart = useRef<number | null>(null);
   const heroRef = useRef<HTMLElement>(null);
+
+  // Mobile uniquement : le second bouton devient le téléchargement de l'app (PWA).
+  useEffect(() => {
+    const media = window.matchMedia('(max-width: 720px)');
+    const update = () => setIsMobile(media.matches);
+    update();
+    media.addEventListener?.('change', update);
+    return () => media.removeEventListener?.('change', update);
+  }, []);
+
+  useEffect(() => {
+    if (!installHint) return undefined;
+    const timer = window.setTimeout(() => setInstallHint(false), 6000);
+    return () => window.clearTimeout(timer);
+  }, [installHint]);
+
+  async function handleInstall() {
+    const accepted = await installApp();
+    if (!accepted) setInstallHint(true);
+  }
 
   // En scrollant, la bannière s'assombrit progressivement jusqu'à disparaître.
   useEffect(() => {
@@ -215,21 +239,45 @@ export default function HeroCarousel({
               <path d="M5 12h13M12 5l7 7-7 7" />
             </svg>
           </Link>
-          <Link className="btn btn--solid" href="/boutique">
-            {promosLabel || t('home.heroPromos')}
-            <svg
-              className="btn__icon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={3}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h13M12 5l7 7-7 7" />
-            </svg>
-          </Link>
+          {isMobile ? (
+            appInstalled ? null : (
+              <button
+                className="btn btn--solid"
+                type="button"
+                onClick={() => void handleInstall()}
+              >
+                {t('home.installApp')}
+                <svg
+                  className="btn__icon"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth={3}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 4v11M7 11l5 5 5-5M5 20h14" />
+                </svg>
+              </button>
+            )
+          ) : (
+            <Link className="btn btn--solid" href="/boutique">
+              {promosLabel || t('home.heroPromos')}
+              <svg
+                className="btn__icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={3}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M5 12h13M12 5l7 7-7 7" />
+              </svg>
+            </Link>
+          )}
         </div>
 
         {real > 1 ? (
@@ -248,6 +296,12 @@ export default function HeroCarousel({
           </div>
         ) : null}
       </div>
+
+      {installHint ? (
+        <p className="hero__install-toast" role="status">
+          {t('home.installHint')}
+        </p>
+      ) : null}
     </section>
   );
 }

@@ -37,6 +37,9 @@ const fr = {
 
   'home.heroShop': 'Aller à la boutique',
   'home.heroPromos': 'Voir les promos',
+  'home.installApp': "Télécharger l'app",
+  'home.installHint':
+    "Ajoutez Allz à votre écran d'accueil depuis le menu de votre navigateur (⋯ → Installer l'application ou Partager → Sur l'écran d'accueil).",
   'home.brands': 'Marques',
   'home.seeAll': 'Voir tout',
   'home.collections': 'Collections',
@@ -361,6 +364,9 @@ const en: Record<MessageKey, string> = {
 
   'home.heroShop': 'Go to the shop',
   'home.heroPromos': 'See the deals',
+  'home.installApp': 'Download the app',
+  'home.installHint':
+    'Add Allz to your home screen from your browser menu (⋯ → Install app or Share → Add to Home Screen).',
   'home.brands': 'Brands',
   'home.seeAll': 'See all',
   'home.collections': 'Collections',
