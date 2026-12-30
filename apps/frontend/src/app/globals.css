@@ -4305,7 +4305,7 @@ html {
          mais affiché ici en bas du héros : le haut reste inchangé) --- */
   .home-mobile-head {
     display: block;
-    padding: 14px clamp(16px, 5vw, 24px) 6px;
+    padding: 6px clamp(16px, 5vw, 24px) 6px;
   }
 
   .home-mobile-search {
@@ -4451,10 +4451,13 @@ html {
 
   /* --- Bannière héros mobile : bord à bord, façon bannière Play Store.
          Même carrousel (défilement auto, balayage, points). --- */
-  .header--over {
+  .header.header--over {
     position: absolute;
     top: var(--announce-height, 0px);
     background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    border-bottom: 0;
     color: #fff;
     box-shadow: none;
     padding-top: env(safe-area-inset-top, 0px);
@@ -4507,12 +4510,12 @@ html {
 
   .hero {
     display: block;
-    height: 60vh;
-    height: 60svh;
-    min-height: 380px;
+    height: 50vh;
+    height: 50svh;
+    min-height: 320px;
     margin: 0;
     padding: 0;
-    border-radius: 0;
+    border-radius: 0 0 26px 26px;
     overflow: hidden;
     background: #15110d;
     box-shadow: none;
@@ -4520,7 +4523,7 @@ html {
   }
 
   .hero__bg {
-    border-radius: 0;
+    border-radius: 0 0 26px 26px;
   }
 
   .hero__slide img {
@@ -4528,12 +4531,11 @@ html {
     object-position: center 35%;
   }
 
-  /* Dégradé sombre en haut (logo lisible) + fondu vers la section suivante en bas. */
+  /* Dégradé sombre en haut (logo lisible), léger assombrissement en bas. */
   .hero__scrim {
     background:
       linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0, rgba(0, 0, 0, 0) 120px),
-      linear-gradient(0deg, #fff 0, rgba(255, 255, 255, 0) 64px),
-      linear-gradient(180deg, rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0.45) 100%);
+      linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.5) 100%);
   }
 
   .hero__content {
@@ -4546,7 +4548,7 @@ html {
     width: 100%;
     max-width: none;
     margin: 0;
-    padding: 0 18px calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 0 18px calc(48px + env(safe-area-inset-bottom, 0px));
   }
 
   .hero__title {
@@ -4591,7 +4593,7 @@ html {
     top: auto;
     right: 0;
     left: 0;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
     justify-content: center;
     margin: 0;
   }
@@ -4599,12 +4601,12 @@ html {
   .hero__dot {
     width: 8px;
     height: 8px;
-    background: rgba(0, 0, 0, 0.28);
-    box-shadow: none;
+    background: rgba(255, 255, 255, 0.6);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   }
 
   .hero__dot:hover {
-    background: rgba(0, 0, 0, 0.45);
+    background: rgba(255, 255, 255, 0.85);
   }
 
   .hero__dot.is-active {
@@ -4632,11 +4634,15 @@ html {
   }
 
   .brands-section {
-    padding-block: 16px;
+    padding-block: 8px;
   }
 
   .brands__logos {
     padding-block: 0;
+  }
+
+  .brands__track img {
+    width: 44px;
   }
 
   /* --- 3) Masquer les blocs desktop remplacés sur mobile --- */
