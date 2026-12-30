@@ -58,6 +58,8 @@ const allowedImageTypes: Record<string, string> = {
   'image/png': 'png',
   'image/webp': 'webp',
   'image/avif': 'avif',
+  'image/heic': 'heic',
+  'image/heif': 'heif',
 };
 const allowedVideoTypes: Record<string, string> = {
   'video/mp4': 'mp4',

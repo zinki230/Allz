@@ -38,7 +38,13 @@ type Product = {
   }>;
 };
 type Category = { id: string; name: string; slug: string };
-type PendingImage = { id: string; preview: string; url: string | null; error: string | null; uploading: boolean };
+type PendingImage = {
+  id: string;
+  preview: string;
+  url: string | null;
+  error: string | null;
+  uploading: boolean;
+};
 type ColorDraft = { name: string; hex: string; uploads: PendingImage[] };
 
 const COLOR_OPTIONS = [
@@ -63,6 +69,21 @@ const COLOR_OPTIONS = [
 ];
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+
+async function responseError(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as { message?: string | string[] };
+    if (Array.isArray(body.message) && body.message.length) return body.message.join(', ');
+    if (typeof body.message === 'string' && body.message.trim()) return body.message;
+  } catch {
+    // La réponse peut être vide (proxy ou limite de taille).
+  }
+  if (response.status === 413)
+    return 'Le fichier est trop volumineux. Réduisez sa taille puis réessayez.';
+  if (response.status === 401 || response.status === 403)
+    return 'Votre session ne permet plus cet enregistrement. Reconnectez-vous puis réessayez.';
+  return fallback;
+}
 
 function productImageSource(url: string | undefined) {
   if (!url) return '';
@@ -244,7 +265,10 @@ export default function AdminProducts() {
     });
     if (!response.ok)
       throw new Error(
-        'Téléversement refusé. Choisissez une image JPEG, PNG, WebP ou AVIF de 5 Mo maximum.',
+        await responseError(
+          response,
+          'Téléversement refusé. Choisissez une image JPEG, PNG, WebP, AVIF ou HEIC de 5 Mo maximum.',
+        ),
       );
     const uploaded = (await response.json()) as { urls: string[] };
     if (!uploaded.urls?.[0]) throw new Error('Réponse de téléversement invalide.');
@@ -408,20 +432,13 @@ export default function AdminProducts() {
         }),
       });
       if (!response.ok) {
-        let backendMessage = '';
-        try {
-          const body = (await response.json()) as { message?: string | string[] };
-          backendMessage = Array.isArray(body?.message)
-            ? body.message.join(', ')
-            : (body?.message ?? '');
-        } catch {
-          backendMessage = '';
-        }
         throw new Error(
-          backendMessage ||
-            (response.status === 409
+          await responseError(
+            response,
+            response.status === 409
               ? 'Ce slug ou un SKU existe déjà.'
-              : 'Création refusée par l’API. Vérifiez les informations saisies.'),
+              : 'Création refusée par l’API. Vérifiez les informations saisies.',
+          ),
         );
       }
       setShowCreate(false);
@@ -546,9 +563,7 @@ export default function AdminProducts() {
         });
       }
     }
-    setColorDrafts(
-      [...existingColors.values()].map((color) => ({ ...color, uploads: [] })),
-    );
+    setColorDrafts([...existingColors.values()].map((color) => ({ ...color, uploads: [] })));
     setShowCreate(true);
   }
 
@@ -563,16 +578,12 @@ export default function AdminProducts() {
     if (target === 'general') setGeneralUploads(items);
     else
       setColorDrafts((current) =>
-        current.map((item, index) =>
-          index === target ? { ...item, uploads: items } : item,
-        ),
+        current.map((item, index) => (index === target ? { ...item, uploads: items } : item)),
       );
     files.forEach((file, index) => {
       const item = items[index]!;
       void uploadImageFile(file)
-        .then((url) =>
-          updatePendingImage(target, item.id, { url, uploading: false, error: null }),
-        )
+        .then((url) => updatePendingImage(target, item.id, { url, uploading: false, error: null }))
         .catch((cause: unknown) =>
           updatePendingImage(target, item.id, {
             uploading: false,
@@ -582,7 +593,11 @@ export default function AdminProducts() {
     });
   }
 
-  function updatePendingImage(target: 'general' | number, id: string, patch: Partial<PendingImage>) {
+  function updatePendingImage(
+    target: 'general' | number,
+    id: string,
+    patch: Partial<PendingImage>,
+  ) {
     if (target === 'general')
       setGeneralUploads((current) =>
         current.map((item) => (item.id === id ? { ...item, ...patch } : item)),
@@ -603,7 +618,8 @@ export default function AdminProducts() {
   }
 
   function removePendingImage(target: 'general' | number, id: string) {
-    if (target === 'general') setGeneralUploads((current) => current.filter((item) => item.id !== id));
+    if (target === 'general')
+      setGeneralUploads((current) => current.filter((item) => item.id !== id));
     else
       setColorDrafts((current) =>
         current.map((item, index) =>
@@ -672,8 +688,7 @@ export default function AdminProducts() {
     ) ?? 0;
   const allUploads = [...generalUploads, ...colorDrafts.flatMap((group) => group.uploads)];
   const uploadDoneCount = allUploads.filter((item) => !item.uploading).length;
-  const isUploadingMedia =
-    videoUploading || allUploads.some((item) => item.uploading);
+  const isUploadingMedia = videoUploading || allUploads.some((item) => item.uploading);
   const uploadProgressPercent =
     allUploads.length === 0 ? 100 : Math.round((uploadDoneCount / allUploads.length) * 100);
 
@@ -1284,7 +1299,7 @@ export default function AdminProducts() {
                     <input
                       className="admin-input"
                       type="file"
-                      accept="image/jpeg,image/png,image/webp,image/avif"
+                      accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"
                       multiple
                       onChange={(event) => {
                         const files = Array.from(event.target.files ?? []);
@@ -1397,7 +1412,7 @@ export default function AdminProducts() {
               <input
                 className="admin-input"
                 type="file"
-                accept="image/jpeg,image/png,image/webp,image/avif"
+                accept="image/jpeg,image/png,image/webp,image/avif,image/heic,image/heif"
                 multiple
                 onChange={(event) => {
                   const files = Array.from(event.target.files ?? []);
@@ -1450,13 +1465,9 @@ export default function AdminProducts() {
                   {item.uploading ? (
                     <span className="admin-upload__status">Envoi…</span>
                   ) : item.error ? (
-                    <span className="admin-upload__status admin-upload__status--error">
-                      Échec
-                    </span>
+                    <span className="admin-upload__status admin-upload__status--error">Échec</span>
                   ) : (
-                    <span className="admin-upload__status admin-upload__status--done">
-                      Prête
-                    </span>
+                    <span className="admin-upload__status admin-upload__status--done">Prête</span>
                   )}
                   <button
                     className="admin-upload__remove"

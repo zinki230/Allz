@@ -6557,6 +6557,7 @@ html {
   padding: 24px;
   background: rgba(0, 0, 0, 0.45);
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
 .admin-sheet {
@@ -6568,6 +6569,8 @@ html {
   border-radius: 34px;
   background: #f4f4f4;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .admin-sheet--narrow {
@@ -6955,6 +6958,7 @@ html {
   }
 
   .admin-sheet {
+    max-height: calc(100dvh - 24px);
     padding: 20px 16px 24px;
     border-radius: 24px;
   }
