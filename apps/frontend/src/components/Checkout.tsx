@@ -52,11 +52,17 @@ export default function Checkout({
       return;
     }
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
-    const orderItems = items.map((item) => ({
-      variantId: item.variantId ?? item.product.variantIds?.[String(item.size)],
-      quantity: item.quantity,
+    const merged = new Map<string, number>();
+    for (const item of items) {
+      const variantId = item.variantId ?? item.product.variantIds?.[String(item.size)];
+      if (!variantId) continue;
+      merged.set(variantId, (merged.get(variantId) ?? 0) + item.quantity);
+    }
+    const orderItems = [...merged.entries()].map(([variantId, quantity]) => ({
+      variantId,
+      quantity,
     }));
-    if (!baseUrl || !items.length || orderItems.some((item) => !item.variantId)) {
+    if (!baseUrl || !items.length || orderItems.length === 0 || orderItems.some((item) => !item.variantId)) {
       setError(
         'Un article ou une variante n’est plus disponible. Actualisez le panier et réessayez.',
       );
@@ -93,10 +99,17 @@ export default function Checkout({
         headers,
         body: JSON.stringify(body),
       });
-      if (!response.ok)
-        throw new Error(
-          'La commande n’a pas pu être enregistrée. Vérifiez les produits et réessayez.',
-        );
+      if (!response.ok) {
+        let message = 'La commande n’a pas pu être enregistrée. Vérifiez les produits et réessayez.';
+        try {
+          const body = (await response.json()) as { message?: string | string[] };
+          if (Array.isArray(body.message)) message = body.message.join(' ');
+          else if (typeof body.message === 'string' && body.message.trim()) message = body.message;
+        } catch {
+          // ignore parse errors
+        }
+        throw new Error(message);
+      }
       const result = (await response.json()) as { whatsAppUrl: string | null };
       if (!result.whatsAppUrl)
         throw new Error(

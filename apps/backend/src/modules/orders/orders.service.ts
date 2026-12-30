@@ -245,6 +245,7 @@ export class OrdersService {
       guestPhone: input.phone.trim(),
       ...(input.email ? { guestEmail: input.email.trim().toLowerCase() } : {}),
       reserveStock: true,
+      allowUnknownDeliveryZone: true,
       shippingAddress: {
         city: input.city.trim(),
         neighborhood: input.neighborhood.trim(),
@@ -479,6 +480,11 @@ export class OrdersService {
             Date.now() + (context.channel === 'ANDROID_APP' ? 20 : 24 * 60) * 60 * 1000,
           );
           for (const line of lines) {
+            const trackedStock = await tx.inventoryStock.findFirst({
+              where: { variantId: line.variantId },
+              select: { id: true },
+            });
+            if (!trackedStock) continue;
             const stocks = await tx.$queryRaw<
               { id: string; warehouseId: string; available: number }[]
             >`
