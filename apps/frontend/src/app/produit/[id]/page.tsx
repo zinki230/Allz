@@ -10,6 +10,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   return {
     title: `${product.name} Allz`,
     description: product.description?.fr ?? product.alt,
+    openGraph: {
+      type: 'website',
+      url: `/produit/${id}`,
+      title: product.name,
+      description: product.description?.fr ?? product.alt,
+      images: [{ url: product.image, alt: product.alt }],
+    },
   };
 }
 

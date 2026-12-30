@@ -33,6 +33,7 @@ const montserrat = Montserrat({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://allz-store.com'),
   title: 'Allz Boutique de chaussures',
   description: 'Chaussures pour femmes, hommes et enfants. Collections, nouveautés et promotions.',
   applicationName: 'Allz',
