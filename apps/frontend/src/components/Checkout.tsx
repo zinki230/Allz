@@ -40,6 +40,29 @@ export default function Checkout({
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const subtotal = items.reduce((sum, item) => sum + item.product.priceCfa * item.quantity, 0);
 
+  function resolveVariantId(item: (typeof items)[number]): string | undefined {
+    const explicit = item.variantId?.trim();
+    if (explicit) return explicit;
+
+    const sizeKey = Object.keys(item.product.variantIds ?? {}).find(
+      (key) => Number(key) === item.size,
+    );
+    const sizeVariantId = sizeKey ? item.product.variantIds?.[sizeKey] : undefined;
+    const colorKey = item.color?.trim().toLocaleLowerCase();
+    if (colorKey) {
+      const variantsByColor = item.product.variantIdsByColor ?? {};
+      const matchingColor = Object.keys(variantsByColor).find(
+        (key) => key.trim().toLocaleLowerCase() === colorKey,
+      );
+      if (matchingColor) {
+        const colorSizes = variantsByColor[matchingColor] ?? {};
+        const matchingSize = Object.keys(colorSizes).find((key) => Number(key) === item.size);
+        if (matchingSize && colorSizes[matchingSize]) return colorSizes[matchingSize];
+      }
+    }
+    return sizeVariantId;
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError('');
@@ -55,11 +78,7 @@ export default function Checkout({
     const merged = new Map<string, number>();
     let missingVariant = false;
     for (const item of items) {
-      const colorVariantId = item.color
-        ? item.product.variantIdsByColor?.[item.color.toLocaleLowerCase()]?.[String(item.size)]
-        : undefined;
-      const variantId =
-        item.variantId ?? colorVariantId ?? item.product.variantIds?.[String(item.size)];
+      const variantId = resolveVariantId(item);
       if (!variantId) {
         missingVariant = true;
         continue;
@@ -130,7 +149,8 @@ export default function Checkout({
         );
       if (!isDirectOrder) await clearCart();
       setWhatsAppUrl(result.whatsAppUrl);
-      window.open(result.whatsAppUrl, '_blank', 'noopener,noreferrer');
+      // Navigate in the current tab so browsers do not block WhatsApp after the API request.
+      window.location.assign(result.whatsAppUrl);
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : 'Impossible de joindre le serveur. Réessayez.',
