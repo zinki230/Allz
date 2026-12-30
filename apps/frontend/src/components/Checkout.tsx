@@ -53,16 +53,30 @@ export default function Checkout({
     }
     const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
     const merged = new Map<string, number>();
+    let missingVariant = false;
     for (const item of items) {
-      const variantId = item.variantId ?? item.product.variantIds?.[String(item.size)];
-      if (!variantId) continue;
+      const colorVariantId = item.color
+        ? item.product.variantIdsByColor?.[item.color.toLocaleLowerCase()]?.[String(item.size)]
+        : undefined;
+      const variantId =
+        item.variantId ?? colorVariantId ?? item.product.variantIds?.[String(item.size)];
+      if (!variantId) {
+        missingVariant = true;
+        continue;
+      }
       merged.set(variantId, (merged.get(variantId) ?? 0) + item.quantity);
     }
     const orderItems = [...merged.entries()].map(([variantId, quantity]) => ({
       variantId,
       quantity,
     }));
-    if (!baseUrl || !items.length || orderItems.length === 0 || orderItems.some((item) => !item.variantId)) {
+    if (
+      !baseUrl ||
+      !items.length ||
+      items.length !== activeLines.length ||
+      missingVariant ||
+      orderItems.length === 0
+    ) {
       setError(
         'Un article ou une variante n’est plus disponible. Actualisez le panier et réessayez.',
       );
@@ -72,9 +86,7 @@ export default function Checkout({
     const token = getAccessToken();
     try {
       const authenticated = Boolean(token);
-      const url = authenticated
-        ? `${baseUrl}/orders/web`
-        : `${baseUrl}/orders/web-whatsapp`;
+      const url = authenticated ? `${baseUrl}/orders/web` : `${baseUrl}/orders/web-whatsapp`;
       const headers: Record<string, string> = { 'content-type': 'application/json' };
       if (token) headers.authorization = `Bearer ${token}`;
       const body = authenticated
@@ -100,7 +112,8 @@ export default function Checkout({
         body: JSON.stringify(body),
       });
       if (!response.ok) {
-        let message = 'La commande n’a pas pu être enregistrée. Vérifiez les produits et réessayez.';
+        let message =
+          'La commande n’a pas pu être enregistrée. Vérifiez les produits et réessayez.';
         try {
           const body = (await response.json()) as { message?: string | string[] };
           if (Array.isArray(body.message)) message = body.message.join(' ');
@@ -227,9 +240,12 @@ export default function Checkout({
                 <h2 className="checkout__summary-title">Récapitulatif</h2>
                 <ul className="checkout__items">
                   {items.map((item) => (
-                    <li key={`${item.productId}-${item.size}`}>
+                    <li
+                      key={`${item.productId}-${item.variantId ?? item.size}-${item.color ?? ''}`}
+                    >
                       <span>
-                        {item.product.name} · {item.size} × {item.quantity}
+                        {item.product.name}
+                        {item.color ? ` · ${item.color}` : ''} · {item.size} × {item.quantity}
                       </span>
                       <span>{formatCfa(item.product.priceCfa * item.quantity)}</span>
                     </li>

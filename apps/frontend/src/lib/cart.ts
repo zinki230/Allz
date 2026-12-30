@@ -124,18 +124,14 @@ export function useCart(): CartLine[] {
           }
           const latest = await api('/cart', 'GET');
           if (!cancelled && latest) {
-            const latestLines = linesFromApi(latest as ApiCart);
-            // Fusionne au lieu d'écraser : conserve les articles locaux non présents côté serveur.
-            const merged = [...latestLines];
-            for (const local of parse(snapshot())) {
-              const present = merged.some(
-                (saved) =>
-                  (local.variantId && saved.variantId === local.variantId) ||
-                  (saved.productId === local.productId && saved.size === local.size),
-              );
-              if (!present) merged.push(local);
+            const merged = new Map<string, CartLine>();
+            for (const line of [...linesFromApi(latest as ApiCart), ...parse(snapshot())]) {
+              const key =
+                line.variantId ??
+                `${line.productId}:${line.size}:${line.color?.toLocaleLowerCase() ?? ''}`;
+              merged.set(key, line);
             }
-            write(merged);
+            write([...merged.values()]);
           }
         })
         .catch(() => undefined)
