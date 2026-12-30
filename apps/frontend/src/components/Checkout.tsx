@@ -19,7 +19,7 @@ export default function Checkout({
   catalog: Catalog;
   initialOrder?: { productId: string; variantId: string; size: number; quantity: number };
 }) {
-  const { t } = useLocale();
+  const { t, tv } = useLocale();
   const { user } = useAuth();
   const lines = useCart();
   const activeLines = initialOrder ? [initialOrder] : lines;
@@ -265,7 +265,7 @@ export default function Checkout({
                     >
                       <span>
                         {item.product.name}
-                        {item.color ? ` · ${item.color}` : ''} · {item.size} × {item.quantity}
+                        {item.color ? ` · ${tv(item.color)}` : ''} · {item.size} × {item.quantity}
                       </span>
                       <span>{formatCfa(item.product.priceCfa * item.quantity)}</span>
                     </li>

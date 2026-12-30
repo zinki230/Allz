@@ -7,10 +7,10 @@ import { tierBadge, TIER_LABELS } from '@/lib/catalog';
  * Badge de gamme. Les niveaux supérieurs affichent une coche certifiée.
  */
 export default function CertifiedBadge({ tier }: { tier?: string | undefined }) {
-  const { t } = useLocale();
+  const { t, tv } = useLocale();
   const tone = tierBadge(tier);
   if (!tier) return null;
-  const label = TIER_LABELS[tier] ?? tier;
+  const label = tv(tier);
   if (!tone) return <span className="certified certified--plain">{label}</span>;
 
   return (

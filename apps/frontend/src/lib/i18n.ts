@@ -702,6 +702,7 @@ const valueLabels: Record<string, { fr: string; en: string }> = {
   milieu: { fr: 'Milieu de gamme', en: 'Mid tier' },
   haut: { fr: 'Haut de gamme', en: 'High-end' },
   ultra: { fr: 'Ultra haut de gamme', en: 'Ultra high-end' },
+  premium: { fr: 'Premium', en: 'Premium' },
 };
 
 export function translateValue(locale: Locale, value: string): string {

@@ -11,7 +11,7 @@ import { formatCfa, productSizesLabel, type Catalog } from '@/lib/catalog';
 import WhatsAppMark from '@/components/WhatsAppMark';
 
 export default function CartView({ catalog }: { catalog: Catalog }) {
-  const { t } = useLocale();
+  const { t, tv } = useLocale();
   const lines = useCart();
   // Mobile (maquette) : le bouton « Sélectionner » fait apparaître les
   // cases à cocher et les boutons de quantité/retrait.
@@ -153,7 +153,7 @@ export default function CartView({ catalog }: { catalog: Catalog }) {
                       </p>
                       {item.color ? (
                         <p className="cart-line__meta">
-                          {t('product.color')} {item.color}
+                          {t('product.color')} {tv(item.color)}
                         </p>
                       ) : null}
                       <div className="cart-line__price-row">

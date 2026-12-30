@@ -282,7 +282,7 @@ export default function ProductDetail({
                       aria-hidden="true"
                     />
                   ) : null}
-                  <strong>{selectedColor}</strong>
+                  <strong>{selectedColor ? tv(selectedColor) : ''}</strong>
                 </span>
                 <div className="product__color-options">
                   {colorVariants.map((color) => (
@@ -290,7 +290,7 @@ export default function ProductDetail({
                       key={color.name}
                       type="button"
                       className="product__color-swatch"
-                      aria-label={color.name}
+                      aria-label={tv(color.name)}
                       aria-pressed={selectedColor === color.name}
                       onClick={() => selectColor(color.name)}
                     >
