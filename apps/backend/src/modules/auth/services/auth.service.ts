@@ -187,11 +187,29 @@ export class AuthService {
     ) {
       throw new UnauthorizedException('Refresh session is no longer valid');
     }
-    await this.prisma.userSession.update({
-      where: { id: session.id },
-      data: { revokedAt: new Date() },
-    });
-    return this.loginWithUser(session.user);
+    // Keep the refresh token stable so multiple tabs or the installed app do not
+    // invalidate each other. Only the short-lived access token is renewed.
+    const user = session.user;
+    const roles = user.roles.map(({ role }) => role.code);
+    const permissions = [
+      ...new Set(
+        user.roles.flatMap(({ role }) => role.permissions.map(({ permission }) => permission.code)),
+      ),
+    ];
+    const accessToken = await this.jwt.signAsync(
+      { sub: user.id, email: user.email, typ: 'access', roles, permissions },
+      {
+        secret: this.config.getOrThrow('JWT_ACCESS_SECRET'),
+        expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
+      },
+    );
+    return {
+      accessToken,
+      refreshToken,
+      tokenType: 'Bearer',
+      expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
+      user: { id: user.id, email: user.email, fullName: user.fullName, roles },
+    };
   }
 
   async logout(refreshToken: string) {

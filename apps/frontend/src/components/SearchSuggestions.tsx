@@ -81,6 +81,7 @@ export default function SearchSuggestions({
         const hay = [
           product.name,
           product.alt,
+          product.brand ?? '',
           ...product.types.map(tv),
           ...product.categories.map(tv),
           ...product.colors.map(tv),

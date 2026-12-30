@@ -39,6 +39,17 @@ export class UpdateProductDto {
   @IsString()
   description?: string;
 
+  @ApiPropertyOptional({ description: 'English description; auto-translated when omitted.' })
+  @IsOptional()
+  @IsString()
+  descriptionEn?: string;
+
+  @ApiPropertyOptional({ maxLength: 2048 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(2048)
+  videoUrl?: string;
+
   @ApiPropertyOptional({ minimum: 0, description: 'Whole XAF amount.' })
   @IsOptional()
   @IsInt()

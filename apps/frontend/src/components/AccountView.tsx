@@ -113,22 +113,24 @@ export default function AccountView() {
                 </span>
               </Link>
 
-              <Link className="account__item" href="/admin">
-                <span>{t('account.admin')}</span>
-                <span className="account__end">
-                  <svg
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2}
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    aria-hidden="true"
-                  >
-                    <path d="M9 5l7 7-7 7" />
-                  </svg>
-                </span>
-              </Link>
+              {user.role === 'admin' ? (
+                <Link className="account__item" href="/admin">
+                  <span>{t('account.admin')}</span>
+                  <span className="account__end">
+                    <svg
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden="true"
+                    >
+                      <path d="M9 5l7 7-7 7" />
+                    </svg>
+                  </span>
+                </Link>
+              ) : null}
 
               <Link className="account__item" href="/contact">
                 <span>{t('account.help')}</span>

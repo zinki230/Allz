@@ -442,7 +442,7 @@ export default function AdminHome() {
                   ...prev,
                   homeCollections: [
                     ...prev.homeCollections,
-                    { src: '/images/collection-1.png', label: 'Nouvelle collection' },
+                    { src: '/images/collection-1.webp', label: 'Nouvelle collection' },
                   ],
                 }));
               }}
@@ -539,7 +539,7 @@ export default function AdminHome() {
                   categories: [
                     ...prev.categories,
                     {
-                      src: '/images/category-tennis.png',
+                      src: '/images/category-tennis.webp',
                       label: 'Nouvelle catégorie',
                       left: false,
                     },
@@ -631,7 +631,7 @@ export default function AdminHome() {
                   ...prev,
                   brands: [
                     ...prev.brands,
-                    { src: '/images/brand-1.png', size: 100, alt: 'Marque partenaire' },
+                    { src: '/images/brand-1.webp', size: 100, alt: 'Marque partenaire' },
                   ],
                 }));
               }}

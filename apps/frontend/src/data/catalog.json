@@ -39,76 +39,76 @@
   ],
   "brands": [
     {
-      "src": "/images/brand-1.png",
+      "src": "/images/brand-1.webp",
       "size": 97,
       "alt": "Marque partenaire"
     },
     {
-      "src": "/images/brand-5.png",
+      "src": "/images/brand-5.webp",
       "size": 113,
       "alt": "Marque partenaire"
     },
     {
-      "src": "/images/brand-3.png",
+      "src": "/images/brand-3.webp",
       "size": 127,
       "alt": "Marque partenaire"
     },
     {
-      "src": "/images/brand-4.png",
+      "src": "/images/brand-4.webp",
       "size": 112,
       "alt": "Marque partenaire"
     },
     {
-      "src": "/images/brand-2.png",
+      "src": "/images/brand-2.webp",
       "size": 105,
       "alt": "Marque partenaire"
     },
     {
-      "src": "/images/brand-6.png",
+      "src": "/images/brand-6.webp",
       "size": 120,
       "alt": "Marque partenaire"
     }
   ],
   "homeCollections": [
     {
-      "src": "/images/collection-1.png",
+      "src": "/images/collection-1.webp",
       "label": "Tennis"
     },
     {
-      "src": "/images/collection-2.png",
-      "label": "Barbouches"
+      "src": "/images/collection-2.webp",
+      "label": "Babouches"
     },
     {
-      "src": "/images/collection-3.png",
+      "src": "/images/collection-3.webp",
       "label": "Pulls"
     },
     {
-      "src": "/images/collection-4.png",
+      "src": "/images/collection-4.webp",
       "label": "Talons"
     },
     {
-      "src": "/images/collection-5.png",
+      "src": "/images/collection-5.webp",
       "label": "Chemises"
     }
   ],
   "categories": [
     {
-      "src": "/images/category-talons.png",
+      "src": "/images/category-talons.webp",
       "label": "Talons",
       "left": false
     },
     {
-      "src": "/images/category-tennis.png",
+      "src": "/images/category-tennis.webp",
       "label": "Tennis",
       "left": false
     },
     {
-      "src": "/images/category-sandales.png",
+      "src": "/images/category-sandales.webp",
       "label": "Sandales",
       "left": true
     },
     {
-      "src": "/images/category-ballerines.png",
+      "src": "/images/category-ballerines.webp",
       "label": "Ballerines",
       "left": true
     }
@@ -125,14 +125,14 @@
     },
     "href": "/boutique"
   },
-  "filterCollections": ["Chaussures", "Barbouches", "Pulls", "Talons", "Chemises"],
+  "filterCollections": ["Chaussures", "Babouches", "Pulls", "Talons", "Chemises"],
   "productCategories": ["Femme", "Homme", "Enfant"],
   "types": ["Slip-on", "Mocassins", "Basket", "Sneakers"],
   "colors": ["Rouge", "Jaune", "Noir", "Blanc", "Bleu", "Vert"],
   "tiers": ["entree", "milieu", "haut", "premium"],
   "onboarding": [
     {
-      "image": "/images/onboarding-pair.png",
+      "image": "/images/onboarding-pair.webp",
       "title": {
         "fr": "Trouvez votre paire",
         "en": "Find your pair"
@@ -143,7 +143,7 @@
       }
     },
     {
-      "image": "/images/onboarding-promo.png",
+      "image": "/images/onboarding-promo.webp",
       "title": {
         "fr": "Des promos chaque semaine",
         "en": "New deals every week"
@@ -154,7 +154,7 @@
       }
     },
     {
-      "image": "/images/onboarding-delivery.png",
+      "image": "/images/onboarding-delivery.webp",
       "title": {
         "fr": "Livré chez vous, simplement",
         "en": "Delivered to your door, simply"

@@ -9,13 +9,14 @@ import {
   Post,
   Query,
   UseGuards,
+  UploadedFile,
   UploadedFiles,
   UseInterceptors,
   NotFoundException,
   ConflictException,
   Delete,
 } from '@nestjs/common';
-import { FilesInterceptor } from '@nestjs/platform-express';
+import { FileInterceptor, FilesInterceptor } from '@nestjs/platform-express';
 import {
   ApiBearerAuth,
   ApiBody,
@@ -28,10 +29,13 @@ import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from 'class-validato
 import { Type } from 'class-transformer';
 import { mkdirSync } from 'node:fs';
 import { unlink, writeFile } from 'node:fs/promises';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { memoryStorage } from 'multer';
 import { encodeProductImage } from './product-image-codec';
+import { translateToEnglish } from './translate';
 import { PrismaService } from '../../database/prisma.service';
 import { AccessTokenGuard } from '../auth/guards/access-token.guard';
 import { Roles } from '../auth/guards/roles.decorator';
@@ -55,6 +59,13 @@ const allowedImageTypes: Record<string, string> = {
   'image/webp': 'webp',
   'image/avif': 'avif',
 };
+const allowedVideoTypes: Record<string, string> = {
+  'video/mp4': 'mp4',
+  'video/webm': 'webm',
+  'video/quicktime': 'mov',
+  'video/x-matroska': 'mkv',
+};
+const execFileAsync = promisify(execFile);
 
 class CatalogQueryDto {
   @IsOptional() @IsString() @MaxLength(120) search?: string;
@@ -129,6 +140,81 @@ export class CatalogController {
     }
   }
 
+  @ApiBearerAuth()
+  @ApiConsumes('multipart/form-data')
+  @ApiBody({
+    schema: {
+      type: 'object',
+      required: ['file'],
+      properties: { file: { type: 'string', format: 'binary' } },
+    },
+  })
+  @ApiCreatedResponse({
+    schema: {
+      type: 'object',
+      required: ['url'],
+      properties: { url: { type: 'string', format: 'uri-reference' } },
+    },
+  })
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'PRODUCT_MANAGER')
+  @Permissions('catalog:write')
+  @Post('admin/products/videos')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      storage: memoryStorage(),
+      limits: { fileSize: 60 * 1024 * 1024, files: 1 },
+      fileFilter: (_request, file, callback) => {
+        if (!allowedVideoTypes[file.mimetype]) {
+          callback(new BadRequestException('Use an MP4, WebM or MOV video.'), false);
+          return;
+        }
+        callback(null, true);
+      },
+    }),
+  )
+  async uploadProductVideo(@UploadedFile() file?: Express.Multer.File) {
+    if (!file) throw new BadRequestException('A video file is required');
+    const input = resolve(uploadDirectory, `video-input-${randomUUID()}`);
+    const filename = `${randomUUID()}.mp4`;
+    const output = resolve(uploadDirectory, filename);
+    await writeFile(input, file.buffer);
+    try {
+      // Convertit en MP4 H.264/AAC (lisible par tous les navigateurs et la PWA).
+      await execFileAsync(
+        'ffmpeg',
+        [
+          '-y',
+          '-i',
+          input,
+          '-movflags',
+          '+faststart',
+          '-vf',
+          "scale='min(1280,iw)':-2",
+          '-c:v',
+          'libx264',
+          '-preset',
+          'medium',
+          '-crf',
+          '26',
+          '-pix_fmt',
+          'yuv420p',
+          '-c:a',
+          'aac',
+          '-b:a',
+          '128k',
+          output,
+        ],
+        { timeout: 120_000 },
+      );
+    } catch {
+      await Promise.allSettled([unlink(input), unlink(output)]);
+      throw new BadRequestException('Invalid or unsupported video.');
+    }
+    await unlink(input).catch(() => undefined);
+    return { url: `/uploads/${filename}` };
+  }
+
   @Get('categories') categories() {
     return this.prisma.category.findMany({
       where: { isActive: true },
@@ -198,6 +284,8 @@ export class CatalogController {
         name: true,
         brand: true,
         description: true,
+        descriptionEn: true,
+        videoUrl: true,
         price: true,
         currency: true,
         isFeatured: true,
@@ -230,6 +318,8 @@ export class CatalogController {
         name: true,
         brand: true,
         description: true,
+        descriptionEn: true,
+        videoUrl: true,
         status: true,
         price: true,
         currency: true,
@@ -266,6 +356,8 @@ export class CatalogController {
         name: true,
         brand: true,
         description: true,
+        descriptionEn: true,
+        videoUrl: true,
         price: true,
         currency: true,
         tier: true,
@@ -286,7 +378,10 @@ export class CatalogController {
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
-  createProduct(@Body() body: CreateProductDto) {
+  async createProduct(@Body() body: CreateProductDto) {
+    const description = body.description?.trim();
+    const descriptionEn =
+      body.descriptionEn?.trim() || (description ? await translateToEnglish(description) : null);
     return this.prisma.product.create({
       data: {
         slug: body.slug.trim().toLowerCase(),
@@ -295,7 +390,9 @@ export class CatalogController {
         price: body.price,
         tier: body.tier,
         status: 'DRAFT',
-        ...(body.description ? { description: body.description.trim() } : {}),
+        ...(description ? { description } : {}),
+        ...(descriptionEn ? { descriptionEn } : {}),
+        ...(body.videoUrl?.trim() ? { videoUrl: body.videoUrl.trim() } : {}),
         ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
         ...(body.categoryIds?.length
           ? { categories: { create: body.categoryIds.map((categoryId) => ({ categoryId })) } }
@@ -344,62 +441,97 @@ export class CatalogController {
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
   async updateProduct(@Param('id') id: string, @Body() body: UpdateProductDto) {
-    const existing = await this.prisma.product.findUnique({ where: { id }, select: { id: true } });
-    if (!existing) throw new NotFoundException('Product not found');
-    return this.prisma.product.update({
+    const existing = await this.prisma.product.findUnique({
       where: { id },
-      data: {
-        ...(body.slug !== undefined ? { slug: body.slug.trim().toLowerCase() } : {}),
-        ...(body.name !== undefined ? { name: body.name.trim() } : {}),
-        ...(body.brand !== undefined ? { brand: body.brand.trim() || null } : {}),
-        ...(body.description !== undefined ? { description: body.description.trim() } : {}),
-        ...(body.price !== undefined ? { price: body.price } : {}),
-        ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
-        ...(body.tier !== undefined ? { tier: body.tier } : {}),
-        ...(body.categoryIds !== undefined
-          ? {
-              categories: {
-                deleteMany: {},
-                ...(body.categoryIds.length
-                  ? { create: body.categoryIds.map((categoryId) => ({ categoryId })) }
-                  : {}),
-              },
-            }
-          : {}),
-        ...(body.images?.length
-          ? {
-              images: {
-                deleteMany: {},
-                create: body.images.map((image, index) => ({
-                  url: image.url.trim(),
-                  ...(image.altText ? { altText: image.altText.trim() } : {}),
-                  ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
-                  ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
-                  sortOrder: index,
-                  isPrimary: index === 0,
-                })),
-              },
-            }
-          : {}),
-        ...(body.variants?.length
-          ? {
-              variants: {
-                createMany: {
-                  data: body.variants.map((variant) => ({
-                    sku: variant.sku.trim(),
-                    name: variant.name.trim(),
-                    ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
-                    ...(variant.priceOverride !== undefined
-                      ? { priceOverride: variant.priceOverride }
-                      : {}),
-                  })),
-                  skipDuplicates: true,
-                },
-              },
-            }
-          : {}),
+      select: {
+        id: true,
+        variants: {
+          select: {
+            id: true,
+            orderItems: { select: { id: true }, take: 1 },
+            reservations: { select: { id: true }, take: 1 },
+            stockMovements: { select: { id: true }, take: 1 },
+          },
+        },
       },
-      select: { id: true, slug: true, name: true, status: true, price: true, currency: true },
+    });
+    if (!existing) throw new NotFoundException('Product not found');
+    if (
+      body.variants !== undefined &&
+      existing.variants.some(
+        (variant) =>
+          variant.orderItems.length || variant.reservations.length || variant.stockMovements.length,
+      )
+    ) {
+      throw new ConflictException(
+        'This product has order history and its variants cannot be replaced.',
+      );
+    }
+    let descriptionEn: string | null | undefined;
+    if (body.descriptionEn !== undefined) descriptionEn = body.descriptionEn.trim() || null;
+    else if (body.description !== undefined)
+      descriptionEn = await translateToEnglish(body.description.trim());
+    return this.prisma.$transaction(async (tx) => {
+      if (body.variants !== undefined) {
+        const variantIds = existing.variants.map(({ id: variantId }) => variantId);
+        await tx.cartItem.deleteMany({ where: { variantId: { in: variantIds } } });
+        await tx.inventoryStock.deleteMany({ where: { variantId: { in: variantIds } } });
+        await tx.productVariant.deleteMany({ where: { productId: id } });
+        if (body.variants.length) {
+          await tx.productVariant.createMany({
+            data: body.variants.map((variant) => ({
+              productId: id,
+              sku: variant.sku.trim(),
+              name: variant.name.trim(),
+              ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
+              ...(variant.priceOverride !== undefined
+                ? { priceOverride: variant.priceOverride }
+                : {}),
+            })),
+            skipDuplicates: true,
+          });
+        }
+      }
+      return tx.product.update({
+        where: { id },
+        data: {
+          ...(body.slug !== undefined ? { slug: body.slug.trim().toLowerCase() } : {}),
+          ...(body.name !== undefined ? { name: body.name.trim() } : {}),
+          ...(body.brand !== undefined ? { brand: body.brand.trim() || null } : {}),
+          ...(body.description !== undefined ? { description: body.description.trim() } : {}),
+          ...(descriptionEn !== undefined ? { descriptionEn } : {}),
+          ...(body.videoUrl !== undefined ? { videoUrl: body.videoUrl.trim() || null } : {}),
+          ...(body.price !== undefined ? { price: body.price } : {}),
+          ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
+          ...(body.tier !== undefined ? { tier: body.tier } : {}),
+          ...(body.categoryIds !== undefined
+            ? {
+                categories: {
+                  deleteMany: {},
+                  ...(body.categoryIds.length
+                    ? { create: body.categoryIds.map((categoryId) => ({ categoryId })) }
+                    : {}),
+                },
+              }
+            : {}),
+          ...(body.images?.length
+            ? {
+                images: {
+                  deleteMany: {},
+                  create: body.images.map((image, index) => ({
+                    url: image.url.trim(),
+                    ...(image.altText ? { altText: image.altText.trim() } : {}),
+                    ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
+                    ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
+                    sortOrder: index,
+                    isPrimary: index === 0,
+                  })),
+                },
+              }
+            : {}),
+        },
+        select: { id: true, slug: true, name: true, status: true, price: true, currency: true },
+      });
     });
   }
 

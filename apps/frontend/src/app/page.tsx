@@ -34,7 +34,6 @@ export default function HomePage() {
   const popularProducts = popular.length ? popular : (catalog?.products ?? []).slice(0, 3);
   // Mobile (maquette) : Femmes / Hommes / Enfants + sélection de catégorie.
   const [audience, setAudience] = useState<string>('Femme');
-  const [activeCategory, setActiveCategory] = useState<string>('');
   const [searchQuery, setSearchQuery] = useState('');
   const searchWrapRef = useRef<HTMLDivElement>(null);
   const [searchFixed, setSearchFixed] = useState(false);
@@ -185,7 +184,11 @@ export default function HomePage() {
 
           <div className="collections">
             {home.homeCollections.map((collection, index) => (
-              <Link className="collection" href="/boutique" key={`${collection.label}-${index}`}>
+              <Link
+                className="collection"
+                href={`/boutique?collection=${encodeURIComponent(collection.label)}`}
+                key={`${collection.label}-${index}`}
+              >
                 <img
                   className="collection__ring"
                   src={collection.src}
@@ -212,12 +215,10 @@ export default function HomePage() {
           </div>
           <div className="home-categories-mobile__row">
             {home.categories.map((category, index) => (
-              <button
+              <Link
                 key={`${category.label}-${index}`}
-                type="button"
-                className={`home-category-card${activeCategory === category.label ? ' is-active' : ''}`}
-                aria-pressed={activeCategory === category.label}
-                onClick={() => setActiveCategory(category.label)}
+                className="home-category-card"
+                href={`/boutique?cat=${encodeURIComponent(category.label)}`}
               >
                 <span className="home-category-card__media">
                   <img
@@ -230,7 +231,7 @@ export default function HomePage() {
                   />
                 </span>
                 <span className="home-category-card__label">{category.label}</span>
-              </button>
+              </Link>
             ))}
           </div>
         </div>
@@ -318,7 +319,7 @@ export default function HomePage() {
             {home.categories.map((category, index) => (
               <Link
                 className={`category${category.left ? ' category--left' : ''}`}
-                href="/boutique#femme"
+                href={`/boutique?cat=${encodeURIComponent(category.label)}`}
                 key={`${category.label}-${index}`}
               >
                 <img

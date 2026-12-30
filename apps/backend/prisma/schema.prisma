@@ -260,9 +260,11 @@ model Product {
   id          String            @id @default(uuid()) @db.Uuid
   slug        String            @unique @db.VarChar(180)
   name        String            @db.VarChar(200)
-  brand       String?           @db.VarChar(120)
-  description String?           @db.Text
-  status      ProductStatus     @default(DRAFT)
+  brand         String?           @db.VarChar(120)
+  description   String?           @db.Text
+  descriptionEn String?           @db.Text
+  videoUrl      String?           @db.VarChar(2048)
+  status        ProductStatus     @default(DRAFT)
   tier        ProductTier       @default(MID)
   price       Decimal           @db.Decimal(14, 0)
   currency    String            @default("XAF") @db.Char(3)

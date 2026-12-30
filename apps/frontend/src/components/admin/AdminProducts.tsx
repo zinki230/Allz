@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { formatCfa } from '@/lib/catalog';
 import { getAccessToken } from '@/lib/session';
+import { useManagedBrands } from '@/lib/brands';
 import { TIER_LABELS } from '@/lib/catalog';
 
 type Product = {
@@ -12,6 +13,8 @@ type Product = {
   name: string;
   brand: string | null;
   description: string | null;
+  descriptionEn: string | null;
+  videoUrl: string | null;
   status: string;
   price: string | number;
   currency: string;
@@ -44,6 +47,28 @@ function productImageSource(url: string | undefined) {
   return API ? new URL(url, API).toString() : url;
 }
 
+/** Accepte « 36, 37, 38 », « 36 37 38 » ou « 36-41 ». */
+function parseSizes(value: string): number[] {
+  const sizes = new Set<number>();
+  for (const part of value
+    .replace(/\s*[-–]\s*/g, '-')
+    .split(/[,;\s]+/)
+    .filter(Boolean)) {
+    const range = part.match(/^(\d+)-(\d+)$/);
+    if (range) {
+      const start = Number(range[1]);
+      const end = Number(range[2]);
+      if (Number.isInteger(start) && Number.isInteger(end) && end >= start && end - start <= 30) {
+        for (let size = start; size <= end; size += 1) sizes.add(size);
+      }
+      continue;
+    }
+    const size = Number(part);
+    if (Number.isInteger(size) && size > 0) sizes.add(size);
+  }
+  return [...sizes].sort((a, b) => a - b);
+}
+
 export default function AdminProducts() {
   const { user, isReady } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -59,16 +84,92 @@ export default function AdminProducts() {
   const [imagePreviews, setImagePreviews] = useState<string[]>([]);
   const [keepCurrentImages, setKeepCurrentImages] = useState(true);
   const [colorDrafts, setColorDrafts] = useState<ColorDraft[]>([]);
+  const managedBrands = useManagedBrands();
+  const [newCategoryName, setNewCategoryName] = useState('');
+  const [videoUploading, setVideoUploading] = useState(false);
   const [draft, setDraft] = useState({
     name: '',
     brand: '',
     slug: '',
     description: '',
+    descriptionEn: '',
+    videoUrl: '',
     price: '',
-    categoryId: '',
+    categoryIds: [] as string[],
     tier: 'MID' as Product['tier'],
     sizes: '38, 39, 40, 41, 42',
   });
+  const brandOptions = [
+    ...new Set([...managedBrands, ...products.map((product) => product.brand?.trim() ?? '')]),
+  ]
+    .filter(Boolean)
+    .sort((a, b) => a.localeCompare(b, 'fr'));
+
+  async function addCategory() {
+    const name = newCategoryName.trim();
+    if (!name) return;
+    const token = getAccessToken();
+    if (!API || !token) return setError('Reconnectez-vous pour ajouter une catégorie.');
+    const slug = name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '');
+    try {
+      const response = await fetch(`${API}/categories`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: JSON.stringify({ name, slug }),
+      });
+      if (!response.ok) throw new Error('Ajout de la catégorie impossible.');
+      const created = (await response.json()) as Category;
+      setCategories((prev) => [
+        ...prev.filter((item) => item.id !== created.id),
+        { id: created.id, name: created.name, slug: created.slug },
+      ]);
+      setDraft((prev) => ({
+        ...prev,
+        categoryIds: prev.categoryIds.includes(created.id)
+          ? prev.categoryIds
+          : [...prev.categoryIds, created.id],
+      }));
+      setNewCategoryName('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    }
+  }
+
+  async function handleVideoUpload(event: React.ChangeEvent<HTMLInputElement>) {
+    const input = event.currentTarget;
+    const file = input.files?.[0];
+    if (!file) return;
+    const token = getAccessToken();
+    if (!API || !token) return setError('Reconnectez-vous pour ajouter une vidéo.');
+    setVideoUploading(true);
+    setError('');
+    try {
+      if (file.size > 60 * 1024 * 1024) throw new Error('Chaque vidéo doit faire 60 Mo maximum.');
+      const formData = new FormData();
+      formData.append('file', file);
+      const response = await fetch(`${API}/admin/products/videos`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}` },
+        body: formData,
+      });
+      if (!response.ok)
+        throw new Error(
+          'Téléversement refusé. Choisissez une vidéo MP4, WebM ou MOV de 60 Mo maximum.',
+        );
+      const uploaded = (await response.json()) as { url: string };
+      setDraft((prev) => ({ ...prev, videoUrl: new URL(uploaded.url, API).toString() }));
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    } finally {
+      setVideoUploading(false);
+      input.value = '';
+    }
+  }
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -100,23 +201,16 @@ export default function AdminProducts() {
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '');
-    const sizes = [
-      ...new Set(
-        draft.sizes
-          .split(',')
-          .map((value) => Number(value.trim()))
-          .filter((value) => Number.isInteger(value) && value > 0),
-      ),
-    ];
+    const sizes = parseSizes(draft.sizes);
     if (
       !slug ||
       !draft.name.trim() ||
       !Number.isInteger(Number(draft.price)) ||
       Number(draft.price) < 0 ||
-      (!editing && !sizes.length)
+      !sizes.length
     ) {
       setError(
-        'Renseignez le nom, un prix entier en XAF et au moins une pointure pour un nouveau produit.',
+        'Renseignez le nom, un prix entier en XAF et au moins une pointure (ex. 36, 37 ou 36-41).',
       );
       return;
     }
@@ -216,7 +310,13 @@ export default function AdminProducts() {
           price: Number(draft.price),
           tier: draft.tier,
           ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
-          ...(draft.categoryId ? { categoryIds: [draft.categoryId] } : {}),
+          ...(draft.descriptionEn.trim() ? { descriptionEn: draft.descriptionEn.trim() } : {}),
+          ...(draft.videoUrl.trim()
+            ? { videoUrl: draft.videoUrl.trim() }
+            : editing && editing.videoUrl
+              ? { videoUrl: '' }
+              : {}),
+          ...(draft.categoryIds.length ? { categoryIds: draft.categoryIds } : {}),
           variants,
           ...(uploadedImages.length || (editing && !keepCurrentImages)
             ? {
@@ -244,11 +344,14 @@ export default function AdminProducts() {
         brand: '',
         slug: '',
         description: '',
+        descriptionEn: '',
+        videoUrl: '',
         price: '',
-        categoryId: '',
+        categoryIds: [],
         tier: 'MID',
         sizes: '38, 39, 40, 41, 42',
       });
+      setNewCategoryName('');
       setImageFiles([]);
       setImagePreviews([]);
       setKeepCurrentImages(true);
@@ -285,8 +388,10 @@ export default function AdminProducts() {
       brand: product.brand ?? '',
       slug: product.slug,
       description: product.description ?? '',
+      descriptionEn: product.descriptionEn ?? '',
+      videoUrl: product.videoUrl ?? '',
       price: String(Number(product.price)),
-      categoryId: product.categories[0]?.category.id ?? '',
+      categoryIds: product.categories.map(({ category }) => category.id),
       tier: product.tier,
       sizes: product.variants
         .map((variant) => {
@@ -392,11 +497,14 @@ export default function AdminProducts() {
             brand: '',
             slug: '',
             description: '',
+            descriptionEn: '',
+            videoUrl: '',
             price: '',
-            categoryId: '',
+            categoryIds: [],
             tier: 'MID',
             sizes: '38, 39, 40, 41, 42',
           });
+          setNewCategoryName('');
           setImageFiles([]);
           setImagePreviews([]);
           setColorDrafts([]);
@@ -736,6 +844,11 @@ export default function AdminProducts() {
                 Fermer
               </button>
             </header>
+            {error ? (
+              <p className="auth__error" role="alert">
+                {error}
+              </p>
+            ) : null}
             <label className="admin-field">
               <span>Nom *</span>
               <input
@@ -749,11 +862,17 @@ export default function AdminProducts() {
               <span>Marque</span>
               <input
                 className="admin-input"
+                list="admin-brand-options"
                 maxLength={120}
                 value={draft.brand}
                 onChange={(event) => setDraft({ ...draft, brand: event.target.value })}
                 placeholder="Ex. Nike, Adidas…"
               />
+              <datalist id="admin-brand-options">
+                {brandOptions.map((brand) => (
+                  <option key={brand} value={brand} />
+                ))}
+              </datalist>
             </label>
             <label className="admin-field">
               <span>Slug (facultatif)</span>
@@ -770,6 +889,15 @@ export default function AdminProducts() {
                 className="admin-input"
                 value={draft.description}
                 onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+              />
+            </label>
+            <label className="admin-field">
+              <span>Description en anglais (facultatif — traduite automatiquement si vide)</span>
+              <textarea
+                className="admin-input"
+                value={draft.descriptionEn}
+                onChange={(event) => setDraft({ ...draft, descriptionEn: event.target.value })}
+                placeholder="The shoe combines premium leather with a comfortable sole…"
               />
             </label>
             <label className="admin-field">
@@ -799,37 +927,66 @@ export default function AdminProducts() {
                 <option value="PREMIUM">Premium · certifié or</option>
               </select>
             </label>
-            <label className="admin-field">
-              <span>Catégorie</span>
-              <select
-                className="admin-select"
-                value={draft.categoryId}
-                onChange={(event) => setDraft({ ...draft, categoryId: event.target.value })}
-              >
-                <option value="">Sans catégorie</option>
-                {categories.map((category) => (
-                  <option key={category.id} value={category.id}>
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {!editing ? (
-              <label className="admin-field">
-                <span>Pointures (séparées par des virgules) *</span>
+            <fieldset className="admin-field" aria-label="Catégories du produit">
+              <legend>Catégories</legend>
+              <p className="admin-sub">
+                Cochez une ou plusieurs catégories. Elles servent au filtrage de la boutique.
+              </p>
+              <div className="admin-chips">
+                {categories.map((category) => {
+                  const checked = draft.categoryIds.includes(category.id);
+                  return (
+                    <label key={category.id} className={`admin-chip${checked ? ' is-active' : ''}`}>
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={() =>
+                          setDraft((prev) => ({
+                            ...prev,
+                            categoryIds: checked
+                              ? prev.categoryIds.filter((id) => id !== category.id)
+                              : [...prev.categoryIds, category.id],
+                          }))
+                        }
+                      />
+                      {category.name}
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="admin-inline-add">
                 <input
                   className="admin-input"
-                  required
-                  value={draft.sizes}
-                  onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
+                  value={newCategoryName}
+                  onChange={(event) => setNewCategoryName(event.target.value)}
+                  placeholder="Nouvelle catégorie (ex. Talons)"
+                  maxLength={60}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault();
+                      void addCategory();
+                    }
+                  }}
                 />
-              </label>
-            ) : (
-              <p className="admin-sub">
-                Variantes conservées :{' '}
-                {editing.variants.map((variant) => variant.name).join(', ') || 'aucune'}
-              </p>
-            )}
+                <button
+                  className="admin-btn"
+                  type="button"
+                  disabled={!newCategoryName.trim()}
+                  onClick={() => void addCategory()}
+                >
+                  Ajouter la catégorie
+                </button>
+              </div>
+            </fieldset>
+            <label className="admin-field">
+              <span>Pointures (séparées par des virgules ou en plage, ex. 36, 37 ou 36-41) *</span>
+              <input
+                className="admin-input"
+                required
+                value={draft.sizes}
+                onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
+              />
+            </label>
             <section className="admin-field" aria-label="Coloris du produit">
               <span>Coloris et images associées</span>
               <p className="admin-sub">
@@ -959,6 +1116,35 @@ export default function AdminProducts() {
                 Ajouter un coloris
               </button>
             </section>
+            <section className="admin-field" aria-label="Vidéo du produit">
+              <span>Vidéo du produit (facultatif)</span>
+              <p className="admin-sub">
+                MP4, WebM ou MOV (60 Mo maximum). La vidéo est convertie en MP4 H.264/AAC lisible
+                par tous les navigateurs et la PWA.
+              </p>
+              <input
+                className="admin-input"
+                type="file"
+                accept="video/mp4,video/webm,video/quicktime,video/x-matroska"
+                onChange={(event) => void handleVideoUpload(event)}
+                disabled={videoUploading}
+              />
+              {videoUploading ? (
+                <p className="admin-sub">Conversion de la vidéo en cours…</p>
+              ) : null}
+              {draft.videoUrl ? (
+                <div className="admin-video-preview">
+                  <video src={draft.videoUrl} controls playsInline muted preload="metadata" />
+                  <button
+                    className="admin-btn"
+                    type="button"
+                    onClick={() => setDraft((prev) => ({ ...prev, videoUrl: '' }))}
+                  >
+                    Retirer la vidéo
+                  </button>
+                </div>
+              ) : null}
+            </section>
             <label className="admin-field">
               <span>Photos sans coloris spécifique (facultatif)</span>
               <input
@@ -1027,7 +1213,7 @@ export default function AdminProducts() {
                 ? 'Enregistrement…'
                 : editing
                   ? 'Enregistrer les modifications'
-                  : 'Créer le brouillon'}
+                  : 'Créer le produit'}
             </button>
           </form>
         </div>

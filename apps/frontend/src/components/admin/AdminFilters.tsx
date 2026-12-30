@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { ADMIN_TIERS } from '@/lib/admin-store';
+import { fetchManagedBrands, saveManagedBrands } from '@/lib/brands';
+import { fetchManagedCollections, saveManagedCollections } from '@/lib/collections';
+import { getAccessToken } from '@/lib/session';
 import {
   defaultFilterSettings,
   readFilterSettings,
@@ -76,6 +79,49 @@ export default function AdminFilters() {
   const [draft, setDraft] = useState<FilterSettings>(() => defaultFilterSettings());
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState('');
+  const [brands, setBrands] = useState<string[]>([]);
+  const [brandsSaved, setBrandsSaved] = useState(false);
+  const [brandsError, setBrandsError] = useState('');
+  const [collections, setCollections] = useState<string[]>([]);
+  const [collectionsSaved, setCollectionsSaved] = useState(false);
+  const [collectionsError, setCollectionsError] = useState('');
+
+  useEffect(() => {
+    void fetchManagedBrands().then(setBrands);
+    void fetchManagedCollections().then(setCollections);
+  }, []);
+
+  async function handleSaveCollections() {
+    const token = getAccessToken();
+    if (!token) {
+      setCollectionsError('Reconnectez-vous pour enregistrer les collections.');
+      return;
+    }
+    setCollectionsError('');
+    try {
+      const next = await saveManagedCollections(collections, token);
+      setCollections(next);
+      setCollectionsSaved(true);
+    } catch (cause) {
+      setCollectionsError(cause instanceof Error ? cause.message : 'Erreur API');
+    }
+  }
+
+  async function handleSaveBrands() {
+    const token = getAccessToken();
+    if (!token) {
+      setBrandsError('Reconnectez-vous pour enregistrer les marques.');
+      return;
+    }
+    setBrandsError('');
+    try {
+      const next = await saveManagedBrands(brands, token);
+      setBrands(next);
+      setBrandsSaved(true);
+    } catch (cause) {
+      setBrandsError(cause instanceof Error ? cause.message : 'Erreur API');
+    }
+  }
 
   useEffect(() => {
     setDraft(readFilterSettings());
@@ -118,9 +164,12 @@ export default function AdminFilters() {
         <div className="admin-content__form">
           <TagEditor
             title="Collections"
-            hint="Valeurs du filtre Collection (ex. Chaussures)."
-            values={draft.filterCollections}
-            onChange={(next) => update({ filterCollections: next })}
+            hint="Collections affichées dans la boutique (Tennis, Babouches, Pulls, Talons, Chemises…). Les articles sont associés via leurs catégories."
+            values={collections}
+            onChange={(next) => {
+              setCollections(next);
+              setCollectionsSaved(false);
+            }}
           />
 
           <TagEditor
@@ -225,6 +274,59 @@ export default function AdminFilters() {
             Réinitialiser les filtres
           </button>
           {saved ? <span className="admin-settings__saved">Filtres enregistrés.</span> : null}
+        </div>
+      </section>
+
+      <section className="admin-card admin-content">
+        <div className="admin-content__actions">
+          <button
+            className="admin-btn admin-btn--solid"
+            type="button"
+            onClick={() => void handleSaveCollections()}
+          >
+            Enregistrer les collections
+          </button>
+          {collectionsSaved ? (
+            <span className="admin-settings__saved">Collections enregistrées.</span>
+          ) : null}
+          {collectionsError ? (
+            <p className="auth__error" role="alert">
+              {collectionsError}
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="admin-card admin-content">
+        <div className="admin-content__form">
+          <TagEditor
+            title="Marques"
+            hint="Marques proposées dans le formulaire produit et dans le filtre Marque de la boutique."
+            values={brands}
+            onChange={(next) => {
+              setBrands(next);
+              setBrandsSaved(false);
+            }}
+          />
+        </div>
+
+        {brandsError ? (
+          <p className="auth__error" role="alert">
+            {brandsError}
+          </p>
+        ) : null}
+
+        <div className="admin-content__actions">
+          <button
+            className="admin-btn admin-btn--solid"
+            type="button"
+            onClick={() => void handleSaveBrands()}
+          >
+            Enregistrer les marques
+          </button>
+          {brandsSaved ? (
+            <span className="admin-settings__saved">Marques enregistrées.</span>
+          ) : null}
         </div>
       </section>
     </>

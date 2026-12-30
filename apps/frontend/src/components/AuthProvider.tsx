@@ -100,6 +100,29 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  // Renouvelle le jeton d'accès avant son expiration (15 min) pour les longues sessions.
+  useEffect(() => {
+    if (!baseUrl) return;
+    let cancelled = false;
+    const renew = () => {
+      void postAuth('refresh', {})
+        .then((result) => {
+          if (!cancelled && result) applyAuth(result);
+        })
+        .catch(() => undefined);
+    };
+    const timer = window.setInterval(renew, 12 * 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') renew();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
     const validation = validateCredentials(email, password);
     if (validation) return validation;

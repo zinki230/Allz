@@ -160,10 +160,14 @@ export function mergeHomeContent(parsed: Partial<HomeContent> | null | undefined
   const homeCollections = Array.isArray(parsed.homeCollections)
     ? parsed.homeCollections
         .filter((item) => item && typeof item.src === 'string')
-        .map((item) => ({
-          src: item.src,
-          label: typeof item.label === 'string' ? item.label : '',
-        }))
+        .map((item) => {
+          const label = typeof item.label === 'string' ? item.label : '';
+          return {
+            src: item.src,
+            // Ancienne faute de frappe enregistrée dans le contenu : « Barbouches ».
+            label: label.trim().toLowerCase() === 'barbouches' ? 'Babouches' : label,
+          };
+        })
     : base.homeCollections;
 
   const categories = Array.isArray(parsed.categories)

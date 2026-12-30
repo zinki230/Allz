@@ -12,10 +12,17 @@ export async function generateMetadata() {
 export default async function BoutiquePage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: string; cat?: string; collection?: string }>;
 }) {
-  const { q } = await searchParams;
+  const { q, cat, collection } = await searchParams;
   const catalog = await getCatalog();
 
-  return <Shop catalog={catalog} initialQuery={q ?? ''} />;
+  return (
+    <Shop
+      catalog={catalog}
+      initialQuery={q ?? ''}
+      initialCategory={(cat ?? '').trim()}
+      initialCollection={(collection ?? '').trim()}
+    />
+  );
 }

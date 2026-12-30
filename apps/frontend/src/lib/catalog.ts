@@ -226,6 +226,8 @@ export async function getCatalog(): Promise<Catalog> {
       name: string;
       brand?: string | null;
       description?: string | null;
+      descriptionEn?: string | null;
+      videoUrl?: string | null;
       price: string | number;
       isFeatured?: boolean;
       tier?: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
@@ -313,7 +315,15 @@ export async function getCatalog(): Promise<Catalog> {
               : row.tier === 'HIGH'
                 ? 'haut'
                 : 'premium',
-        ...(row.description ? { description: { fr: row.description, en: row.description } } : {}),
+        ...(row.description
+          ? {
+              description: {
+                fr: row.description,
+                en: row.descriptionEn || row.description,
+              },
+            }
+          : {}),
+        ...(row.videoUrl ? { video: row.videoUrl } : {}),
         gallery: (row.images ?? []).filter(({ colorName }) => !colorName).map(({ url }) => url),
         rating: 0,
         reviews: 0,
@@ -342,6 +352,12 @@ export async function getCatalog(): Promise<Catalog> {
 
 export function getCatalogSync(): Catalog {
   return catalog;
+}
+
+/** Compare deux noms de catégorie en tolérant la casse et le singulier/pluriel (Enfant/Enfants). */
+export function matchesCategoryName(a: string, b: string): boolean {
+  const normalize = (value: string) => value.trim().toLowerCase().replace(/s$/, '');
+  return normalize(a) === normalize(b);
 }
 
 export function findProduct(id: string): Product | undefined {

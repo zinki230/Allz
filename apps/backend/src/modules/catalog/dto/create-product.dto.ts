@@ -64,6 +64,15 @@ export class CreateProductDto {
   @MaxLength(120)
   brand?: string;
   @ApiPropertyOptional() @IsOptional() @IsString() description?: string;
+  @ApiPropertyOptional({ description: 'English description; auto-translated when omitted.' })
+  @IsOptional()
+  @IsString()
+  descriptionEn?: string;
+  @ApiPropertyOptional({ maxLength: 2048 })
+  @IsOptional()
+  @IsUrl({ require_tld: false })
+  @MaxLength(2048)
+  videoUrl?: string;
   @ApiProperty({ minimum: 0, description: 'Whole XAF amount.' }) @IsInt() @Min(0) price!: number;
   @ApiPropertyOptional() @IsOptional() @IsBoolean() isFeatured?: boolean;
   @ApiPropertyOptional({ enum: ProductTier, default: ProductTier.MID })
