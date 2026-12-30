@@ -266,7 +266,23 @@ export default function ProductDetail({
             {colorVariants.length > 0 && (
               <div className="product__color-picker" role="group" aria-label={t('product.color')}>
                 <span className="product__color-label">
-                  {t('product.color')} <strong>{selectedColor}</strong>
+                  {t('product.color')}{' '}
+                  {selectedColorVariant?.hex ? (
+                    <span
+                      className="product__color-dot"
+                      style={{
+                        backgroundColor: selectedColorVariant.hex,
+                        width: 14,
+                        height: 14,
+                        borderRadius: '50%',
+                        display: 'inline-block',
+                        verticalAlign: 'middle',
+                        border: '1px solid rgba(0,0,0,.2)',
+                      }}
+                      aria-hidden="true"
+                    />
+                  ) : null}
+                  <strong>{selectedColor}</strong>
                 </span>
                 <div className="product__color-options">
                   {colorVariants.map((color) => (

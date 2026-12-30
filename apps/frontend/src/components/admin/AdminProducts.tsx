@@ -5,6 +5,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { formatCfa } from '@/lib/catalog';
 import { getAccessToken } from '@/lib/session';
 import { useManagedBrands } from '@/lib/brands';
+import { useLocale } from '@/components/LocaleProvider';
 import { TIER_LABELS } from '@/lib/catalog';
 
 type Product = {
@@ -39,6 +40,27 @@ type Product = {
 type Category = { id: string; name: string; slug: string };
 type PendingImage = { id: string; preview: string; url: string | null; error: string | null; uploading: boolean };
 type ColorDraft = { name: string; hex: string; uploads: PendingImage[] };
+
+const COLOR_OPTIONS = [
+  { name: 'Noir', hex: '#000000' },
+  { name: 'Blanc', hex: '#FFFFFF' },
+  { name: 'Gris', hex: '#9E9E9E' },
+  { name: 'Rouge', hex: '#E53935' },
+  { name: 'Rose', hex: '#EC407A' },
+  { name: 'Orange', hex: '#FB8C00' },
+  { name: 'Jaune', hex: '#FDD835' },
+  { name: 'Vert', hex: '#43A047' },
+  { name: 'Bleu', hex: '#1E88E5' },
+  { name: 'Bleu marine', hex: '#1A237E' },
+  { name: 'Violet', hex: '#8E24AA' },
+  { name: 'Marron', hex: '#6D4C41' },
+  { name: 'Beige', hex: '#D7CCC8' },
+  { name: 'Dore', hex: '#FFD700' },
+  { name: 'Argent', hex: '#C0C0C0' },
+  { name: 'Turquoise', hex: '#00BCD4' },
+  { name: 'Kaki', hex: '#827717' },
+  { name: 'Bordeaux', hex: '#880E4F' },
+];
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
@@ -122,6 +144,7 @@ export default function AdminProducts() {
   const [keepCurrentImages, setKeepCurrentImages] = useState(true);
   const [colorDrafts, setColorDrafts] = useState<ColorDraft[]>([]);
   const managedBrands = useManagedBrands();
+  const { tv } = useLocale();
   const [newCategoryName, setNewCategoryName] = useState('');
   const [videoUploading, setVideoUploading] = useState(false);
   const [draft, setDraft] = useState({
@@ -1199,18 +1222,35 @@ export default function AdminProducts() {
                   <div className="admin-color-group__fields">
                     <label className="admin-field">
                       <span>Nom de la couleur</span>
-                      <input
-                        className="admin-input"
+                      <select
+                        className="admin-select"
                         value={group.name}
-                        placeholder="Ex. Rouge"
-                        onChange={(event) =>
+                        onChange={(event) => {
+                          const value = event.target.value;
+                          const option = COLOR_OPTIONS.find((color) => color.name === value);
                           setColorDrafts((current) =>
                             current.map((item, index) =>
-                              index === groupIndex ? { ...item, name: event.target.value } : item,
+                              index === groupIndex
+                                ? {
+                                    ...item,
+                                    name: value,
+                                    ...(option ? { hex: option.hex } : {}),
+                                  }
+                                : item,
                             ),
-                          )
-                        }
-                      />
+                          );
+                        }}
+                      >
+                        <option value="">Choisir une couleur</option>
+                        {!COLOR_OPTIONS.some((color) => color.name === group.name) && group.name ? (
+                          <option value={group.name}>{group.name}</option>
+                        ) : null}
+                        {COLOR_OPTIONS.map((color) => (
+                          <option key={color.name} value={color.name}>
+                            {tv(color.name)}
+                          </option>
+                        ))}
+                      </select>
                     </label>
                     <label className="admin-field admin-color-group__picker">
                       <span>Nuance</span>
