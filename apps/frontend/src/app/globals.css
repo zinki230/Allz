@@ -734,6 +734,8 @@ input {
 .brands__track img {
   flex: 0 0 auto;
   width: clamp(48px, 7.6vw, 110px);
+  /* height: auto neutralise l'attribut height HTML qui étirait la bande. */
+  height: auto;
   aspect-ratio: 1;
   object-fit: contain;
   filter: grayscale(1) contrast(1.05);
@@ -4621,7 +4623,7 @@ html {
   }
 
   .brands-section {
-    padding-block: 2px;
+    padding-block: 8px;
   }
 
   .brands__logos {
