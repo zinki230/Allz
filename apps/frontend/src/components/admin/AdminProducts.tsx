@@ -331,12 +331,23 @@ export default function AdminProducts() {
             : {}),
         }),
       });
-      if (!response.ok)
+      if (!response.ok) {
+        let backendMessage = '';
+        try {
+          const body = (await response.json()) as { message?: string | string[] };
+          backendMessage = Array.isArray(body?.message)
+            ? body.message.join(', ')
+            : body?.message ?? '';
+        } catch {
+          backendMessage = '';
+        }
         throw new Error(
-          response.status === 409
-            ? 'Ce slug ou un SKU existe déjà.'
-            : 'Création refusée par l’API. Vérifiez les informations saisies.',
+          backendMessage ||
+            (response.status === 409
+              ? 'Ce slug ou un SKU existe déjà.'
+              : 'Création refusée par l’API. Vérifiez les informations saisies.'),
         );
+      }
       setShowCreate(false);
       setEditing(null);
       setDraft({
@@ -372,7 +383,14 @@ export default function AdminProducts() {
         method: 'PATCH',
         headers: { authorization: `Bearer ${token}` },
       });
-      if (!response.ok) throw new Error('Publication impossible.');
+      if (!response.ok) {
+        let m = 'Publication impossible.';
+        try {
+          const b = (await response.json()) as { message?: string | string[] };
+          m = Array.isArray(b?.message) ? b.message.join(', ') : b?.message || m;
+        } catch {}
+        throw new Error(m);
+      }
       await load();
       setSelectedProduct(null);
     } catch (cause) {
@@ -388,7 +406,14 @@ export default function AdminProducts() {
         method: 'PATCH',
         headers: { authorization: `Bearer ${token}` },
       });
-      if (!response.ok) throw new Error('Mise à jour impossible.');
+      if (!response.ok) {
+        let m = 'Mise à jour impossible.';
+        try {
+          const b = (await response.json()) as { message?: string | string[] };
+          m = Array.isArray(b?.message) ? b.message.join(', ') : b?.message || m;
+        } catch {}
+        throw new Error(m);
+      }
       await load();
       setSelectedProduct(null);
     } catch (cause) {
@@ -463,7 +488,14 @@ export default function AdminProducts() {
         method: 'DELETE',
         headers: { authorization: `Bearer ${token}` },
       });
-      if (!response.ok) throw new Error('Suppression impossible.');
+      if (!response.ok) {
+        let m = 'Suppression impossible.';
+        try {
+          const b = (await response.json()) as { message?: string | string[] };
+          m = Array.isArray(b?.message) ? b.message.join(', ') : b?.message || m;
+        } catch {}
+        throw new Error(m);
+      }
       setSelectedProduct(null);
       await load();
     } catch (cause) {
