@@ -4305,7 +4305,7 @@ html {
          mais affiché ici en bas du héros : le haut reste inchangé) --- */
   .home-mobile-head {
     display: block;
-    padding: 6px clamp(16px, 5vw, 24px) 6px;
+    padding: 4px clamp(16px, 5vw, 24px) 6px;
   }
 
   .home-mobile-search {
@@ -4480,34 +4480,6 @@ html {
     transform: none;
   }
 
-  /* Au scroll, une fois la bannière dépassée : header fixe blanc, texte noir. */
-  .header--over.header--fixed {
-    position: fixed;
-    top: 0;
-    inset-inline: 0;
-    z-index: 40;
-    background: #fff;
-    color: var(--ink);
-    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.12);
-    padding-top: env(safe-area-inset-top, 0px);
-    animation: mobile-header-in 0.25s ease both;
-  }
-
-  .header--over.header--fixed .brand__name {
-    color: var(--ink);
-  }
-
-  @keyframes mobile-header-in {
-    from {
-      opacity: 0;
-      transform: translateY(-8px);
-    }
-    to {
-      opacity: 1;
-      transform: translateY(0);
-    }
-  }
-
   .hero {
     display: block;
     height: 50vh;
@@ -4531,10 +4503,26 @@ html {
     object-position: center 35%;
   }
 
+  /* En scrollant, la bannière s'assombrit puis disparaît (--hero-dim mis à jour par JS). */
+  .hero::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    background: #000;
+    opacity: calc(var(--hero-dim, 0) * 0.92);
+    pointer-events: none;
+  }
+
   /* Dégradé sombre en haut (logo lisible), léger assombrissement en bas. */
   .hero__scrim {
     background:
-      linear-gradient(180deg, rgba(0, 0, 0, 0.5) 0, rgba(0, 0, 0, 0) 120px),
+      linear-gradient(
+        180deg,
+        rgba(0, 0, 0, 0.62) 0%,
+        rgba(0, 0, 0, 0.36) 60px,
+        rgba(0, 0, 0, 0) 140px
+      ),
       linear-gradient(180deg, rgba(0, 0, 0, 0) 40%, rgba(0, 0, 0, 0.5) 100%);
   }
 
@@ -4634,7 +4622,7 @@ html {
   }
 
   .brands-section {
-    padding-block: 8px;
+    padding-block: 6px;
   }
 
   .brands__logos {
@@ -4642,7 +4630,7 @@ html {
   }
 
   .brands__track img {
-    width: 44px;
+    width: 40px;
   }
 
   /* --- 3) Masquer les blocs desktop remplacés sur mobile --- */

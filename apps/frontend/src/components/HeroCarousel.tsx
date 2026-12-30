@@ -51,6 +51,31 @@ export default function HeroCarousel({
   const [loaded, setLoaded] = useState<number[]>([0]);
   const posRef = useRef(0);
   const touchStart = useRef<number | null>(null);
+  const heroRef = useRef<HTMLElement>(null);
+
+  // En scrollant, la bannière s'assombrit progressivement jusqu'à disparaître.
+  useEffect(() => {
+    const node = heroRef.current;
+    if (!node) return undefined;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const height = node.offsetHeight || 1;
+      const progress = Math.min(1, Math.max(0, window.scrollY / height));
+      node.style.setProperty('--hero-dim', progress.toFixed(3));
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, []);
 
   const goToPos = useCallback((next: number, withAnimation: boolean) => {
     posRef.current = next;
@@ -125,6 +150,7 @@ export default function HeroCarousel({
 
   return (
     <section
+      ref={heroRef}
       className="hero"
       aria-label="Bannière"
       onTouchStart={(event) => {
