@@ -698,6 +698,13 @@ export default function AdminProducts() {
                 <p className="admin-product-detail__slug">{selectedProduct.slug}</p>
               </div>
               <button
+                className="admin-btn admin-btn--solid"
+                type="button"
+                onClick={() => editProduct(selectedProduct)}
+              >
+                Modifier
+              </button>
+              <button
                 className="admin-btn admin-btn--ghost"
                 type="button"
                 onClick={() => setSelectedProduct(null)}
