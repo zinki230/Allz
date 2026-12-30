@@ -4305,7 +4305,7 @@ html {
          mais affiché ici en bas du héros : le haut reste inchangé) --- */
   .home-mobile-head {
     display: block;
-    padding: 4px clamp(16px, 5vw, 24px) 6px;
+    padding: 2px clamp(16px, 5vw, 24px) 6px;
   }
 
   .home-mobile-search {
@@ -4622,7 +4622,7 @@ html {
   }
 
   .brands-section {
-    padding-block: 6px;
+    padding-block: 2px;
   }
 
   .brands__logos {
@@ -8397,5 +8397,18 @@ html {
 @media (max-width: 720px) {
   body:has(.tabbar.tabbar--hidden) .product__actions {
     bottom: calc(14px + env(safe-area-inset-bottom));
+  }
+
+  /* Boutique mobile : au scroll, seules la recherche reste, sans espace au-dessus. */
+  .shop .header.header--scrolled .brand,
+  .shop .header.header--scrolled .lang-switcher,
+  .shop .header.header--scrolled .pill-link,
+  .shop .header.header--scrolled .avatar {
+    display: none;
+  }
+
+  .shop .header.header--scrolled .header__inner {
+    padding-block: 8px;
+    gap: 0;
   }
 }
