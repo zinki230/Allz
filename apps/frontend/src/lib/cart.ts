@@ -1,7 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
-import { getAccessToken, subscribeSession } from '@/lib/session';
+import {
+  getAccessToken,
+  parseSessionUser,
+  sessionServerSnapshot,
+  sessionSnapshot,
+  subscribeSession,
+} from '@/lib/session';
 
 export type CartLine = {
   productId: string;
@@ -11,9 +17,14 @@ export type CartLine = {
   color?: string;
 };
 
-const CART_KEY = 'allz_cart';
+const CART_KEY_PREFIX = 'allz_cart_v2:';
 const CART_EVENT = 'allz:cart';
 const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+
+function currentCartKey(): string {
+  const user = parseSessionUser(sessionSnapshot());
+  return `${CART_KEY_PREFIX}${user?.id ?? 'guest'}`;
+}
 
 function subscribe(onChange: () => void): () => void {
   window.addEventListener(CART_EVENT, onChange);
@@ -26,7 +37,7 @@ function subscribe(onChange: () => void): () => void {
   };
 }
 function snapshot(): string {
-  return window.localStorage.getItem(CART_KEY) ?? '';
+  return window.localStorage.getItem(currentCartKey()) ?? '';
 }
 function serverSnapshot(): string {
   return '';
@@ -50,13 +61,17 @@ function parse(raw: string): CartLine[] {
     return [];
   }
 }
-function write(lines: CartLine[]): void {
-  window.localStorage.setItem(CART_KEY, JSON.stringify(lines));
+function write(lines: CartLine[], key = currentCartKey()): void {
+  window.localStorage.setItem(key, JSON.stringify(lines));
   notify();
 }
 
-async function api(path: string, method: 'GET' | 'PUT' | 'DELETE', body?: unknown) {
-  const token = getAccessToken();
+async function api(
+  path: string,
+  method: 'GET' | 'PUT' | 'DELETE',
+  body?: unknown,
+  token = getAccessToken(),
+) {
   if (!baseUrl || !token) return null;
   const response = await fetch(`${baseUrl}${path}`, {
     method,
@@ -103,47 +118,66 @@ function linesFromApi(cart: ApiCart): CartLine[] {
 
 export function useCart(): CartLine[] {
   const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  const syncingRef = useRef(false);
+  const userRaw = useSyncExternalStore(subscribeSession, sessionSnapshot, sessionServerSnapshot);
+  const user = parseSessionUser(userRaw);
+  const userId = user?.id ?? '';
+  const scope = userId || 'guest';
+  const cartKey = `${CART_KEY_PREFIX}${scope}`;
+  const syncingScopesRef = useRef(new Set<string>());
   useEffect(() => {
     const token = getAccessToken();
-    if (!token) return;
+    if (!token || !userId) return;
     // Debounce pour éviter les synchronisations concurrentes qui écrasent le panier.
+    let cancelled = false;
     const timer = window.setTimeout(() => {
-      if (syncingRef.current) return;
-      syncingRef.current = true;
-      let cancelled = false;
-      void api('/cart', 'GET')
+      if (syncingScopesRef.current.has(scope)) return;
+      syncingScopesRef.current.add(scope);
+      void api('/cart', 'GET', undefined, token)
         .then(async (result) => {
           if (!result || cancelled) return;
           const remote = linesFromApi(result as ApiCart);
           // Preserve a just-created browser cart by sending its known variants before refreshing.
-          for (const line of parse(snapshot())) {
+          for (const line of parse(window.localStorage.getItem(cartKey) ?? '')) {
             if (line.variantId && !remote.some((saved) => saved.variantId === line.variantId)) {
-              await api(`/cart/items/${line.variantId}`, 'PUT', { quantity: line.quantity });
+              await api(`/cart/items/${line.variantId}`, 'PUT', { quantity: line.quantity }, token);
             }
           }
-          const latest = await api('/cart', 'GET');
+          const latest = await api('/cart', 'GET', undefined, token);
           if (!cancelled && latest) {
             const merged = new Map<string, CartLine>();
-            for (const line of [...linesFromApi(latest as ApiCart), ...parse(snapshot())]) {
-              const key =
-                line.variantId ??
-                `${line.productId}:${line.size}:${line.color?.toLocaleLowerCase() ?? ''}`;
-              merged.set(key, line);
+            const logicalKey = (line: CartLine) =>
+              `${line.productId}:${line.size}:${line.color?.trim().toLocaleLowerCase() ?? ''}`;
+            for (const line of linesFromApi(latest as ApiCart)) {
+              merged.set(logicalKey(line), line);
             }
-            write([...merged.values()]);
+            for (const line of parse(window.localStorage.getItem(cartKey) ?? '')) {
+              const key = logicalKey(line);
+              const saved = merged.get(key);
+              const mergedLine: CartLine = saved
+                ? {
+                    ...line,
+                    ...(saved.variantId
+                      ? { variantId: saved.variantId }
+                      : line.variantId
+                        ? { variantId: line.variantId }
+                        : {}),
+                  }
+                : line;
+              merged.set(key, mergedLine);
+            }
+            write([...merged.values()], cartKey);
           }
         })
         .catch(() => undefined)
         .finally(() => {
-          syncingRef.current = false;
+          syncingScopesRef.current.delete(scope);
         });
-      return () => {
-        cancelled = true;
-      };
     }, 250);
-    return () => window.clearTimeout(timer);
-  }, [raw]);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [cartKey, raw, scope, userId]);
   return useMemo(() => parse(raw), [raw]);
 }
 
@@ -238,10 +272,13 @@ export function removeProductFromCart(productId: string): void {
 }
 
 export async function clearCart(): Promise<void> {
+  const cartKey = currentCartKey();
+  const token = getAccessToken();
   const lines = parse(snapshot());
   // Supprime d'abord côté serveur, puis vide le panier local pour éviter
   // qu'une synchronisation ultérieure ne réimporte les articles.
   for (const line of lines)
-    if (line.variantId) await api(`/cart/items/${line.variantId}`, 'DELETE').catch(() => undefined);
-  write([]);
+    if (line.variantId)
+      await api(`/cart/items/${line.variantId}`, 'DELETE', undefined, token).catch(() => undefined);
+  write([], cartKey);
 }
