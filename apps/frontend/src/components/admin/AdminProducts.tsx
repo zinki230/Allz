@@ -37,7 +37,8 @@ type Product = {
   }>;
 };
 type Category = { id: string; name: string; slug: string };
-type ColorDraft = { name: string; hex: string; files: File[]; previews: string[] };
+type PendingImage = { id: string; preview: string; url: string | null; error: string | null; uploading: boolean };
+type ColorDraft = { name: string; hex: string; uploads: PendingImage[] };
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
@@ -117,8 +118,7 @@ export default function AdminProducts() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
-  const [imageFiles, setImageFiles] = useState<File[]>([]);
-  const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+  const [generalUploads, setGeneralUploads] = useState<PendingImage[]>([]);
   const [keepCurrentImages, setKeepCurrentImages] = useState(true);
   const [colorDrafts, setColorDrafts] = useState<ColorDraft[]>([]);
   const managedBrands = useManagedBrands();
@@ -208,6 +208,26 @@ export default function AdminProducts() {
     }
   }
 
+  async function uploadImageFile(file: File): Promise<string> {
+    const token = getAccessToken();
+    if (!API || !token) throw new Error('Reconnectez-vous pour téléverser une image.');
+    if (file.size > 5 * 1024 * 1024) throw new Error('Chaque image doit faire 5 Mo maximum.');
+    const formData = new FormData();
+    formData.append('files', file);
+    const response = await fetch(`${API}/admin/products/images`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}` },
+      body: formData,
+    });
+    if (!response.ok)
+      throw new Error(
+        'Téléversement refusé. Choisissez une image JPEG, PNG, WebP ou AVIF de 5 Mo maximum.',
+      );
+    const uploaded = (await response.json()) as { urls: string[] };
+    if (!uploaded.urls?.[0]) throw new Error('Réponse de téléversement invalide.');
+    return new URL(uploaded.urls[0], API).toString();
+  }
+
   const load = useCallback(async () => {
     const token = getAccessToken();
     if (!API || !token) {
@@ -261,54 +281,45 @@ export default function AdminProducts() {
       }> = [];
       const retainedImageCount = keepCurrentImages ? (editing?.images.length ?? 0) : 0;
       const selectedImageCount =
-        imageFiles.length + colorDrafts.reduce((sum, group) => sum + group.files.length, 0);
+        generalUploads.length + colorDrafts.reduce((sum, group) => sum + group.uploads.length, 0);
       if (retainedImageCount + selectedImageCount > 8) {
         throw new Error('Un produit peut contenir au maximum 8 images au total.');
       }
-      if (imageFiles.length) {
-        if (imageFiles.some((file) => file.size > 5 * 1024 * 1024))
-          throw new Error('Chaque image doit faire 5 Mo maximum.');
-        const formData = new FormData();
-        imageFiles.forEach((file) => formData.append('files', file));
-        const uploadResponse = await fetch(`${API}/admin/products/images`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        if (!uploadResponse.ok)
-          throw new Error(
-            'Téléversement refusé. Choisissez jusqu’à 8 images JPEG, PNG, WebP ou AVIF de 5 Mo maximum chacune.',
-          );
-        const uploaded = (await uploadResponse.json()) as { urls: string[] };
-        uploadedImages.push(...uploaded.urls.map((url) => ({ url: new URL(url, API).toString() })));
+      if (videoUploading) throw new Error('Conversion de la vidéo en cours…');
+      if (
+        generalUploads.some((item) => item.uploading) ||
+        colorDrafts.some((group) => group.uploads.some((item) => item.uploading))
+      )
+        throw new Error('Téléversement des images en cours…');
+      if (generalUploads.some((item) => !item.url))
+        throw new Error('Une image sans coloris n’a pas pu être téléversée.');
+      if (generalUploads.length) {
+        uploadedImages.push(
+          ...generalUploads
+            .filter((item): item is PendingImage & { url: string } => Boolean(item.url))
+            .map((item) => ({ url: item.url })),
+        );
       }
       for (const group of colorDrafts) {
         if (!group.name.trim() || !/^#[0-9a-f]{6}$/i.test(group.hex)) {
           throw new Error('Renseignez le nom et la couleur hexadécimale de chaque coloris.');
         }
-        if (group.files.some((file) => file.size > 5 * 1024 * 1024))
-          throw new Error('Chaque image doit faire 5 Mo maximum.');
+        if (group.uploads.some((item) => !item.url))
+          throw new Error(`Une image du coloris ${group.name} n’a pas pu être téléversée.`);
         const hasSavedImages = Boolean(
           editing?.images.some((image) => image.colorName === group.name.trim()),
         );
-        if (!group.files.length && (!editing || !hasSavedImages))
+        if (!group.uploads.length && (!editing || !hasSavedImages))
           throw new Error(`Ajoutez au moins une image pour le coloris ${group.name}.`);
-        if (!group.files.length) continue;
-        const formData = new FormData();
-        group.files.forEach((file) => formData.append('files', file));
-        const response = await fetch(`${API}/admin/products/images`, {
-          method: 'POST',
-          headers: { authorization: `Bearer ${token}` },
-          body: formData,
-        });
-        if (!response.ok) throw new Error(`Téléversement refusé pour le coloris ${group.name}.`);
-        const uploaded = (await response.json()) as { urls: string[] };
+        if (!group.uploads.length) continue;
         uploadedImages.push(
-          ...uploaded.urls.map((url) => ({
-            url: new URL(url, API).toString(),
-            colorName: group.name.trim(),
-            colorHex: group.hex.toUpperCase(),
-          })),
+          ...group.uploads
+            .filter((item): item is PendingImage & { url: string } => Boolean(item.url))
+            .map((item) => ({
+              url: item.url,
+              colorName: group.name.trim(),
+              colorHex: group.hex.toUpperCase(),
+            })),
         );
       }
       const colorSlug = (value: string) =>
@@ -405,8 +416,7 @@ export default function AdminProducts() {
         sizes: '38, 39, 40, 41, 42',
       });
       setNewCategoryName('');
-      setImageFiles([]);
-      setImagePreviews([]);
+      setGeneralUploads([]);
       setKeepCurrentImages(true);
       setColorDrafts([]);
       await load();
@@ -490,8 +500,7 @@ export default function AdminProducts() {
         .filter(Boolean)
         .join(', '),
     });
-    setImageFiles([]);
-    setImagePreviews([]);
+    setGeneralUploads([]);
     setKeepCurrentImages(true);
     const existingColors = new Map<string, { name: string; hex: string }>();
     for (const image of product.images) {
@@ -515,9 +524,71 @@ export default function AdminProducts() {
       }
     }
     setColorDrafts(
-      [...existingColors.values()].map((color) => ({ ...color, files: [], previews: [] })),
+      [...existingColors.values()].map((color) => ({ ...color, uploads: [] })),
     );
     setShowCreate(true);
+  }
+
+  function startImageUploads(files: File[], target: 'general' | number) {
+    const items: PendingImage[] = files.map((file) => ({
+      id: `${Date.now()}-${Math.random().toString(36).slice(2)}`,
+      preview: URL.createObjectURL(file),
+      url: null,
+      error: null,
+      uploading: true,
+    }));
+    if (target === 'general') setGeneralUploads(items);
+    else
+      setColorDrafts((current) =>
+        current.map((item, index) =>
+          index === target ? { ...item, uploads: items } : item,
+        ),
+      );
+    files.forEach((file, index) => {
+      const item = items[index]!;
+      void uploadImageFile(file)
+        .then((url) =>
+          updatePendingImage(target, item.id, { url, uploading: false, error: null }),
+        )
+        .catch((cause: unknown) =>
+          updatePendingImage(target, item.id, {
+            uploading: false,
+            error: cause instanceof Error ? cause.message : 'Erreur API',
+          }),
+        );
+    });
+  }
+
+  function updatePendingImage(target: 'general' | number, id: string, patch: Partial<PendingImage>) {
+    if (target === 'general')
+      setGeneralUploads((current) =>
+        current.map((item) => (item.id === id ? { ...item, ...patch } : item)),
+      );
+    else
+      setColorDrafts((current) =>
+        current.map((item, index) =>
+          index === target
+            ? {
+                ...item,
+                uploads: item.uploads.map((image) =>
+                  image.id === id ? { ...image, ...patch } : image,
+                ),
+              }
+            : item,
+        ),
+      );
+  }
+
+  function removePendingImage(target: 'general' | number, id: string) {
+    if (target === 'general') setGeneralUploads((current) => current.filter((item) => item.id !== id));
+    else
+      setColorDrafts((current) =>
+        current.map((item, index) =>
+          index === target
+            ? { ...item, uploads: item.uploads.filter((image) => image.id !== id) }
+            : item,
+        ),
+      );
   }
 
   async function deleteProduct(product: Product) {
@@ -576,6 +647,12 @@ export default function AdminProducts() {
         ),
       0,
     ) ?? 0;
+  const allUploads = [...generalUploads, ...colorDrafts.flatMap((group) => group.uploads)];
+  const uploadDoneCount = allUploads.filter((item) => !item.uploading).length;
+  const isUploadingMedia =
+    videoUploading || allUploads.some((item) => item.uploading);
+  const uploadProgressPercent =
+    allUploads.length === 0 ? 100 : Math.round((uploadDoneCount / allUploads.length) * 100);
 
   return (
     <>
@@ -599,8 +676,7 @@ export default function AdminProducts() {
             sizes: '38, 39, 40, 41, 42',
           });
           setNewCategoryName('');
-          setImageFiles([]);
-          setImagePreviews([]);
+          setGeneralUploads([]);
           setColorDrafts([]);
           setKeepCurrentImages(false);
           setShowCreate(true);
@@ -1172,33 +1248,20 @@ export default function AdminProducts() {
                       multiple
                       onChange={(event) => {
                         const files = Array.from(event.target.files ?? []);
-                        setColorDrafts((current) =>
-                          current.map((item, index) =>
-                            index === groupIndex ? { ...item, files, previews: [] } : item,
-                          ),
-                        );
-                        void Promise.all(
-                          files.map(
-                            (file) =>
-                              new Promise<string>((resolve, reject) => {
-                                const reader = new FileReader();
-                                reader.onload = () => resolve(String(reader.result ?? ''));
-                                reader.onerror = () =>
-                                  reject(new Error('Lecture de l’image impossible.'));
-                                reader.readAsDataURL(file);
-                              }),
-                          ),
-                        )
-                          .then((previews) =>
-                            setColorDrafts((current) =>
-                              current.map((item, index) =>
-                                index === groupIndex ? { ...item, previews } : item,
-                              ),
+                        event.target.value = '';
+                        if (!files.length) {
+                          setColorDrafts((current) =>
+                            current.map((item, index) =>
+                              index === groupIndex ? { ...item, uploads: [] } : item,
                             ),
-                          )
-                          .catch(() =>
-                            setError('Impossible de lire une des images sélectionnées.'),
                           );
+                          return;
+                        }
+                        if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+                          setError('Chaque image doit faire 5 Mo maximum.');
+                          return;
+                        }
+                        startImageUploads(files, groupIndex);
                       }}
                     />
                   </label>
@@ -1215,14 +1278,34 @@ export default function AdminProducts() {
                         height={80}
                       />
                     ))}
-                    {group.previews.map((preview, index) => (
-                      <img
-                        key={`${preview}-${index}`}
-                        src={preview}
-                        alt={`${group.name} ${index + 1}`}
-                        width={80}
-                        height={80}
-                      />
+                    {group.uploads.map((item, index) => (
+                      <div className="admin-upload" key={item.id}>
+                        <img
+                          src={item.preview}
+                          alt={`${group.name} ${index + 1}`}
+                          width={80}
+                          height={80}
+                        />
+                        {item.uploading ? (
+                          <span className="admin-upload__status">Envoi…</span>
+                        ) : item.error ? (
+                          <span className="admin-upload__status admin-upload__status--error">
+                            Échec
+                          </span>
+                        ) : (
+                          <span className="admin-upload__status admin-upload__status--done">
+                            Prête
+                          </span>
+                        )}
+                        <button
+                          className="admin-upload__remove"
+                          type="button"
+                          aria-label="Retirer cette image"
+                          onClick={() => removePendingImage(groupIndex, item.id)}
+                        >
+                          ×
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </fieldset>
@@ -1233,7 +1316,7 @@ export default function AdminProducts() {
                 onClick={() =>
                   setColorDrafts((current) => [
                     ...current,
-                    { name: '', hex: '#808080', files: [], previews: [] },
+                    { name: '', hex: '#808080', uploads: [] },
                   ])
                 }
               >
@@ -1278,22 +1361,16 @@ export default function AdminProducts() {
                 multiple
                 onChange={(event) => {
                   const files = Array.from(event.target.files ?? []);
-                  setImageFiles(files);
-                  setImagePreviews([]);
-                  void Promise.all(
-                    files.map(
-                      (file) =>
-                        new Promise<string>((resolve, reject) => {
-                          const reader = new FileReader();
-                          reader.onload = () => resolve(String(reader.result ?? ''));
-                          reader.onerror = () =>
-                            reject(new Error('Lecture de l’image impossible.'));
-                          reader.readAsDataURL(file);
-                        }),
-                    ),
-                  )
-                    .then(setImagePreviews)
-                    .catch(() => setError('Impossible de lire une des images sélectionnées.'));
+                  event.target.value = '';
+                  if (!files.length) {
+                    setGeneralUploads([]);
+                    return;
+                  }
+                  if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+                    setError('Chaque image doit faire 5 Mo maximum.');
+                    return;
+                  }
+                  startImageUploads(files, 'general');
                 }}
               />
             </label>
@@ -1321,23 +1398,66 @@ export default function AdminProducts() {
                   style={{ objectFit: 'cover', borderRadius: 12 }}
                 />
               ))}
-              {imagePreviews.map((preview, index) => (
-                <img
-                  key={`preview-${index}`}
-                  src={preview}
-                  alt={`Nouvelle image ${index + 1}`}
-                  width={96}
-                  height={96}
-                  style={{ objectFit: 'cover', borderRadius: 12 }}
-                />
+              {generalUploads.map((item, index) => (
+                <div className="admin-upload" key={item.id}>
+                  <img
+                    src={item.preview}
+                    alt={`Nouvelle image ${index + 1}`}
+                    width={96}
+                    height={96}
+                    style={{ objectFit: 'cover', borderRadius: 12 }}
+                  />
+                  {item.uploading ? (
+                    <span className="admin-upload__status">Envoi…</span>
+                  ) : item.error ? (
+                    <span className="admin-upload__status admin-upload__status--error">
+                      Échec
+                    </span>
+                  ) : (
+                    <span className="admin-upload__status admin-upload__status--done">
+                      Prête
+                    </span>
+                  )}
+                  <button
+                    className="admin-upload__remove"
+                    type="button"
+                    aria-label="Retirer cette image"
+                    onClick={() => removePendingImage('general', item.id)}
+                  >
+                    ×
+                  </button>
+                </div>
               ))}
             </div>
-            <button className="admin-btn admin-btn--solid" type="submit" disabled={creating}>
+            {isUploadingMedia ? (
+              <div className="admin-upload-progress" role="status" aria-live="polite">
+                <div className="admin-upload-progress__track">
+                  <div
+                    className="admin-upload-progress__bar"
+                    style={{ width: `${uploadProgressPercent}%` }}
+                  />
+                </div>
+                <p className="admin-sub">
+                  Téléversement et conversion en cours…{' '}
+                  {allUploads.length
+                    ? `${uploadDoneCount}/${allUploads.length} image${allUploads.length > 1 ? 's' : ''}`
+                    : ''}
+                  {videoUploading ? ' · vidéo' : ''}
+                </p>
+              </div>
+            ) : null}
+            <button
+              className="admin-btn admin-btn--solid"
+              type="submit"
+              disabled={creating || isUploadingMedia}
+            >
               {creating
                 ? 'Enregistrement…'
-                : editing
-                  ? 'Enregistrer les modifications'
-                  : 'Créer le produit'}
+                : isUploadingMedia
+                  ? 'Téléversement en cours…'
+                  : editing
+                    ? 'Enregistrer les modifications'
+                    : 'Créer le produit'}
             </button>
           </form>
         </div>
