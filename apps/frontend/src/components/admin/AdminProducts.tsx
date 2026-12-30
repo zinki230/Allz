@@ -69,6 +69,43 @@ function parseSizes(value: string): number[] {
   return [...sizes].sort((a, b) => a - b);
 }
 
+function variantShape(size: unknown, color: unknown): string | null {
+  const numericSize = Number(size);
+  if (!Number.isFinite(numericSize)) return null;
+  return `${String(color ?? '')
+    .trim()
+    .toLocaleLowerCase()}|${numericSize}`;
+}
+
+function sameVariantShapes(
+  existing: Product['variants'],
+  proposed: Array<{ attributes: Record<string, unknown> }>,
+): boolean {
+  const existingShapes = new Set(
+    existing
+      .filter((variant) => variant.isActive)
+      .map((variant) => {
+        const attributes =
+          variant.attributes && typeof variant.attributes === 'object'
+            ? (variant.attributes as Record<string, unknown>)
+            : {};
+        const size =
+          attributes.size ?? attributes.pointure ?? variant.name.match(/\d+(?:\.\d+)?/)?.[0];
+        return variantShape(size, attributes.color);
+      })
+      .filter((shape): shape is string => shape !== null),
+  );
+  const proposedShapes = new Set(
+    proposed
+      .map((variant) => variantShape(variant.attributes.size, variant.attributes.color))
+      .filter((shape): shape is string => shape !== null),
+  );
+  return (
+    existingShapes.size === proposedShapes.size &&
+    [...existingShapes].every((shape) => proposedShapes.has(shape))
+  );
+}
+
 export default function AdminProducts() {
   const { user, isReady } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -300,6 +337,7 @@ export default function AdminProducts() {
               },
             ],
       );
+      const shouldReplaceVariants = !editing || !sameVariantShapes(editing.variants, variants);
       const response = await fetch(editing ? `${API}/products/${editing.id}` : `${API}/products`, {
         method: editing ? 'PATCH' : 'POST',
         headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
@@ -309,15 +347,19 @@ export default function AdminProducts() {
           slug,
           price: Number(draft.price),
           tier: draft.tier,
-          ...(draft.description.trim() ? { description: draft.description.trim() } : {}),
-          ...(draft.descriptionEn.trim() ? { descriptionEn: draft.descriptionEn.trim() } : {}),
+          description: draft.description.trim(),
+          descriptionEn: draft.descriptionEn.trim(),
           ...(draft.videoUrl.trim()
             ? { videoUrl: draft.videoUrl.trim() }
             : editing && editing.videoUrl
               ? { videoUrl: '' }
               : {}),
-          ...(draft.categoryIds.length ? { categoryIds: draft.categoryIds } : {}),
-          variants,
+          ...(editing
+            ? { categoryIds: draft.categoryIds }
+            : draft.categoryIds.length
+              ? { categoryIds: draft.categoryIds }
+              : {}),
+          ...(shouldReplaceVariants ? { variants } : {}),
           ...(uploadedImages.length || (editing && !keepCurrentImages)
             ? {
                 images: [
@@ -337,7 +379,7 @@ export default function AdminProducts() {
           const body = (await response.json()) as { message?: string | string[] };
           backendMessage = Array.isArray(body?.message)
             ? body.message.join(', ')
-            : body?.message ?? '';
+            : (body?.message ?? '');
         } catch {
           backendMessage = '';
         }
@@ -440,8 +482,12 @@ export default function AdminProducts() {
             variant.attributes && typeof variant.attributes === 'object'
               ? (variant.attributes as Record<string, unknown>)
               : {};
-          return String(attributes.size ?? attributes.pointure ?? variant.name);
+          const size = Number(
+            attributes.size ?? attributes.pointure ?? variant.name.match(/\d+(?:\.\d+)?/)?.[0],
+          );
+          return Number.isFinite(size) ? String(size) : '';
         })
+        .filter(Boolean)
         .join(', '),
     });
     setImageFiles([]);

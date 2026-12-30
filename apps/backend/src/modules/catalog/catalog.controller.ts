@@ -514,18 +514,22 @@ export class CatalogController {
                 },
               }
             : {}),
-          ...(body.images?.length
+          ...(body.images !== undefined
             ? {
                 images: {
                   deleteMany: {},
-                  create: body.images.map((image, index) => ({
-                    url: image.url.trim(),
-                    ...(image.altText ? { altText: image.altText.trim() } : {}),
-                    ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
-                    ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
-                    sortOrder: index,
-                    isPrimary: index === 0,
-                  })),
+                  ...(body.images.length
+                    ? {
+                        create: body.images.map((image, index) => ({
+                          url: image.url.trim(),
+                          ...(image.altText ? { altText: image.altText.trim() } : {}),
+                          ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
+                          ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
+                          sortOrder: index,
+                          isPrimary: index === 0,
+                        })),
+                      }
+                    : {}),
                 },
               }
             : {}),
