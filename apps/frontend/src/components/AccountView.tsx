@@ -96,6 +96,23 @@ export default function AccountView() {
                 </span>
               </Link>
 
+              <Link className="account__item" href="/commandes">
+                <span>Mes commandes</span>
+                <span className="account__end">
+                  <svg
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={2}
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    aria-hidden="true"
+                  >
+                    <path d="M9 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </Link>
+
               <Link className="account__item" href="/boutique">
                 <span>{t('account.shop')}</span>
                 <span className="account__end">

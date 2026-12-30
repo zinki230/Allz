@@ -49,6 +49,16 @@ export class OrdersController {
   }
 
   @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard)
+  @Patch('mine/:id/cancel')
+  cancelMine(
+    @Param('id') id: string,
+    @Req() req: Request & { user: AuthenticatedUser },
+  ) {
+    return this.orders.cancelMyOrder(req.user.id, id);
+  }
+
+  @ApiBearerAuth()
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'ORDER_MANAGER')
   @Permissions('orders:read')

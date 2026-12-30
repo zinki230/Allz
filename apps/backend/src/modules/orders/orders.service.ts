@@ -23,6 +23,35 @@ export class OrdersService {
     @Inject(NotificationsService) private readonly notifications: NotificationsService,
   ) {}
 
+  async cancelMyOrder(userId: string, orderId: string) {
+    const order = await this.prisma.order.findFirst({
+      where: { id: orderId, customerId: userId },
+      select: { id: true, status: true },
+    });
+    if (!order) throw new NotFoundException('Commande introuvable');
+    if (order.status === 'CANCELED') return { id: order.id, status: 'CANCELED' };
+    if (!['AWAITING_REVIEW', 'AWAITING_PAYMENT'].includes(order.status))
+      throw new BadRequestException('Cette commande ne peut plus être annulée');
+    const reservations = await this.prisma.inventoryReservation.findMany({
+      where: { orderId, status: 'ACTIVE' },
+      select: { id: true, stockId: true, quantity: true },
+    });
+    await this.prisma.$transaction(async (tx) => {
+      for (const reservation of reservations) {
+        await tx.inventoryStock.update({
+          where: { id: reservation.stockId },
+          data: { quantityReserved: { decrement: reservation.quantity } },
+        });
+        await tx.inventoryReservation.update({
+          where: { id: reservation.id },
+          data: { status: 'RELEASED', releasedAt: new Date() },
+        });
+      }
+      await tx.order.update({ where: { id: orderId }, data: { status: 'CANCELED' } });
+    });
+    return { id: orderId, status: 'CANCELED' };
+  }
+
   listForCustomer(userId: string) {
     return this.prisma.order.findMany({
       where: { customerId: userId },
