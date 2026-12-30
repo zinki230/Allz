@@ -26,7 +26,7 @@ export class OrdersService {
   async cancelMyOrder(userId: string, orderId: string) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, customerId: userId },
-      select: { id: true, status: true },
+      select: { id: true, status: true, orderNumber: true, total: true, currency: true },
     });
     if (!order) throw new NotFoundException('Commande introuvable');
     if (order.status === 'CANCELED') return { id: order.id, status: 'CANCELED' };
@@ -49,7 +49,46 @@ export class OrdersService {
       }
       await tx.order.update({ where: { id: orderId }, data: { status: 'CANCELED' } });
     });
+    void this.notifications
+      .enqueue({
+        userId,
+        channel: 'EMAIL',
+        template: 'order-canceled',
+        payload: {
+          subject: `Commande ${order.orderNumber} annulée`,
+          text: `Votre commande ${order.orderNumber} a été annulée. Montant : ${order.total} ${order.currency}.`,
+        },
+      })
+      .catch(() => this.logger.warn(`Cancel notification could not be queued for ${orderId}`));
     return { id: orderId, status: 'CANCELED' };
+  }
+
+  async clearMyOrders(userId: string) {
+    const orders = await this.prisma.order.findMany({
+      where: { customerId: userId },
+      select: { id: true },
+    });
+    const ids = orders.map((o) => o.id);
+    if (!ids.length) return { deleted: 0 };
+    await this.prisma.$transaction(async (tx) => {
+      const reservations = await tx.inventoryReservation.findMany({
+        where: { orderId: { in: ids }, status: 'ACTIVE' },
+        select: { id: true, stockId: true, quantity: true },
+      });
+      for (const r of reservations) {
+        await tx.inventoryStock.update({
+          where: { id: r.stockId },
+          data: { quantityReserved: { decrement: r.quantity } },
+        });
+        await tx.inventoryReservation.update({
+          where: { id: r.id },
+          data: { status: 'RELEASED', releasedAt: new Date() },
+        });
+      }
+      await tx.orderItem.deleteMany({ where: { orderId: { in: ids } } });
+      await tx.order.deleteMany({ where: { id: { in: ids } } });
+    });
+    return { deleted: ids.length };
   }
 
   listForCustomer(userId: string) {

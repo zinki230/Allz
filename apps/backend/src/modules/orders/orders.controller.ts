@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Inject,
   Param,
@@ -56,6 +57,13 @@ export class OrdersController {
     @Req() req: Request & { user: AuthenticatedUser },
   ) {
     return this.orders.cancelMyOrder(req.user.id, id);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard)
+  @Delete('mine')
+  clearMine(@Req() req: Request & { user: AuthenticatedUser }) {
+    return this.orders.clearMyOrders(req.user.id);
   }
 
   @ApiBearerAuth()

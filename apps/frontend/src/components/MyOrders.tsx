@@ -44,6 +44,7 @@ export default function MyOrders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [clearing, setClearing] = useState(false);
 
   const load = useCallback(async () => {
     const token = getAccessToken();
@@ -63,6 +64,26 @@ export default function MyOrders() {
       .catch((err: unknown) => setError(err instanceof Error ? err.message : 'Erreur'))
       .finally(() => setLoading(false));
   }, [isReady, user?.id, load]);
+
+  async function clearHistory() {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    if (!window.confirm('Vider tout votre historique de commandes ? Cette action est définitive.')) return;
+    setClearing(true);
+    setError('');
+    try {
+      const response = await fetch(`${API}/orders/mine`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Impossible de vider l’historique.');
+      await load();
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'Erreur');
+    } finally {
+      setClearing(false);
+    }
+  }
 
   async function cancel(order: Order) {
     const token = getAccessToken();
@@ -87,7 +108,19 @@ export default function MyOrders() {
     <div className="account-page">
       <Header variant="shop" />
       <main className="wrap account">
-        <h1 className="account__title">Mes commandes</h1>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <h1 className="account__title">Mes commandes</h1>
+          {user && orders.length > 0 ? (
+            <button
+              type="button"
+              className="admin-btn admin-btn--sm"
+              disabled={clearing}
+              onClick={() => void clearHistory()}
+            >
+              {clearing ? 'Suppression…' : 'Vider l’historique'}
+            </button>
+          ) : null}
+        </div>
         {!isReady || loading ? (
           <p>Chargement…</p>
         ) : !user ? (
@@ -111,7 +144,7 @@ export default function MyOrders() {
                   <span>{STATUS_LABEL[order.status] ?? order.status}</span>
                 </div>
                 <p style={{ margin: '4px 0', fontSize: 13, color: '#666' }}>
-                  {new Date(order.createdAt).toLocaleString('fr-FR')} · {formatCfa(Number(order.total))}
+                  {new Date(order.createdAt).toLocaleDateString('fr-FR')} à {new Date(order.createdAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} · {formatCfa(Number(order.total))}
                 </p>
                 <ul style={{ margin: '8px 0', paddingLeft: 18 }}>
                   {order.items.map((item, i) => (
