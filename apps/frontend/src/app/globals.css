@@ -3926,20 +3926,6 @@ html {
   }
 }
 
-.reveal {
-  opacity: 0;
-  transform: translateY(22px);
-  transition:
-    opacity 0.6s cubic-bezier(0.22, 0.61, 0.36, 1),
-    transform 0.6s cubic-bezier(0.22, 0.61, 0.36, 1);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -3950,10 +3936,6 @@ html {
   }
   .brands__track {
     animation: none;
-    transform: none;
-  }
-  .reveal {
-    opacity: 1;
     transform: none;
   }
 }
@@ -5105,11 +5087,6 @@ html {
     font-size: 20px;
   }
 
-  /* --- 10) Chargement paresseux : apparition douce des images --- */
-  img {
-    animation: img-in 0.45s ease both;
-  }
-
   /* --- 11) Liquid glass : navbar et surfaces flottantes mobiles ---
          Mêmes couleurs et même design, seulement un verre dépoli. --- */
   .header {
@@ -5183,15 +5160,19 @@ html {
   }
 }
 
-@keyframes img-in {
-  from {
-    opacity: 0;
-    transform: scale(1.015);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
+/* Squelette de l'image produit pendant son chargement paresseux. */
+.card__media__skeleton {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.card__media.is-loading img {
+  opacity: 0;
+}
+
+.card__media img {
+  transition: opacity 0.2s ease;
 }
 
 /* --------------------------------------------------------------------------
@@ -7938,19 +7919,6 @@ html {
 
 /* Apparition douce des images (desktop et mobile) */
 
-.card__media img,
-.product__media img,
-.collection__ring,
-.category__bg,
-.promo__bg,
-.home-category-card__media img,
-.home-mobile-promo__img,
-.admin-product__media img,
-.admin-bestsellers img,
-.search-suggest__thumb img {
-  animation: img-in 0.5s ease both;
-}
-
 @media (max-width: 720px) {
   .admin-home-media {
     grid-template-columns: 1fr;
@@ -8420,15 +8388,16 @@ html {
     bottom: calc(14px + env(safe-area-inset-bottom));
   }
 
-  /* Boutique mobile : au scroll, seules la recherche reste, sans espace au-dessus. */
-  .shop .header.header--scrolled .brand,
-  .shop .header.header--scrolled .lang-switcher,
-  .shop .header.header--scrolled .pill-link,
-  .shop .header.header--scrolled .avatar {
+  /* En-tête boutique, panier et produit sur mobile : au scroll, seule la recherche
+     reste visible, sans espace blanc au-dessus. */
+  .header.header--scrolled .brand,
+  .header.header--scrolled .lang-switcher,
+  .header.header--scrolled .pill-link,
+  .header.header--scrolled .avatar {
     display: none;
   }
 
-  .shop .header.header--scrolled .header__inner {
+  .header.header--scrolled .header__inner {
     padding-block: 8px;
     gap: 0;
   }

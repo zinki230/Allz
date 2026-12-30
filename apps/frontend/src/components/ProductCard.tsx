@@ -54,6 +54,7 @@ export default function ProductCard({
   const router = useRouter();
   const favorite = useIsFavorite(name);
   const [sizePickerOpen, setSizePickerOpen] = useState(false);
+  const [imageLoaded, setImageLoaded] = useState(false);
   const Heading = headingLevel;
 
   function handleFavorite() {
@@ -92,14 +93,35 @@ export default function ProductCard({
 
   return (
     <article className={`card${compact ? ' card--compact' : ''}`}>
-      <div className="card__media">
+      <div className={`card__media${imageLoaded ? '' : ' is-loading'}`}>
+        {!imageLoaded ? (
+          <span className="skeleton card__media__skeleton" aria-hidden="true" />
+        ) : null}
         <CertifiedBadge tier={tier} />
         {href ? (
           <Link href={href} aria-label={name} tabIndex={-1}>
-            <img src={image} alt={alt} width={291} height={291} loading="lazy" />
+            <img
+              src={image}
+              alt={alt}
+              width={291}
+              height={291}
+              loading="lazy"
+              decoding="async"
+              onLoad={() => setImageLoaded(true)}
+              onError={() => setImageLoaded(true)}
+            />
           </Link>
         ) : (
-          <img src={image} alt={alt} width={291} height={291} loading="lazy" />
+          <img
+            src={image}
+            alt={alt}
+            width={291}
+            height={291}
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setImageLoaded(true)}
+            onError={() => setImageLoaded(true)}
+          />
         )}
       </div>
       {compact ? (
