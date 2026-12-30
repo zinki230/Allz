@@ -218,9 +218,11 @@ export function removeProductFromCart(productId: string): void {
     removeLine(line.productId, line.size, line.variantId, line.color);
 }
 
-export function clearCart(): void {
+export async function clearCart(): Promise<void> {
   const lines = parse(snapshot());
-  write([]);
+  // Supprime d'abord côté serveur, puis vide le panier local pour éviter
+  // qu'une synchronisation ultérieure ne réimporte les articles.
   for (const line of lines)
-    if (line.variantId) void api(`/cart/items/${line.variantId}`, 'DELETE').catch(() => undefined);
+    if (line.variantId) await api(`/cart/items/${line.variantId}`, 'DELETE').catch(() => undefined);
+  write([]);
 }

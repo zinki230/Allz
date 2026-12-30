@@ -380,6 +380,22 @@ export default function AdminProducts() {
     }
   }
 
+  async function unpublishProduct(product: Product) {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    try {
+      const response = await fetch(`${API}/products/${product.id}/unpublish`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Mise à jour impossible.');
+      await load();
+      setSelectedProduct(null);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    }
+  }
+
   function editProduct(product: Product) {
     setSelectedProduct(null);
     setEditing(product);
@@ -646,6 +662,20 @@ export default function AdminProducts() {
                             </button>
                           </p>
                         ) : null}
+                        {product.status === 'ACTIVE' ? (
+                          <p>
+                            <button
+                              className="admin-btn admin-btn--ghost admin-btn--sm"
+                              type="button"
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                void unpublishProduct(product);
+                              }}
+                            >
+                              Marquer indisponible
+                            </button>
+                          </p>
+                        ) : null}
                         {product.status !== 'ARCHIVED' ? (
                           <p className="admin-product-actions">
                             <button
@@ -804,6 +834,15 @@ export default function AdminProducts() {
                   onClick={() => void publishProduct(selectedProduct)}
                 >
                   Publier
+                </button>
+              ) : null}
+              {selectedProduct.status === 'ACTIVE' ? (
+                <button
+                  className="admin-btn admin-btn--ghost"
+                  type="button"
+                  onClick={() => void unpublishProduct(selectedProduct)}
+                >
+                  Marquer indisponible
                 </button>
               ) : null}
               {selectedProduct.status !== 'ARCHIVED' ? (

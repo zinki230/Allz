@@ -84,7 +84,7 @@ export default function Checkout({
         throw new Error(
           'La commande est enregistrée, mais le numéro WhatsApp du magasin manque de configuration.',
         );
-      if (!isDirectOrder) clearCart();
+      if (!isDirectOrder) await clearCart();
       setWhatsAppUrl(result.whatsAppUrl);
       window.open(result.whatsAppUrl, '_blank', 'noopener,noreferrer');
     } catch (cause) {

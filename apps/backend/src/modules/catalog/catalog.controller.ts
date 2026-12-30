@@ -609,4 +609,23 @@ export class CatalogController {
       select: { id: true, slug: true, name: true, status: true, publishedAt: true },
     });
   }
+
+  @Patch('products/:id/unpublish')
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'PRODUCT_MANAGER')
+  @Permissions('catalog:write')
+  async unpublishProduct(@Param('id') id: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      select: { id: true, status: true },
+    });
+    if (!product) throw new NotFoundException('Product not found');
+    if (product.status !== 'ACTIVE')
+      throw new ConflictException('Seul un produit publié peut être marqué indisponible');
+    return this.prisma.product.update({
+      where: { id },
+      data: { status: 'DRAFT' },
+      select: { id: true, slug: true, name: true, status: true },
+    });
+  }
 }

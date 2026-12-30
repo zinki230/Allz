@@ -144,6 +144,10 @@ export default function AdminShell({ children }: { children: ReactNode }) {
             />
           </form>
 
+          <Link className="admin-btn admin-btn--ghost" href="/">
+            Retour à la boutique
+          </Link>
+
           <LanguageSwitcher />
 
           <div className="admin__user">
