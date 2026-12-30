@@ -9,7 +9,7 @@
  * Les données du catalogue restent gérées par le CMS/backend : rien de métier ici.
  */
 
-const VERSION = 'allz-v2';
+const VERSION = 'allz-v3';
 const OFFLINE_URL = '/hors-ligne';
 
 /** Pages publiques dont on garde une copie pour la consultation hors ligne. */
