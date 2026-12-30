@@ -12,13 +12,18 @@ const NAV = [
   { href: '/admin', label: 'Aperçu' },
   { href: '/admin/accueil', label: "Page d'accueil" },
   { href: '/admin/produits', label: 'Produits' },
+  { href: '/admin/stock', label: 'Stock' },
   { href: '/admin/filtres', label: 'Filtres' },
   { href: '/admin/annonces', label: 'Annonces' },
   { href: '/admin/commandes', label: 'Commandes' },
+  { href: '/admin/livraisons', label: 'Livraisons' },
+  { href: '/admin/zones', label: 'Zones' },
   { href: '/admin/clients', label: 'Clients' },
   { href: '/admin/equipe', label: 'Équipe' },
   { href: '/admin/contenu', label: 'Service client' },
   { href: '/admin/notifications', label: 'Notifications' },
+  { href: '/admin/affilies', label: 'Affiliés' },
+  { href: '/admin/rapports', label: 'Rapports' },
   { href: '/admin/parametres', label: 'Paramètres' },
 ];
 
