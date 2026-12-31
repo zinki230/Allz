@@ -3,6 +3,7 @@ import { getCatalog } from '@/lib/catalog';
 
 export const metadata = {
   title: 'Mon panier Allz',
+  robots: { index: false, follow: false },
 };
 
 export default async function PanierPage() {

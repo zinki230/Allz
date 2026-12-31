@@ -5,7 +5,6 @@ import { useAuth } from '@/components/AuthProvider';
 import { isComptableUser } from '@/lib/session';
 import { useAdminState } from '@/lib/admin-store';
 import { formatCfa } from '@/lib/catalog';
-
 export default function ComptablePage() {
   const { user } = useAuth();
   const { orders } = useAdminState();

@@ -3,8 +3,10 @@ import Shop from '@/components/Shop';
 import { getCatalog } from '@/lib/catalog';
 
 export const metadata: Metadata = {
-  title: 'Homme Allz',
-  description: 'Chaussures et sneakers pour homme sur Allz.',
+  title: 'Chaussures homme',
+  description:
+    'Découvrez la sélection Allz de chaussures et sneakers pour homme. Choisissez votre pointure et commandez au Cameroun.',
+  alternates: { canonical: '/homme' },
 };
 
 export default async function Page() {

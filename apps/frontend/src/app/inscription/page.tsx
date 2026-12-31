@@ -2,8 +2,9 @@ import AuthScreen from '@/components/AuthScreen';
 import { safeNextPath } from '@/lib/session';
 
 export const metadata = {
-  title: 'Inscription Allz',
-  description: 'Créez votre compte Allz et recevez -10 % sur votre première commande.',
+  title: 'Créer un compte',
+  description: 'Créez votre compte Allz pour gérer vos favoris, votre panier et vos commandes.',
+  robots: { index: false, follow: false },
 };
 
 export default async function InscriptionPage({

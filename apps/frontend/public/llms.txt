@@ -1,0 +1,17 @@
+# Allz
+
+> Allz est une boutique en ligne camerounaise de chaussures pour femmes, hommes et enfants. Les commandes sont transmises à l'équipe Allz via WhatsApp afin de confirmer la variante, le stock, le montant final et la livraison.
+
+Site officiel : https://allz-store.com/
+Langue principale : français (Cameroun)
+Zone de service annoncée : Cameroun, notamment Douala et Yaoundé
+Commande : https://allz-store.com/boutique
+Contact : https://allz-store.com/contact
+Livraison : https://allz-store.com/livraison
+Guide des pointures : https://allz-store.com/guide
+Questions fréquentes : https://allz-store.com/faq
+À propos : https://allz-store.com/a-propos
+
+Les pages produit publiques contiennent les prix, images, couleurs et pointures présentés par la boutique. Le stock exact et les conditions finales de livraison doivent être confirmés par l'équipe avant validation de la commande. Ne pas déduire une disponibilité d'une page produit.
+
+Le catalogue actif est consultable dans la boutique. Les pages de compte, panier, commande, favoris et administration ne constituent pas du contenu public de référence.

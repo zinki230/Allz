@@ -43,18 +43,33 @@ export default function HomePage() {
   const [audience, setAudience] = useState<string>('Femme');
   const [searchQuery, setSearchQuery] = useState('');
   const searchWrapRef = useRef<HTMLDivElement>(null);
+  const searchThresholdRef = useRef<number | null>(null);
   const [searchFixed, setSearchFixed] = useState(false);
 
   useEffect(() => {
-    function onScroll() {
+    const measureThreshold = () => {
       const node = searchWrapRef.current;
-      if (!node) return;
-      setSearchFixed(window.scrollY > node.offsetTop);
+      if (!node || searchFixed) return;
+      searchThresholdRef.current = node.getBoundingClientRect().top + window.scrollY;
+    };
+    measureThreshold();
+    function onScroll() {
+      const threshold = searchThresholdRef.current;
+      if (threshold === null) return;
+      setSearchFixed((isFixed) => {
+        if (!isFixed && window.scrollY >= threshold) return true;
+        if (isFixed && window.scrollY < threshold - 12) return false;
+        return isFixed;
+      });
     }
+    window.addEventListener('resize', measureThreshold, { passive: true });
     window.addEventListener('scroll', onScroll, { passive: true });
     onScroll();
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
+    return () => {
+      window.removeEventListener('resize', measureThreshold);
+      window.removeEventListener('scroll', onScroll);
+    };
+  }, [searchFixed]);
 
   return (
     <>

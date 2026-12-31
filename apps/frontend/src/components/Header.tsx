@@ -66,10 +66,27 @@ export default function Header({
   useEffect(() => {
     if (variant !== 'over') return;
     let lastY = window.scrollY;
+    let accumulatedDelta = 0;
+    let lastDirection = 0;
     function onScroll() {
       const y = window.scrollY;
-      if (y > lastY && y > 80) setHidden(true);
-      else if (y < lastY) setHidden(false);
+      const delta = y - lastY;
+      const direction = Math.sign(delta);
+      if (direction !== 0 && direction !== lastDirection) accumulatedDelta = 0;
+      if (direction !== 0) {
+        accumulatedDelta += delta;
+        lastDirection = direction;
+      }
+      if (y <= 80) {
+        setHidden(false);
+        accumulatedDelta = 0;
+      } else if (accumulatedDelta >= 7) {
+        setHidden(true);
+        accumulatedDelta = 0;
+      } else if (accumulatedDelta <= -7) {
+        setHidden(false);
+        accumulatedDelta = 0;
+      }
       lastY = y;
     }
     window.addEventListener('scroll', onScroll, { passive: true });

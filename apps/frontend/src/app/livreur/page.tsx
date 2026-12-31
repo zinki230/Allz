@@ -11,7 +11,6 @@ import {
   type OrderStatus,
 } from '@/lib/admin-store';
 import { formatCfa } from '@/lib/catalog';
-
 const STATUS_LABELS: Record<OrderStatus, string> = {
   attente: 'Acheté',
   expedie: 'Expédié',

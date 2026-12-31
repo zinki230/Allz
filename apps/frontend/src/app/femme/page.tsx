@@ -3,8 +3,10 @@ import Shop from '@/components/Shop';
 import { getCatalog } from '@/lib/catalog';
 
 export const metadata: Metadata = {
-  title: 'Femme Allz',
-  description: 'Chaussures, talons et sandales pour femme sur Allz.',
+  title: 'Chaussures femme',
+  description:
+    'Découvrez les chaussures femme Allz : sandales, mules, talons et modèles du quotidien. Livraison à Douala et Yaoundé.',
+  alternates: { canonical: '/femme' },
 };
 
 export default async function Page() {

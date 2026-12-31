@@ -2,7 +2,8 @@ import Checkout from '@/components/Checkout';
 import { getCatalog } from '@/lib/catalog';
 
 export const metadata = {
-  title: 'Commander via WhatsApp | Allz',
+  title: 'Commander avec Allz sur WhatsApp',
+  robots: { index: false, follow: false },
 };
 
 export default async function CommandePage({

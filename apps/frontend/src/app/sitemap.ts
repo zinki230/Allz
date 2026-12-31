@@ -1,10 +1,10 @@
 import type { MetadataRoute } from 'next';
 import { getCatalog } from '@/lib/catalog';
 
-const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://allz.example').replace(/\/$/, '');
+const SITE = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://allz-store.com').replace(/\/$/, '');
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const catalog = await getCatalog();
+  const catalog = await getCatalog().catch(() => null);
   const now = new Date();
 
   const staticRoutes = [
@@ -17,6 +17,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { path: '/livraison', priority: 0.5 },
     { path: '/faq', priority: 0.5 },
     { path: '/contact', priority: 0.4 },
+    { path: '/a-propos', priority: 0.6 },
     { path: '/conditions', priority: 0.3 },
     { path: '/confidentialite', priority: 0.3 },
   ].map((route) => ({
@@ -25,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route.priority,
   }));
 
-  const productRoutes = catalog.products.map((product) => ({
+  const productRoutes = (catalog?.products ?? []).map((product) => ({
     url: `${SITE}/produit/${product.id}`,
     lastModified: now,
     priority: 0.7,

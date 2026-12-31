@@ -3,9 +3,10 @@ import { getCatalog } from '@/lib/catalog';
 
 export async function generateMetadata() {
   return {
-    title: 'Boutique Allz',
+    title: 'Boutique de chaussures',
     description:
-      'Chaussures, mocassins et sneakers pour femmes, hommes et enfants. Collections, nouveautés et promotions.',
+      'Parcourez les chaussures Allz pour femmes, hommes et enfants : sandales, talons, baskets et mocassins. Choisissez votre pointure et commandez au Cameroun.',
+    alternates: { canonical: '/boutique' },
   };
 }
 

@@ -6,16 +6,49 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   const { products } = await getCatalog();
   const product = products.find((item) => item.id === id);
-  if (!product) return { title: 'Produit introuvable Allz' };
+  if (!product) return { title: 'Produit introuvable', robots: { index: false, follow: true } };
+  const description = product.description?.fr ?? product.alt;
   return {
-    title: `${product.name} Allz`,
-    description: product.description?.fr ?? product.alt,
+    title: product.name,
+    description,
+    alternates: { canonical: `/produit/${product.id}` },
     openGraph: {
-      type: 'website',
+      type: 'product',
       url: `/produit/${id}`,
       title: product.name,
-      description: product.description?.fr ?? product.alt,
+      description,
+      siteName: 'Allz',
+      locale: 'fr_CM',
       images: [{ url: product.image, alt: product.alt }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: product.name,
+      description,
+      images: [product.image],
+    },
+  };
+}
+
+function productJsonLd(product: Product) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    '@id': `https://allz-store.com/produit/${product.id}#product`,
+    name: product.name,
+    description: product.description?.fr ?? product.alt,
+    image: [product.image, ...(product.gallery ?? [])].map((image) =>
+      new URL(image, 'https://allz-store.com').toString(),
+    ),
+    sku: product.id,
+    category: product.categories.join(' > '),
+    ...(product.brand ? { brand: { '@type': 'Brand', name: product.brand } } : {}),
+    offers: {
+      '@type': 'Offer',
+      url: `https://allz-store.com/produit/${product.id}`,
+      priceCurrency: 'XAF',
+      price: String(product.priceCfa),
+      seller: { '@id': 'https://allz-store.com/#organization' },
     },
   };
 }
@@ -40,5 +73,14 @@ export default async function ProduitPage({ params }: { params: Promise<{ id: st
   const product = catalog.products.find((item) => item.id === id);
   if (!product) notFound();
 
-  return <ProductDetail product={product} related={relatedProducts(id, catalog.products)} />;
+  const jsonLd = JSON.stringify(productJsonLd(product))
+    .replace(/</g, '\\u003c')
+    .replace(/>/g, '\\u003e')
+    .replace(/&/g, '\\u0026');
+  return (
+    <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLd }} />
+      <ProductDetail product={product} related={relatedProducts(id, catalog.products)} />
+    </>
+  );
 }

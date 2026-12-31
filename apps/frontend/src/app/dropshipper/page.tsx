@@ -5,7 +5,6 @@ import { useAuth } from '@/components/AuthProvider';
 import { isDropshipperUser } from '@/lib/session';
 import { useAdminState } from '@/lib/admin-store';
 import { formatCfa } from '@/lib/catalog';
-
 export default function DropshipperPage() {
   const { user } = useAuth();
   const { products } = useAdminState();

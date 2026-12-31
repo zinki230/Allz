@@ -5,6 +5,7 @@ import { getCatalog } from '@/lib/catalog';
 export const metadata: Metadata = {
   title: 'Mes favoris Allz',
   description: 'Retrouvez les chaussures que vous avez enregistrées sur Allz.',
+  robots: { index: false, follow: false },
 };
 
 export default async function FavorisPage() {

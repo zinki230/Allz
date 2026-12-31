@@ -3,8 +3,10 @@ import Shop from '@/components/Shop';
 import { getCatalog } from '@/lib/catalog';
 
 export const metadata: Metadata = {
-  title: 'Enfants Allz',
-  description: 'Chaussures confortables pour enfants sur Allz.',
+  title: 'Chaussures enfant',
+  description:
+    'Parcourez les chaussures Allz pour enfants, choisissez la pointure adaptée et contactez notre équipe pour commander.',
+  alternates: { canonical: '/enfants' },
 };
 
 export default async function Page() {

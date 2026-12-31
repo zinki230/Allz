@@ -49,7 +49,7 @@ export const infoPages: Record<InfoSlug, InfoPageContent> = {
         title: { fr: 'Notre sélection', en: 'Our selection' },
         paragraphs: [
           {
-            fr: 'La boutique rassemble des modèles du quotidien et des occasions spéciales. Les tailles, couleurs, prix et disponibilités sont indiqués sur chaque fiche produit.',
+            fr: 'La boutique rassemble des modèles du quotidien et des occasions spéciales. Les pointures, couleurs et prix sont indiqués sur chaque fiche produit. Notre équipe confirme la disponibilité du stock avant la commande.',
             en: 'The shop brings together everyday styles and special occasion footwear. Sizes, colors, prices and availability are shown on each product page.',
           },
         ],

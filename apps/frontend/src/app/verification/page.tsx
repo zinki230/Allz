@@ -4,6 +4,7 @@ import { safeNextPath } from '@/lib/session';
 export const metadata = {
   title: 'Vérification Allz',
   description: 'Saisissez le code de vérification envoyé par e-mail.',
+  robots: { index: false, follow: false },
 };
 
 export default async function VerificationPage({
