@@ -219,6 +219,16 @@ export class OperationsController {
     });
   }
 
+  @Get('admin/warehouses')
+  @Roles('ADMIN', 'PRODUCT_MANAGER', 'INVENTORY_MANAGER')
+  warehouses() {
+    return this.db.warehouse.findMany({
+      where: { isActive: true },
+      orderBy: [{ city: 'asc' }, { name: 'asc' }],
+      select: { id: true, code: true, name: true, city: true },
+    });
+  }
+
   @Post('admin/warehouses')
   @Roles('ADMIN', 'INVENTORY_MANAGER')
   @Permissions('inventory:write')

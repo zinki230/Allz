@@ -8,6 +8,7 @@ import {
   Param,
   Post,
   Query,
+  Req,
   UseGuards,
   UploadedFile,
   UploadedFiles,
@@ -33,6 +34,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
+import type { Request } from 'express';
 import { memoryStorage } from 'multer';
 import { encodeProductImage } from './product-image-codec';
 import { translateToEnglish } from './translate';
@@ -380,61 +382,98 @@ export class CatalogController {
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
-  async createProduct(@Body() body: CreateProductDto) {
+  async createProduct(
+    @Body() body: CreateProductDto,
+    @Req() req: Request & { user: { id: string } },
+  ) {
     const description = body.description?.trim();
     const descriptionEn =
       body.descriptionEn?.trim() || (description ? await translateToEnglish(description) : null);
-    return this.prisma.product.create({
-      data: {
-        slug: body.slug.trim().toLowerCase(),
-        name: body.name.trim(),
-        ...(body.brand?.trim() ? { brand: body.brand.trim() } : {}),
-        price: body.price,
-        tier: body.tier,
-        status: 'DRAFT',
-        ...(description ? { description } : {}),
-        ...(descriptionEn ? { descriptionEn } : {}),
-        ...(body.videoUrl?.trim() ? { videoUrl: body.videoUrl.trim() } : {}),
-        ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
-        ...(body.categoryIds?.length
-          ? { categories: { create: body.categoryIds.map((categoryId) => ({ categoryId })) } }
-          : {}),
-        variants: {
-          create: body.variants.map((variant) => ({
-            sku: variant.sku.trim(),
-            name: variant.name.trim(),
-            ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
-            ...(variant.priceOverride !== undefined
-              ? { priceOverride: variant.priceOverride }
-              : {}),
-          })),
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.create({
+        data: {
+          slug: body.slug.trim().toLowerCase(),
+          name: body.name.trim(),
+          ...(body.brand?.trim() ? { brand: body.brand.trim() } : {}),
+          price: body.price,
+          tier: body.tier,
+          status: 'DRAFT',
+          ...(description ? { description } : {}),
+          ...(descriptionEn ? { descriptionEn } : {}),
+          ...(body.videoUrl?.trim() ? { videoUrl: body.videoUrl.trim() } : {}),
+          ...(body.isFeatured !== undefined ? { isFeatured: body.isFeatured } : {}),
+          ...(body.categoryIds?.length
+            ? { categories: { create: body.categoryIds.map((categoryId) => ({ categoryId })) } }
+            : {}),
+          variants: {
+            create: body.variants.map((variant) => ({
+              sku: variant.sku.trim(),
+              name: variant.name.trim(),
+              ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
+              ...(variant.priceOverride !== undefined
+                ? { priceOverride: variant.priceOverride }
+                : {}),
+            })),
+          },
+          ...(body.images?.length
+            ? {
+                images: {
+                  create: body.images.map((image, index) => ({
+                    url: image.url.trim(),
+                    ...(image.altText ? { altText: image.altText.trim() } : {}),
+                    ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
+                    ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
+                    sortOrder: index,
+                    isPrimary: index === 0,
+                  })),
+                },
+              }
+            : {}),
         },
-        ...(body.images?.length
-          ? {
-              images: {
-                create: body.images.map((image, index) => ({
-                  url: image.url.trim(),
-                  ...(image.altText ? { altText: image.altText.trim() } : {}),
-                  ...(image.colorName ? { colorName: image.colorName.trim() } : {}),
-                  ...(image.colorHex ? { colorHex: image.colorHex.toUpperCase() } : {}),
-                  sortOrder: index,
-                  isPrimary: index === 0,
-                })),
-              },
-            }
-          : {}),
-      },
-      select: {
-        id: true,
-        slug: true,
-        name: true,
-        status: true,
-        price: true,
-        currency: true,
-        tier: true,
-        variants: { select: { id: true, sku: true, name: true } },
-        categories: { select: { category: { select: { id: true, slug: true, name: true } } } },
-      },
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          status: true,
+          price: true,
+          currency: true,
+          tier: true,
+          variants: { select: { id: true, sku: true, name: true } },
+          categories: { select: { category: { select: { id: true, slug: true, name: true } } } },
+        },
+      });
+      const stockBySku = new Map(
+        body.variants.map((variant) => [variant.sku.trim(), variant.initialStock ?? 0]),
+      );
+      const stockedVariants = product.variants.filter(
+        (variant) => (stockBySku.get(variant.sku) ?? 0) > 0,
+      );
+      if (stockedVariants.length && !body.warehouseId)
+        throw new BadRequestException('Select a warehouse for the initial stock.');
+      if (body.warehouseId) {
+        const warehouse = await tx.warehouse.findFirst({
+          where: { id: body.warehouseId, isActive: true },
+        });
+        if (!warehouse) throw new BadRequestException('Selected warehouse is unavailable.');
+        for (const variant of stockedVariants) {
+          const quantity = stockBySku.get(variant.sku)!;
+          const stock = await tx.inventoryStock.create({
+            data: { variantId: variant.id, warehouseId: warehouse.id, quantityOnHand: quantity },
+          });
+          await tx.stockMovement.create({
+            data: {
+              stockId: stock.id,
+              variantId: variant.id,
+              warehouseId: warehouse.id,
+              type: 'RECEIPT',
+              quantity,
+              reason: `Stock initial à la création de ${product.name}`,
+              actorId: req.user.id,
+            },
+          });
+        }
+      }
+      return product;
     });
   }
 

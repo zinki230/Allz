@@ -9,6 +9,7 @@ import {
   IsObject,
   IsOptional,
   IsString,
+  IsUUID,
   Matches,
   IsUrl,
   MaxLength,
@@ -29,6 +30,11 @@ export class CreateVariantDto {
   @IsOptional()
   @IsObject()
   attributes?: Record<string, unknown>;
+  @ApiPropertyOptional({ minimum: 0, description: 'Initial available stock for this variant.' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  initialStock?: number;
 }
 
 export class CreateProductImageDto {
@@ -84,6 +90,13 @@ export class CreateProductDto {
   @ArrayMinSize(1)
   @IsString({ each: true })
   categoryIds?: string[];
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Warehouse that receives the initial variant stock.',
+  })
+  @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
   @ApiProperty({ type: [CreateVariantDto] })
   @IsArray()
   @ArrayMinSize(1)

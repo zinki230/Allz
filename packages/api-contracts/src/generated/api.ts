@@ -636,7 +636,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    get?: never;
+    get: operations['OperationsController_warehouses'];
     put?: never;
     post: operations['OperationsController_createWarehouse'];
     delete?: never;
@@ -874,6 +874,8 @@ export interface components {
       attributes?: {
         [key: string]: unknown;
       };
+      /** @description Initial available stock for this variant. */
+      initialStock?: number;
     };
     CreateProductImageDto: {
       url: string;
@@ -898,6 +900,11 @@ export interface components {
        */
       tier: 'ENTRY' | 'MID' | 'HIGH' | 'PREMIUM';
       categoryIds?: string[];
+      /**
+       * Format: uuid
+       * @description Warehouse that receives the initial variant stock.
+       */
+      warehouseId?: string;
       variants: components['schemas']['CreateVariantDto'][];
       images?: components['schemas']['CreateProductImageDto'][];
     };
@@ -1919,6 +1926,23 @@ export interface operations {
     };
   };
   OperationsController_inventory: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OperationsController_warehouses: {
     parameters: {
       query?: never;
       header?: never;

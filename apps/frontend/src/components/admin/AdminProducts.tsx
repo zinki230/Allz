@@ -38,6 +38,7 @@ type Product = {
   }>;
 };
 type Category = { id: string; name: string; slug: string };
+type Warehouse = { id: string; code: string; name: string; city: string };
 type PendingImage = {
   id: string;
   preview: string;
@@ -157,6 +158,9 @@ export default function AdminProducts() {
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
   const [categories, setCategories] = useState<Category[]>([]);
+  const [warehouses, setWarehouses] = useState<Warehouse[]>([]);
+  const [warehouseId, setWarehouseId] = useState('');
+  const [stockQuantities, setStockQuantities] = useState<Record<string, string>>({});
   const [showCreate, setShowCreate] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -291,6 +295,15 @@ export default function AdminProducts() {
     setProducts((await response.json()) as Product[]);
     const categoryResponse = await fetch(`${API}/categories`, { cache: 'no-store' });
     if (categoryResponse.ok) setCategories((await categoryResponse.json()) as Category[]);
+    const warehouseResponse = await fetch(`${API}/admin/warehouses`, {
+      headers: { authorization: `Bearer ${token}` },
+      cache: 'no-store',
+    });
+    if (warehouseResponse.ok) {
+      const availableWarehouses = (await warehouseResponse.json()) as Warehouse[];
+      setWarehouses(availableWarehouses);
+      setWarehouseId((current) => current || availableWarehouses[0]?.id || '');
+    }
     setError('');
   }, []);
 
@@ -395,6 +408,16 @@ export default function AdminProducts() {
               },
             ],
       );
+      if (!editing && !warehouseId)
+        throw new Error('Créez ou sélectionnez un entrepôt avant d’enregistrer le stock.');
+      const variantsWithStock = variants.map((variant) => {
+        const quantity = Number(stockQuantities[variant.sku] ?? 0);
+        if (!Number.isInteger(quantity) || quantity < 0)
+          throw new Error(
+            `Stock invalide pour ${variant.name}. Saisissez un entier positif ou zéro.`,
+          );
+        return { ...variant, initialStock: quantity };
+      });
       const shouldReplaceVariants = !editing || !sameVariantShapes(editing.variants, variants);
       const response = await fetch(editing ? `${API}/products/${editing.id}` : `${API}/products`, {
         method: editing ? 'PATCH' : 'POST',
@@ -405,6 +428,7 @@ export default function AdminProducts() {
           slug,
           price: Number(draft.price),
           tier: draft.tier,
+          ...(!editing ? { warehouseId } : {}),
           description: draft.description.trim(),
           descriptionEn: draft.descriptionEn.trim(),
           ...(draft.videoUrl.trim()
@@ -417,7 +441,7 @@ export default function AdminProducts() {
             : draft.categoryIds.length
               ? { categoryIds: draft.categoryIds }
               : {}),
-          ...(shouldReplaceVariants ? { variants } : {}),
+          ...(shouldReplaceVariants ? { variants: variantsWithStock } : {}),
           ...(uploadedImages.length || (editing && !keepCurrentImages)
             ? {
                 images: [
@@ -459,6 +483,7 @@ export default function AdminProducts() {
       setGeneralUploads([]);
       setKeepCurrentImages(true);
       setColorDrafts([]);
+      setStockQuantities({});
       await load();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Erreur API');
@@ -480,7 +505,9 @@ export default function AdminProducts() {
         try {
           const b = (await response.json()) as { message?: string | string[] };
           m = Array.isArray(b?.message) ? b.message.join(', ') : b?.message || m;
-        } catch {}
+        } catch {
+          // Ignore a non-JSON error response.
+        }
         throw new Error(m);
       }
       await load();
@@ -503,7 +530,9 @@ export default function AdminProducts() {
         try {
           const b = (await response.json()) as { message?: string | string[] };
           m = Array.isArray(b?.message) ? b.message.join(', ') : b?.message || m;
-        } catch {}
+        } catch {
+          // Ignore a non-JSON error response.
+        }
         throw new Error(m);
       }
       await load();
@@ -649,7 +678,9 @@ export default function AdminProducts() {
         try {
           const b = (await response.json()) as { message?: string | string[] };
           m = Array.isArray(b?.message) ? b.message.join(', ') : b?.message || m;
-        } catch {}
+        } catch {
+          // Ignore a non-JSON error response.
+        }
         throw new Error(m);
       }
       setSelectedProduct(null);
@@ -691,6 +722,34 @@ export default function AdminProducts() {
   const isUploadingMedia = videoUploading || allUploads.some((item) => item.uploading);
   const uploadProgressPercent =
     allUploads.length === 0 ? 100 : Math.round((uploadDoneCount / allUploads.length) * 100);
+  const stockBaseSlug = (draft.slug || draft.name)
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '');
+  const stockVariantRows = parseSizes(draft.sizes).flatMap((size) =>
+    colorDrafts.length
+      ? colorDrafts.map((color) => {
+          const colorSlug = color.name
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase()
+            .replace(/[^a-z0-9]+/g, '-')
+            .replace(/^-|-$/g, '');
+          return {
+            sku: `${stockBaseSlug}-${colorSlug}-${size}`.toUpperCase().slice(0, 100),
+            label: `${color.name || 'Coloris'} · pointure ${size}`,
+          };
+        })
+      : [
+          {
+            sku: `${stockBaseSlug}-${size}`.toUpperCase().slice(0, 100),
+            label: `Pointure ${size}`,
+          },
+        ],
+  );
 
   return (
     <>
@@ -701,6 +760,7 @@ export default function AdminProducts() {
         type="button"
         onClick={() => {
           setEditing(null);
+          setStockQuantities({});
           setDraft({
             name: '',
             brand: '',
@@ -868,30 +928,28 @@ export default function AdminProducts() {
                             </button>
                           </p>
                         ) : null}
-                        {true ? (
-                          <p className="admin-product-actions">
-                            <button
-                              className="admin-btn admin-btn--ghost admin-btn--sm"
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                editProduct(product);
-                              }}
-                            >
-                              Modifier
-                            </button>
-                            <button
-                              className="admin-btn admin-btn--ghost admin-btn--sm"
-                              type="button"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                void deleteProduct(product);
-                              }}
-                            >
-                              Supprimer
-                            </button>
-                          </p>
-                        ) : null}
+                        <p className="admin-product-actions">
+                          <button
+                            className="admin-btn admin-btn--ghost admin-btn--sm"
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              editProduct(product);
+                            }}
+                          >
+                            Modifier
+                          </button>
+                          <button
+                            className="admin-btn admin-btn--ghost admin-btn--sm"
+                            type="button"
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void deleteProduct(product);
+                            }}
+                          >
+                            Supprimer
+                          </button>
+                        </p>
                       </td>
                     </tr>
                   );
@@ -1037,24 +1095,22 @@ export default function AdminProducts() {
                   Marquer indisponible
                 </button>
               ) : null}
-              {true ? (
-                <>
-                  <button
-                    className="admin-btn admin-btn--ghost"
-                    type="button"
-                    onClick={() => editProduct(selectedProduct)}
-                  >
-                    Modifier
-                  </button>
-                  <button
-                    className="admin-btn admin-btn--ghost"
-                    type="button"
-                    onClick={() => void deleteProduct(selectedProduct)}
-                  >
-                    Supprimer
-                  </button>
-                </>
-              ) : null}
+              <>
+                <button
+                  className="admin-btn admin-btn--ghost"
+                  type="button"
+                  onClick={() => editProduct(selectedProduct)}
+                >
+                  Modifier
+                </button>
+                <button
+                  className="admin-btn admin-btn--ghost"
+                  type="button"
+                  onClick={() => void deleteProduct(selectedProduct)}
+                >
+                  Supprimer
+                </button>
+              </>
             </footer>
           </section>
         </div>
@@ -1225,6 +1281,63 @@ export default function AdminProducts() {
                 onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
               />
             </label>
+            {!editing ? (
+              <fieldset className="admin-stock-entry">
+                <legend>Stock disponible</legend>
+                <p className="admin-sub">
+                  Saisissez la quantité initiale pour chaque pointure et coloris. Elle sera gérée en
+                  interne et ne sera pas affichée aux clients.
+                </p>
+                {warehouses.length ? (
+                  <label className="admin-field">
+                    <span>Entrepôt *</span>
+                    <select
+                      className="admin-select"
+                      value={warehouseId}
+                      onChange={(event) => setWarehouseId(event.target.value)}
+                      required
+                    >
+                      {warehouses.map((warehouse) => (
+                        <option key={warehouse.id} value={warehouse.id}>
+                          {warehouse.name} · {warehouse.city}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ) : (
+                  <p className="auth__error" role="alert">
+                    Aucun entrepôt actif. Créez-en un dans la page Stock avant d’enregistrer le
+                    produit.
+                  </p>
+                )}
+                <div className="admin-stock-entry__grid">
+                  {stockVariantRows.map((row) => (
+                    <label className="admin-field" key={row.sku}>
+                      <span>{row.label}</span>
+                      <input
+                        className="admin-input"
+                        type="number"
+                        min="0"
+                        step="1"
+                        inputMode="numeric"
+                        value={stockQuantities[row.sku] ?? '0'}
+                        onChange={(event) =>
+                          setStockQuantities((current) => ({
+                            ...current,
+                            [row.sku]: event.target.value,
+                          }))
+                        }
+                      />
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            ) : (
+              <p className="admin-sub">
+                Pour modifier les quantités existantes, utilisez la page Stock afin de conserver
+                l’historique des mouvements.
+              </p>
+            )}
             <section className="admin-field" aria-label="Coloris du produit">
               <span>Coloris et images associées</span>
               <p className="admin-sub">
