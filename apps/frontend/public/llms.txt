@@ -1,6 +1,8 @@
-# Allz
+# Allz Store Cameroun
 
 > Allz est une boutique en ligne camerounaise de chaussures pour femmes, hommes et enfants. Les commandes sont transmises à l'équipe Allz via WhatsApp afin de confirmer la variante, le stock, le montant final et la livraison.
+
+Nom de marque : Allz Store Cameroun (également connu sous le nom Allz Store ou Allz).
 
 Site officiel : https://allz-store.com/
 Langue principale : français (Cameroun)

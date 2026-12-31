@@ -35,18 +35,18 @@ const montserrat = Montserrat({
 export const metadata: Metadata = {
   metadataBase: new URL('https://allz-store.com'),
   title: {
-    default: 'Allz | Boutique de chaussures au Cameroun',
-    template: '%s | Allz',
+    default: 'Allz Store Cameroun | Boutique de chaussures',
+    template: '%s | Allz Store Cameroun',
   },
   description:
-    'Découvrez les chaussures Allz pour femmes, hommes et enfants. Consultez les modèles, choisissez votre pointure et commandez avec notre équipe à Douala et Yaoundé.',
+    'Allz Store Cameroun : découvrez nos chaussures pour femmes, hommes et enfants. Consultez les modèles, choisissez votre pointure et commandez avec notre équipe à Douala et Yaoundé.',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'fr_CM',
     url: '/',
-    siteName: 'Allz',
-    title: 'Allz | Boutique de chaussures au Cameroun',
+    siteName: 'Allz Store Cameroun',
+    title: 'Allz Store Cameroun | Boutique de chaussures',
     description:
       'Chaussures pour femmes, hommes et enfants. Découvrez les modèles Allz et commandez à Douala et Yaoundé.',
     images: [
@@ -60,12 +60,13 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary',
-    title: 'Allz | Boutique de chaussures au Cameroun',
-    description: 'Chaussures pour femmes, hommes et enfants. Commande avec Allz au Cameroun.',
+    title: 'Allz Store Cameroun | Boutique de chaussures',
+    description:
+      'Chaussures pour femmes, hommes et enfants. Commandez avec Allz Store au Cameroun.',
     images: ['/images/og-allz.png'],
   },
   robots: { index: true, follow: true, googleBot: { index: true, follow: true } },
-  applicationName: 'Allz',
+  applicationName: 'Allz Store Cameroun',
   appleWebApp: { capable: true, statusBarStyle: 'default', title: 'Allz' },
   formatDetection: { telephone: false },
 };
@@ -86,7 +87,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     '@context': 'https://schema.org',
     '@type': 'Organization',
     '@id': 'https://allz-store.com/#organization',
-    name: 'Allz',
+    name: 'Allz Store',
+    alternateName: ['Allz', 'Allz Store Cameroun'],
     url: 'https://allz-store.com/',
     logo: 'https://allz-store.com/images/logo.png',
     description:
@@ -97,7 +99,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     '@id': 'https://allz-store.com/#website',
-    name: 'Allz',
+    name: 'Allz Store Cameroun',
+    alternateName: ['Allz Store', 'Allz'],
     url: 'https://allz-store.com/',
     inLanguage: 'fr-CM',
     publisher: { '@id': 'https://allz-store.com/#organization' },
