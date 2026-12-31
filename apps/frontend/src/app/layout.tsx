@@ -93,7 +93,18 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     logo: 'https://allz-store.com/images/logo.png',
     description:
       'Boutique en ligne de chaussures pour femmes, hommes et enfants au Cameroun, avec livraison à Douala et Yaoundé.',
-    areaServed: { '@type': 'Country', name: 'Cameroon' },
+    areaServed: [
+      {
+        '@type': 'City',
+        name: 'Douala',
+        containedInPlace: { '@type': 'Country', name: 'Cameroon' },
+      },
+      {
+        '@type': 'City',
+        name: 'Yaoundé',
+        containedInPlace: { '@type': 'Country', name: 'Cameroon' },
+      },
+    ],
   };
   const webSiteJsonLd = {
     '@context': 'https://schema.org',
