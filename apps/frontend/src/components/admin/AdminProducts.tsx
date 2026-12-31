@@ -633,7 +633,7 @@ export default function AdminProducts() {
   async function deleteProduct(product: Product) {
     if (
       !window.confirm(
-        `Supprimer définitivement « ${product.name} » ? Cette action est irréversible.`,
+        `Archiver « ${product.name} » ? Le produit sera retiré de la boutique. Son historique de commandes et de stock sera conservé.`,
       )
     )
       return;

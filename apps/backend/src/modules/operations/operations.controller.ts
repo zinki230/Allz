@@ -13,7 +13,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOkResponse, ApiQuery, ApiProperty, ApiTags } from '@nestjs/swagger';
 import {
   IsIn,
   IsInt,
@@ -52,6 +52,33 @@ class ZoneDto {
   @IsString() @MaxLength(120) name!: string;
   @IsString() @MaxLength(120) city!: string;
   @IsInt() @Min(0) fee!: number;
+}
+class ReportPeriodDto {
+  @IsIn(['day', 'week', 'month', 'quarter', 'semester', 'year'])
+  period!: 'day' | 'week' | 'month' | 'quarter' | 'semester' | 'year';
+}
+class ReportSeriesPointDto {
+  @ApiProperty() label!: string;
+  @ApiProperty() orders!: number;
+  @ApiProperty() revenue!: number;
+}
+class ReportStockDto {
+  @ApiProperty() onHand!: number;
+  @ApiProperty() reserved!: number;
+  @ApiProperty() available!: number;
+  @ApiProperty() lowStockVariants!: number;
+}
+class ReportSummaryDto {
+  @ApiProperty({ enum: ['day', 'week', 'month', 'quarter', 'semester', 'year'] }) period!: string;
+  @ApiProperty() from!: string;
+  @ApiProperty() to!: string;
+  @ApiProperty() orderCount!: number;
+  @ApiProperty() deliveredCount!: number;
+  @ApiProperty() revenue!: number;
+  @ApiProperty() unitsSold!: number;
+  @ApiProperty({ type: ReportStockDto }) stock!: ReportStockDto;
+  @ApiProperty({ type: [ReportSeriesPointDto] }) series!: ReportSeriesPointDto[];
+  @ApiProperty() generatedAt!: string;
 }
 class StatusDto {
   @IsIn([
@@ -411,6 +438,125 @@ export class OperationsController {
       }),
     ]);
     return { count: orders.length, byStatus: status, generatedAt: new Date().toISOString() };
+  }
+
+  @Get('admin/reports/summary')
+  @ApiQuery({ name: 'period', enum: ['day', 'week', 'month', 'quarter', 'semester', 'year'] })
+  @ApiOkResponse({ type: ReportSummaryDto })
+  @Roles('ADMIN', 'REPORTS_MANAGER')
+  @Permissions('reports:read')
+  async businessSummary(@Query() query: ReportPeriodDto) {
+    const now = new Date();
+    const start = new Date(now);
+    let bucketCount: number;
+    if (query.period === 'day') {
+      start.setUTCHours(0, 0, 0, 0);
+      bucketCount = 24;
+    } else if (query.period === 'week') {
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCDate(start.getUTCDate() - ((start.getUTCDay() + 6) % 7));
+      bucketCount = 7;
+    } else if (query.period === 'month') {
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCDate(1);
+      bucketCount = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0)).getUTCDate();
+    } else if (query.period === 'quarter') {
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCDate(1);
+      start.setUTCMonth(Math.floor(now.getUTCMonth() / 3) * 3);
+      bucketCount = Math.round(
+        (Date.UTC(now.getUTCFullYear(), start.getUTCMonth() + 3, 1) - start.getTime()) / 86_400_000,
+      );
+    } else if (query.period === 'semester') {
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCDate(1);
+      start.setUTCMonth(Math.floor(now.getUTCMonth() / 6) * 6);
+      bucketCount = Math.round(
+        (Date.UTC(now.getUTCFullYear(), start.getUTCMonth() + 6, 1) - start.getTime()) / 86_400_000,
+      );
+    } else {
+      start.setUTCHours(0, 0, 0, 0);
+      start.setUTCMonth(0, 1);
+      bucketCount = 12;
+    }
+    const [orders, stockRows] = await Promise.all([
+      this.db.order.findMany({
+        where: { createdAt: { gte: start, lte: now } },
+        select: {
+          createdAt: true,
+          status: true,
+          actualSaleAmount: true,
+          items: { select: { quantity: true } },
+        },
+      }),
+      this.db.inventoryStock.findMany({
+        select: {
+          variantId: true,
+          quantityOnHand: true,
+          quantityReserved: true,
+          reorderLevel: true,
+        },
+      }),
+    ]);
+    const series = Array.from({ length: bucketCount }, (_, index) => ({
+      label:
+        query.period === 'year'
+          ? new Date(Date.UTC(now.getUTCFullYear(), index, 1)).toLocaleDateString('fr-FR', {
+              month: 'short',
+              timeZone: 'UTC',
+            })
+          : query.period === 'day'
+            ? `${String(index).padStart(2, '0')}h`
+            : new Date(start.getTime() + index * 86_400_000).toLocaleDateString('fr-FR', {
+                day: '2-digit',
+                month: '2-digit',
+                timeZone: 'UTC',
+              }),
+      orders: 0,
+      revenue: 0,
+    }));
+    for (const order of orders) {
+      const index =
+        query.period === 'year'
+          ? order.createdAt.getUTCMonth()
+          : query.period === 'day'
+            ? order.createdAt.getUTCHours()
+            : Math.floor((order.createdAt.getTime() - start.getTime()) / 86_400_000);
+      const point = series[index];
+      if (!point) continue;
+      point.orders += 1;
+      if (order.status === 'DELIVERED' && order.actualSaleAmount) {
+        point.revenue += Number(order.actualSaleAmount);
+      }
+    }
+    const delivered = orders.filter((order) => order.status === 'DELIVERED');
+    const onHand = stockRows.reduce((sum, row) => sum + row.quantityOnHand, 0);
+    const reserved = stockRows.reduce((sum, row) => sum + row.quantityReserved, 0);
+    const lowStockVariants = new Set(
+      stockRows
+        .filter((row) => row.quantityOnHand - row.quantityReserved <= row.reorderLevel)
+        .map((row) => row.variantId),
+    ).size;
+    return {
+      period: query.period,
+      from: start.toISOString(),
+      to: now.toISOString(),
+      orderCount: orders.length,
+      deliveredCount: delivered.length,
+      revenue: delivered.reduce((sum, order) => sum + Number(order.actualSaleAmount ?? 0), 0),
+      unitsSold: delivered.reduce(
+        (sum, order) => sum + order.items.reduce((count, item) => count + item.quantity, 0),
+        0,
+      ),
+      stock: {
+        onHand,
+        reserved,
+        available: onHand - reserved,
+        lowStockVariants,
+      },
+      series,
+      generatedAt: now.toISOString(),
+    };
   }
 
   @Get('admin/notifications')

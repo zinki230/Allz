@@ -253,7 +253,9 @@ export async function getCatalog(): Promise<Catalog> {
         `${baseUrl.replace(/\/$/, '')}/products?limit=${limit}&offset=${offset}`,
         { cache: 'no-store' },
       );
-      if (!response.ok) return { ...catalog, products: [] };
+      if (!response.ok) {
+        throw new Error(`Catalogue indisponible (réponse API ${response.status}).`);
+      }
       const page = (await response.json()) as ProductRow[];
       for (const row of page) {
         if (seen.has(row.id)) throw new Error('Repeated catalog page');
@@ -345,8 +347,10 @@ export async function getCatalog(): Promise<Catalog> {
       productCategories: [...new Set(products.flatMap(({ categories }) => categories))],
       types: [...new Set(products.flatMap(({ types }) => types))],
     });
-  } catch {
-    return { ...catalog, products: [] };
+  } catch (cause) {
+    // Preserve Next.js dynamic-render signals so no-store pages are not
+    // mistaken for prerender failures during a production build.
+    throw cause;
   }
 }
 

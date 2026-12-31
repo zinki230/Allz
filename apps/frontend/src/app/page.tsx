@@ -24,11 +24,18 @@ function pick(text: LocalizedText, locale: 'fr' | 'en'): string {
 export default function HomePage() {
   const { locale, t, tv } = useLocale();
   const [catalog, setCatalog] = useState<Catalog | null>(null);
+  const [catalogUnavailable, setCatalogUnavailable] = useState(false);
   const home = useHomeContent();
   useEffect(() => {
     getCatalog()
-      .then(setCatalog)
-      .catch(() => setCatalog(null));
+      .then((value) => {
+        setCatalog(value);
+        setCatalogUnavailable(false);
+      })
+      .catch(() => {
+        setCatalog(null);
+        setCatalogUnavailable(true);
+      });
   }, []);
   const popular = (catalog?.products ?? []).filter((product) => product.popular).slice(0, 3);
   const popularProducts = popular.length ? popular : (catalog?.products ?? []).slice(0, 3);
@@ -249,6 +256,11 @@ export default function HomePage() {
             </Link>
           </div>
 
+          {catalogUnavailable ? (
+            <p className="catalog-unavailable" role="alert">
+              Le catalogue est temporairement indisponible. Recharge la page pour réessayer.
+            </p>
+          ) : null}
           <div className="grid-products">
             {popularProducts.map((product) => (
               <ProductCard

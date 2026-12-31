@@ -2,6 +2,13 @@
   "name": "@allz/api-contracts",
   "version": "0.1.0",
   "private": true,
+  "types": "./src/index.ts",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
   "scripts": {
     "generate": "openapi-typescript ../../apps/backend/src/generated/openapi.json -o src/generated/api.ts"
   },

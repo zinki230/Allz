@@ -120,7 +120,20 @@ export default function ProductDetail({
       setError('Cette pointure n’est pas disponible à la commande.');
       return;
     }
-    if (!cartLines.some((line) => line.variantId === variantId))
+    const alreadyInCart = cartLines.some((line) =>
+      line.variantId
+        ? line.variantId === variantId
+        : line.productId === product.id &&
+          line.size === chosen &&
+          line.color?.toLocaleLowerCase() === selectedColor?.toLocaleLowerCase(),
+    );
+    if (cartLines.length > 1) {
+      if (!alreadyInCart)
+        addToCart(product.id, chosen, quantity, variantId, selectedColor ?? undefined);
+      router.push('/panier');
+      return;
+    }
+    if (!alreadyInCart)
       addToCart(product.id, chosen, quantity, variantId, selectedColor ?? undefined);
     const params = new URLSearchParams({
       productId: product.id,

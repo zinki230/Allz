@@ -133,6 +133,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/products/videos': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['CatalogController_uploadProductVideo'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/categories': {
     parameters: {
       query?: never;
@@ -229,6 +245,22 @@ export interface paths {
     patch: operations['CatalogController_publishProduct'];
     trace?: never;
   };
+  '/api/v1/products/{id}/unpublish': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['CatalogController_unpublishProduct'];
+    trace?: never;
+  };
   '/api/v1/orders/mine': {
     parameters: {
       query?: never;
@@ -239,10 +271,26 @@ export interface paths {
     get: operations['OrdersController_listMine'];
     put?: never;
     post?: never;
-    delete?: never;
+    delete: operations['OrdersController_clearMine'];
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/v1/orders/mine/{id}/cancel': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['OrdersController_cancelMine'];
     trace?: never;
   };
   '/api/v1/orders/admin': {
@@ -430,6 +478,70 @@ export interface paths {
     };
     get?: never;
     put: operations['AboutController_saveAboutPage'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/content/brands': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['BrandsController_getBrands'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/content/brands': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['BrandsController_saveBrands'];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/content/collections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['BrandsController_getCollections'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/v1/admin/content/collections': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put: operations['BrandsController_saveCollections'];
     post?: never;
     delete?: never;
     options?: never;
@@ -661,6 +773,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/v1/admin/reports/summary': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['OperationsController_businessSummary'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/v1/admin/notifications': {
     parameters: {
       query?: never;
@@ -758,6 +886,9 @@ export interface components {
       name: string;
       brand?: string;
       description?: string;
+      /** @description English description; auto-translated when omitted. */
+      descriptionEn?: string;
+      videoUrl?: string;
       /** @description Whole XAF amount. */
       price: number;
       isFeatured?: boolean;
@@ -775,6 +906,9 @@ export interface components {
       name?: string;
       brand?: string;
       description?: string;
+      /** @description English description; auto-translated when omitted. */
+      descriptionEn?: string;
+      videoUrl?: string;
       /** @description Whole XAF amount. */
       price?: number;
       isFeatured?: boolean;
@@ -852,6 +986,9 @@ export interface components {
       intro: components['schemas']['LocalizedContentDto'];
       sections: components['schemas']['AboutSectionDto'][];
     };
+    BrandsDto: {
+      brands: string[];
+    };
     UserStatusDto: Record<string, never>;
     RoleDto: Record<string, never>;
     WarehouseDto: Record<string, never>;
@@ -861,6 +998,30 @@ export interface components {
     StatusDto: Record<string, never>;
     AffiliateDto: Record<string, never>;
     AttributionDto: Record<string, never>;
+    ReportStockDto: {
+      onHand: number;
+      reserved: number;
+      available: number;
+      lowStockVariants: number;
+    };
+    ReportSeriesPointDto: {
+      label: string;
+      orders: number;
+      revenue: number;
+    };
+    ReportSummaryDto: {
+      /** @enum {string} */
+      period: 'day' | 'week' | 'month' | 'quarter' | 'semester' | 'year';
+      from: string;
+      to: string;
+      orderCount: number;
+      deliveredCount: number;
+      revenue: number;
+      unitsSold: number;
+      stock: components['schemas']['ReportStockDto'];
+      series: components['schemas']['ReportSeriesPointDto'][];
+      generatedAt: string;
+    };
     NotificationDto: Record<string, never>;
   };
   responses: never;
@@ -1032,6 +1193,35 @@ export interface operations {
         content: {
           'application/json': {
             urls: string[];
+          };
+        };
+      };
+    };
+  };
+  CatalogController_uploadProductVideo: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'multipart/form-data': {
+          /** Format: binary */
+          file: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': {
+            /** Format: uri-reference */
+            url: string;
           };
         };
       };
@@ -1216,11 +1406,66 @@ export interface operations {
       };
     };
   };
+  CatalogController_unpublishProduct: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   OrdersController_listMine: {
     parameters: {
       query?: never;
       header?: never;
       path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OrdersController_clearMine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  OrdersController_cancelMine: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -1504,6 +1749,82 @@ export interface operations {
     requestBody: {
       content: {
         'application/json': components['schemas']['AboutPageDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BrandsController_getBrands: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BrandsController_saveBrands: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BrandsDto'];
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BrandsController_getCollections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  BrandsController_saveCollections: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['BrandsDto'];
       };
     };
     responses: {
@@ -1799,6 +2120,27 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  OperationsController_businessSummary: {
+    parameters: {
+      query: {
+        period: 'day' | 'week' | 'month' | 'quarter' | 'semester' | 'year';
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReportSummaryDto'];
+        };
       };
     };
   };

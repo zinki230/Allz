@@ -8415,3 +8415,161 @@ html {
     gap: 0;
   }
 }
+.catalog-unavailable {
+  margin: 1rem 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid #e8a83e;
+  border-radius: 0.75rem;
+  background: #fff8e8;
+  color: #543b0b;
+}
+
+.app-error {
+  display: grid;
+  min-height: 65vh;
+  place-items: center;
+  padding: 2rem;
+}
+
+.app-error__panel {
+  width: min(100%, 34rem);
+  padding: 2rem;
+  border: 1px solid #e8e3db;
+  border-radius: 1.25rem;
+  background: #fff;
+  box-shadow: 0 1rem 3rem rgb(34 27 17 / 8%);
+}
+
+.app-error__eyebrow {
+  margin: 0 0 0.5rem;
+  color: #ed7203;
+  font-weight: 700;
+}
+
+.admin-report__heading,
+.admin-report__charts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  align-items: end;
+}
+
+.admin-report__heading {
+  grid-template-columns: 1fr auto;
+  margin-bottom: 1rem;
+}
+
+.admin-report__filter {
+  display: grid;
+  gap: 0.4rem;
+  color: #555;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.admin-report__filter select {
+  min-width: 10rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #ddd7ce;
+  border-radius: 0.65rem;
+  background: #fff;
+  color: #222;
+}
+
+.admin-report__range,
+.admin-report__detail,
+.admin-report-chart__scale {
+  color: #777;
+  font-size: 0.82rem;
+}
+
+.admin-report__metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 1rem 0;
+}
+
+.admin-report__detail {
+  margin: 0.4rem 0 0;
+}
+
+.admin-report__charts {
+  align-items: stretch;
+}
+
+.admin-report__chart-card,
+.admin-report__stock {
+  padding: 1rem;
+}
+
+.admin-report__chart-card h2,
+.admin-report__stock h2 {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+}
+
+.admin-report-chart__bars {
+  display: flex;
+  height: 12rem;
+  align-items: end;
+  gap: 0.2rem;
+  border-bottom: 1px solid #e8e3db;
+}
+
+.admin-report-chart__item {
+  display: flex;
+  min-width: 0;
+  height: 100%;
+  flex: 1;
+  flex-direction: column;
+  justify-content: end;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.admin-report-chart__bar {
+  width: min(70%, 1.4rem);
+  min-height: 2px;
+  border-radius: 0.35rem 0.35rem 0 0;
+  background: #ef7900;
+}
+
+.admin-report-chart__bar.is-revenue {
+  background: #314d8f;
+}
+
+.admin-report-chart__item small {
+  height: 1rem;
+  color: #777;
+  font-size: 0.65rem;
+  white-space: nowrap;
+}
+
+.admin-report-chart__scale {
+  margin: 0.7rem 0 0;
+}
+
+.admin-report__stock {
+  margin-top: 1rem;
+}
+
+@media (max-width: 760px) {
+  .admin-report__metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-report__charts {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-report__heading {
+    grid-template-columns: 1fr;
+  }
+
+  .admin-report__filter select {
+    width: 100%;
+  }
+}
