@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAccessToken } from '@/lib/session';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
@@ -390,7 +391,7 @@ export default function AdminStock() {
         {!showGlobal ? null : loading && !overview ? (
           <p>Chargement…</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -445,7 +446,7 @@ export default function AdminStock() {
                 ) : null}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
 
@@ -714,7 +715,7 @@ export default function AdminStock() {
         {movements.length === 0 ? (
           <p className="admin-empty">Aucun mouvement enregistré.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -758,7 +759,7 @@ export default function AdminStock() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
     </div>

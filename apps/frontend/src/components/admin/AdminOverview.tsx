@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { formatCfa } from '@/lib/catalog';
 import { getAccessToken } from '@/lib/session';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 type Order = {
   id: string;
@@ -92,7 +93,7 @@ export default function AdminOverview() {
         ) : orders.length === 0 ? (
           <p className="admin-empty">Aucune commande WhatsApp enregistrée.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -131,7 +132,7 @@ export default function AdminOverview() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
     </>

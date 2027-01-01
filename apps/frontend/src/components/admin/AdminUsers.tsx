@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAccessToken } from '@/lib/session';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 type AdminUser = {
   id: string;
@@ -82,7 +83,7 @@ export default function AdminUsers() {
         ) : users.length === 0 ? (
           <p className="admin-empty">Aucun compte dans l’API.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -116,7 +117,7 @@ export default function AdminUsers() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
     </>

@@ -3331,6 +3331,10 @@ input {
     width: 100%;
     margin-inline: 0;
     gap: 26px;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+    overflow-x: visible;
   }
 
   .shop-bar {
@@ -4649,11 +4653,10 @@ html {
 
   .home-categories-mobile__row {
     display: flex;
+    flex-wrap: wrap;
     gap: 14px;
-    overflow-x: auto;
+    overflow-x: visible;
     padding-block: 2px 8px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
   }
 
   .home-categories-mobile__row::-webkit-scrollbar {
@@ -6136,6 +6139,13 @@ html {
   overflow-x: auto;
 }
 
+.admin-table-scroll__controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 10px;
+}
+
 .admin-table {
   width: 100%;
   border-collapse: collapse;
@@ -6923,12 +6933,13 @@ html {
 
   .admin__side {
     flex-direction: row;
+    flex-wrap: wrap;
     align-items: center;
     gap: 14px;
     width: 100%;
     padding: 12px 14px;
     border-radius: 20px;
-    overflow-x: auto;
+    overflow-x: visible;
   }
 
   .admin__brand {
@@ -6949,6 +6960,8 @@ html {
 
   .admin__nav {
     display: flex;
+    flex-wrap: wrap;
+    flex: 1 1 100%;
     gap: 6px;
   }
 

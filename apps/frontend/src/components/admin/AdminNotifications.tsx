@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { getAccessToken } from '@/lib/session';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 type NotificationRow = {
   id: string;
@@ -137,7 +138,7 @@ export default function AdminNotifications() {
         {rows.length === 0 ? (
           <p className="admin-empty">Aucune notification enregistrée.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -165,7 +166,7 @@ export default function AdminNotifications() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
     </>

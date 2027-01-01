@@ -11,6 +11,7 @@ import {
   useAdminState,
   type StaffRole,
 } from '@/lib/admin-store';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 /**
  * Comptes à privilèges (démonstration locale).
@@ -141,7 +142,7 @@ export default function AdminTeam() {
         <header className="admin-card__head">
           <h2>Comptes existants</h2>
         </header>
-        <div className="admin-table-wrap">
+        <AdminTableScroll>
           <table className="admin-table">
             <thead>
               <tr>
@@ -189,7 +190,7 @@ export default function AdminTeam() {
               })}
             </tbody>
           </table>
-        </div>
+        </AdminTableScroll>
       </section>
 
       {status ? (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { formatCfa } from '@/lib/catalog';
 import { getAccessToken } from '@/lib/session';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 type Order = {
   id: string;
@@ -173,7 +174,7 @@ export default function AdminOrders() {
         ) : visible.length === 0 ? (
           <p className="admin-empty">Aucune commande dans l’API.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -277,7 +278,7 @@ export default function AdminOrders() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
     </>

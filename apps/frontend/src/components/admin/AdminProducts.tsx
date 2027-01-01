@@ -7,6 +7,7 @@ import { getAccessToken } from '@/lib/session';
 import { useManagedBrands } from '@/lib/brands';
 import { useLocale } from '@/components/LocaleProvider';
 import { TIER_LABELS } from '@/lib/catalog';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 type Product = {
   id: string;
@@ -940,7 +941,7 @@ export default function AdminProducts() {
               : 'Aucun produit enregistré dans la base de données.'}
           </p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -1074,7 +1075,7 @@ export default function AdminProducts() {
                 })}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
       {selectedProduct ? (

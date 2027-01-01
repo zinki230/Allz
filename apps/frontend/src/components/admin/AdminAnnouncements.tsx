@@ -8,6 +8,7 @@ import {
   useAnnouncements,
   type AnnouncementTone,
 } from '@/lib/announcements';
+import AdminTableScroll from '@/components/admin/AdminTableScroll';
 
 export default function AdminAnnouncements() {
   const list = useAnnouncements();
@@ -103,7 +104,7 @@ export default function AdminAnnouncements() {
         {list.length === 0 ? (
           <p className="admin-empty">Aucune annonce pour le moment.</p>
         ) : (
-          <div className="admin-table-wrap">
+          <AdminTableScroll>
             <table className="admin-table">
               <thead>
                 <tr>
@@ -150,7 +151,7 @@ export default function AdminAnnouncements() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </AdminTableScroll>
         )}
       </section>
     </>
