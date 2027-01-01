@@ -68,7 +68,10 @@ export default function MyOrders() {
   async function clearHistory() {
     const token = getAccessToken();
     if (!API || !token) return;
-    if (!window.confirm('Vider tout votre historique de commandes ? Cette action est définitive.')) return;
+    if (!window.confirm('Vider tout votre historique de commandes ? Vos commandes, leurs lignes et réservations seront supprimées.'))
+      return;
+    if (!window.confirm('Dernière confirmation : cette suppression est irréversible. Continuer ?'))
+      return;
     setClearing(true);
     setError('');
     try {
