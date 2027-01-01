@@ -624,19 +624,27 @@ export class CatalogController {
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
   async deleteProduct(@Param('id') id: string) {
-    const product = await this.prisma.product.findUnique({
-      where: { id },
-      select: { id: true, status: true },
+    return this.prisma.$transaction(async (tx) => {
+      const product = await tx.product.findUnique({
+        where: { id },
+        select: {
+          id: true,
+          variants: { select: { id: true } },
+        },
+      });
+      if (!product) throw new NotFoundException('Product not found');
+      const variantIds = product.variants.map(({ id: variantId }) => variantId);
+      await tx.cartItem.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.inventoryReservation.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.stockMovement.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.inventoryStock.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.orderItem.deleteMany({ where: { variantId: { in: variantIds } } });
+      await tx.productImage.deleteMany({ where: { productId: id } });
+      await tx.productCategory.deleteMany({ where: { productId: id } });
+      await tx.productVariant.deleteMany({ where: { productId: id } });
+      await tx.product.delete({ where: { id } });
+      return { id, deleted: true, archived: false };
     });
-    if (!product) throw new NotFoundException('Product not found');
-    if (product.status === 'ARCHIVED') return { id, deleted: false, archived: true };
-
-    await this.prisma.product.update({
-      where: { id },
-      data: { status: 'ARCHIVED', isFeatured: false },
-      select: { id: true },
-    });
-    return { id, deleted: false, archived: true };
   }
 
   @Patch('products/:id/publish')

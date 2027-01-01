@@ -1103,7 +1103,7 @@ export class OperationsController {
         where: { id: douala.id },
         data: {
           code: 'DOUALA',
-          ...(douala.name === 'Allz' ? { name: 'Entrepôt Douala' } : {}),
+          name: 'Entrepôt Douala',
           ...(!douala.city ? { city: 'Douala' } : {}),
         },
       });
