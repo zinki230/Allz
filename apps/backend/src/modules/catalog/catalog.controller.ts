@@ -619,6 +619,36 @@ export class CatalogController {
     });
   }
 
+  @Delete('admin/products')
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN')
+  @Permissions('catalog:write')
+  async clearProducts() {
+    return this.prisma.$transaction(async (tx) => {
+      const cartItems = await tx.cartItem.deleteMany({});
+      const reservations = await tx.inventoryReservation.deleteMany({});
+      const stockMovements = await tx.stockMovement.deleteMany({});
+      const stocks = await tx.inventoryStock.deleteMany({});
+      const orderItems = await tx.orderItem.deleteMany({});
+      const images = await tx.productImage.deleteMany({});
+      const categories = await tx.productCategory.deleteMany({});
+      const variants = await tx.productVariant.deleteMany({});
+      const products = await tx.product.deleteMany({});
+      return {
+        deleted: true,
+        products: products.count,
+        variants: variants.count,
+        images: images.count,
+        stocks: stocks.count,
+        stockMovements: stockMovements.count,
+        reservations: reservations.count,
+        cartItems: cartItems.count,
+        orderItems: orderItems.count,
+        categories: categories.count,
+      };
+    });
+  }
+
   @Delete('products/:id')
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'PRODUCT_MANAGER')

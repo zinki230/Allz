@@ -165,6 +165,8 @@ export default function AdminProducts() {
   const [editing, setEditing] = useState<Product | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [creating, setCreating] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [notice, setNotice] = useState('');
   const [generalUploads, setGeneralUploads] = useState<PendingImage[]>([]);
   const [keepCurrentImages, setKeepCurrentImages] = useState(true);
   const [removedExisting, setRemovedExisting] = useState<string[]>([]);
@@ -665,6 +667,44 @@ export default function AdminProducts() {
       );
   }
 
+  async function clearAllProducts() {
+    if (products.length === 0) return;
+    if (
+      !window.confirm(
+        `Vider complètement la base des articles ?\n\nLes ${products.length} produits, leurs variantes, images, stocks et mouvements seront supprimés définitivement.`,
+      )
+    )
+      return;
+    if (
+      !window.confirm(
+        'Dernière confirmation : cette suppression est irréversible. Les lignes de commande liées à ces articles seront aussi effacées. Continuer ?',
+      )
+    )
+      return;
+    const token = getAccessToken();
+    if (!API || !token) return setError('Reconnectez-vous pour vider les articles.');
+    setClearing(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch(`${API}/admin/products`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok)
+        throw new Error(await responseError(response, 'Suppression complète impossible.'));
+      const result = (await response.json()) as { products?: number };
+      setSelectedProduct(null);
+      setEditing(null);
+      await load();
+      setNotice(`Base vidée : ${result.products ?? 0} produit(s) supprimé(s).`);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Erreur API');
+    } finally {
+      setClearing(false);
+    }
+  }
+
   async function deleteProduct(product: Product) {
     if (
       !window.confirm(
@@ -789,6 +829,21 @@ export default function AdminProducts() {
       >
         Ajouter un produit
       </button>
+      {user?.roles?.includes('ADMIN') ? (
+        <button
+          className="admin-btn admin-btn--danger admin-btn--sm admin-products__clear"
+          type="button"
+          disabled={clearing || loading || products.length === 0}
+          onClick={() => void clearAllProducts()}
+        >
+          {clearing ? 'Suppression en cours…' : 'Vider la base des articles'}
+        </button>
+      ) : null}
+      {notice ? (
+        <p className="admin-settings__saved" role="status">
+          {notice}
+        </p>
+      ) : null}
       {error ? (
         <p className="auth__error" role="alert">
           {error}
