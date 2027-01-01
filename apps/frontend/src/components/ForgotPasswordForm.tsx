@@ -11,21 +11,52 @@ import { useLocale } from '@/components/LocaleProvider';
  * Le backend expose `POST /api/auth/forgot-password` (réponse 202, même
  * message pour un e-mail inconnu) — voir docs/frontend/backoffice.md.
  */
+const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+
 export default function ForgotPasswordForm() {
   const { t } = useLocale();
   const [sent, setSent] = useState(false);
-  const [error, setError] = useState(false);
+  const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const email = String(data.get('email') ?? '').trim();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) {
-      setError(true);
+      setError(t('auth.errorInvalidEmail'));
       return;
     }
-    setError(false);
-    setSent(true);
+    if (!API) {
+      setError('Service indisponible. Réessayez plus tard.');
+      return;
+    }
+    setPending(true);
+    setError('');
+    try {
+      const response = await fetch(`${API}/auth/forgot-password`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      if (!response.ok) {
+        let message = 'Aucun compte n’est associé à cette adresse e-mail.';
+        try {
+          const body = (await response.json()) as { message?: string | string[] };
+          message = Array.isArray(body.message)
+            ? body.message.join(', ')
+            : (body.message ?? message);
+        } catch {
+          // Réponse vide.
+        }
+        throw new Error(message);
+      }
+      setSent(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Envoi impossible. Réessayez.');
+    } finally {
+      setPending(false);
+    }
   }
 
   return (
@@ -70,12 +101,12 @@ export default function ForgotPasswordForm() {
 
                 {error ? (
                   <p className="auth__error" role="alert">
-                    {t('auth.errorInvalidEmail')}
+                    {error}
                   </p>
                 ) : null}
 
-                <button className="contact__btn" type="submit">
-                  {t('forgot.send')}
+                <button className="contact__btn" type="submit" disabled={pending}>
+                  {pending ? 'Envoi…' : t('forgot.send')}
                 </button>
               </form>
             )}

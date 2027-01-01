@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -12,6 +12,18 @@ import { CAMEROON_CITIES } from '@/lib/cities';
 import { formatCfa, type Catalog } from '@/lib/catalog';
 import WhatsAppMark from '@/components/WhatsAppMark';
 
+type SavedCheckout = {
+  name?: string;
+  email?: string;
+  phone?: string;
+  city?: string;
+  neighborhood?: string;
+};
+
+function checkoutStorageKey(userId?: string) {
+  return `allz_checkout_v1:${userId || 'guest'}`;
+}
+
 export default function Checkout({
   catalog,
   initialOrder,
@@ -20,7 +32,7 @@ export default function Checkout({
   initialOrder?: { productId: string; variantId: string; size: number; quantity: number };
 }) {
   const { t, tv } = useLocale();
-  const { user } = useAuth();
+  const { user, isReady } = useAuth();
   const lines = useCart();
   const activeLines = initialOrder ? [initialOrder] : lines;
   const items = activeLines
@@ -39,6 +51,76 @@ export default function Checkout({
   const [pending, setPending] = useState(false);
   const [whatsAppUrl, setWhatsAppUrl] = useState('');
   const subtotal = items.reduce((sum, item) => sum + item.product.priceCfa * item.quantity, 0);
+
+  useEffect(() => {
+    if (!user) return;
+    setEmail((current) => current || user.email);
+    setName((current) => current || user.name);
+  }, [user]);
+
+  useEffect(() => {
+    if (!isReady) return;
+    let cancelled = false;
+    const applySaved = (saved: SavedCheckout) => {
+      if (cancelled) return;
+      if (saved.name?.trim()) setName(saved.name.trim());
+      if (saved.email?.trim()) setEmail(saved.email.trim());
+      if (saved.phone?.trim()) setPhone(saved.phone.trim());
+      if (
+        saved.city?.trim() &&
+        (CAMEROON_CITIES as readonly string[]).includes(saved.city.trim())
+      )
+        setCity(saved.city.trim());
+      if (saved.neighborhood?.trim()) setNeighborhood(saved.neighborhood.trim());
+    };
+    const storageKey = checkoutStorageKey(user?.id);
+    try {
+      const raw = window.localStorage.getItem(storageKey);
+      if (raw) applySaved(JSON.parse(raw) as SavedCheckout);
+    } catch {
+      // Stockage local indisponible.
+    }
+    async function loadLastOrder() {
+      const token = getAccessToken();
+      const baseUrl = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
+      if (!token || !baseUrl || cancelled) return;
+      try {
+        const response = await fetch(`${baseUrl}/orders/mine`, {
+          headers: { authorization: `Bearer ${token}` },
+          cache: 'no-store',
+        });
+        if (!response.ok) return;
+        const orders = (await response.json()) as Array<{
+          guestName?: string | null;
+          guestPhone?: string | null;
+          guestEmail?: string | null;
+          shippingAddress?: { city?: string; neighborhood?: string } | null;
+        }>;
+        const last = orders.find(
+          (order) =>
+            order.shippingAddress &&
+            typeof order.shippingAddress === 'object' &&
+            (order.guestPhone || order.guestName),
+        );
+        if (!last || cancelled) return;
+        applySaved({
+          ...(last.guestName ? { name: last.guestName } : {}),
+          ...(last.guestEmail || user?.email ? { email: last.guestEmail ?? user?.email ?? '' } : {}),
+          ...(last.guestPhone ? { phone: last.guestPhone } : {}),
+          ...(last.shippingAddress?.city ? { city: last.shippingAddress.city } : {}),
+          ...(last.shippingAddress?.neighborhood
+            ? { neighborhood: last.shippingAddress.neighborhood }
+            : {}),
+        });
+      } catch {
+        // Le préremplissage local reste disponible.
+      }
+    }
+    void loadLastOrder();
+    return () => {
+      cancelled = true;
+    };
+  }, [isReady, user?.id, user?.email]);
 
   function resolveVariantId(item: (typeof items)[number]): string | undefined {
     const explicit = item.variantId?.trim();
@@ -148,6 +230,20 @@ export default function Checkout({
           'La commande est enregistrée, mais le numéro WhatsApp du magasin manque de configuration.',
         );
       if (!isDirectOrder) await clearCart();
+      try {
+        window.localStorage.setItem(
+          checkoutStorageKey(user?.id),
+          JSON.stringify({
+            name: name.trim(),
+            email: email.trim(),
+            phone: phone.trim(),
+            city,
+            neighborhood: neighborhood.trim(),
+          }),
+        );
+      } catch {
+        // Le stockage local est facultatif.
+      }
       setWhatsAppUrl(result.whatsAppUrl);
       // Navigate in the current tab so browsers do not block WhatsApp after the API request.
       window.location.assign(result.whatsAppUrl);
@@ -204,7 +300,7 @@ export default function Checkout({
                   required
                 />
                 <label className="checkout__label" htmlFor="order-email">
-                  E-mail (facultatif)
+                  E-mail
                 </label>
                 <input
                   id="order-email"

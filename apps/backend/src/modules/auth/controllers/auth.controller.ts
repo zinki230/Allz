@@ -12,6 +12,12 @@ import { RegisterDto } from '../dto/register.dto';
 import { RefreshDto } from '../dto/refresh.dto';
 // eslint-disable-next-line @typescript-eslint/consistent-type-imports
 import { GoogleLoginDto } from '../dto/google-login.dto';
+// Runtime DTO metadata is required by Nest's ValidationPipe.
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import { ForgotPasswordDto } from '../dto/forgot-password.dto';
+// Runtime DTO metadata is required by Nest's ValidationPipe.
+// eslint-disable-next-line @typescript-eslint/consistent-type-imports
+import { ResetPasswordDto } from '../dto/reset-password.dto';
 import { AccessTokenGuard } from '../guards/access-token.guard';
 
 @ApiTags('auth')
@@ -21,6 +27,16 @@ export class AuthController {
 
   @Post('register') register(@Body() body: RegisterDto) {
     return this.auth.register(body);
+  }
+
+  @Post('forgot-password')
+  forgotPassword(@Body() body: ForgotPasswordDto) {
+    return this.auth.forgotPassword(body);
+  }
+
+  @Post('reset-password')
+  resetPassword(@Body() body: ResetPasswordDto) {
+    return this.auth.resetPassword(body);
   }
 
   @ApiBearerAuth()

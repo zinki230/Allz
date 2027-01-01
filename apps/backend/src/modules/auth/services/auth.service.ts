@@ -1,12 +1,22 @@
 import { randomBytes, scrypt as scryptCallback, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
-import { ConflictException, Inject, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Inject,
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { OAuth2Client } from 'google-auth-library';
 import { PrismaService } from '../../../database/prisma.service';
 import type { LoginDto } from '../dto/login.dto';
 import type { RegisterDto } from '../dto/register.dto';
+import type { ForgotPasswordDto } from '../dto/forgot-password.dto';
+import type { ResetPasswordDto } from '../dto/reset-password.dto';
+import { NotificationsService } from '../../notifications/notifications.service';
 
 const scrypt = promisify(scryptCallback);
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex');
@@ -18,6 +28,7 @@ export class AuthService {
     @Inject(PrismaService) private readonly prisma: PrismaService,
     @Inject(JwtService) private readonly jwt: JwtService,
     @Inject(ConfigService) private readonly config: ConfigService,
+    @Inject(NotificationsService) private readonly notifications: NotificationsService,
   ) {}
 
   async register(input: RegisterDto) {
@@ -337,6 +348,82 @@ export class AuthService {
       expiresIn: this.config.get('JWT_ACCESS_TTL', '15m'),
       user: { id: user.id, email: user.email, fullName: user.fullName, roles },
     };
+  }
+
+  async forgotPassword(input: ForgotPasswordDto) {
+    const email = input.email.trim().toLowerCase();
+    const user = await this.prisma.user.findUnique({
+      where: { email },
+      select: { id: true, email: true, fullName: true, status: true },
+    });
+    if (!user || user.status !== 'ACTIVE')
+      throw new NotFoundException('Aucun compte n’est associé à cette adresse e-mail.');
+    const token = randomBytes(32).toString('hex');
+    await this.prisma.passwordResetToken.create({
+      data: {
+        userId: user.id,
+        tokenHash: hashToken(token),
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+    const frontendUrl = (
+      this.config.get<string>('FRONTEND_URL') ??
+      this.config.get<string>('APP_URL') ??
+      'https://allz-store.com'
+    ).replace(/\/$/, '');
+    const resetUrl = `${frontendUrl}/reinitialiser-mot-de-passe?token=${token}`;
+    const text = [
+      `Bonjour ${user.fullName},`,
+      '',
+      'Vous avez demandé à réinitialiser votre mot de passe Allz.',
+      `Ouvrez ce lien pour choisir un nouveau mot de passe : ${resetUrl}`,
+      'Ce lien expire dans 1 heure.',
+      '',
+      'Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.',
+    ].join('\n');
+    await this.notifications.enqueue({
+      userId: user.id,
+      channel: 'EMAIL',
+      template: 'password-reset',
+      payload: {
+        to: user.email,
+        subject: 'Réinitialisation de votre mot de passe Allz',
+        text,
+        html: `<p>Bonjour ${user.fullName},</p><p>Vous avez demandé à réinitialiser votre mot de passe Allz.</p><p><a href="${resetUrl}">Choisir un nouveau mot de passe</a></p><p>Ce lien expire dans 1 heure. Si vous n’êtes pas à l’origine de cette demande, ignorez cet e-mail.</p>`,
+      },
+    });
+    return { sent: true, message: 'Un lien de réinitialisation a été envoyé à cette adresse e-mail.' };
+  }
+
+  async resetPassword(input: ResetPasswordDto) {
+    const record = await this.prisma.passwordResetToken.findUnique({
+      where: { tokenHash: hashToken(input.token.trim()) },
+      include: { user: { select: { id: true, status: true } } },
+    });
+    if (
+      !record ||
+      record.usedAt ||
+      record.expiresAt <= new Date() ||
+      record.user.status !== 'ACTIVE'
+    ) {
+      throw new BadRequestException('Lien de réinitialisation invalide ou expiré.');
+    }
+    const passwordHash = await this.hashPassword(input.password);
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: record.userId },
+        data: { passwordHash },
+      }),
+      this.prisma.passwordResetToken.updateMany({
+        where: { userId: record.userId, usedAt: null },
+        data: { usedAt: new Date() },
+      }),
+      this.prisma.userSession.updateMany({
+        where: { userId: record.userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+    return { reset: true };
   }
 
   private async hashPassword(password: string) {
