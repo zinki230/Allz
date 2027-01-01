@@ -167,6 +167,7 @@ export default function AdminProducts() {
   const [creating, setCreating] = useState(false);
   const [generalUploads, setGeneralUploads] = useState<PendingImage[]>([]);
   const [keepCurrentImages, setKeepCurrentImages] = useState(true);
+  const [removedExisting, setRemovedExisting] = useState<string[]>([]);
   const [colorDrafts, setColorDrafts] = useState<ColorDraft[]>([]);
   const managedBrands = useManagedBrands();
   const { tv } = useLocale();
@@ -189,6 +190,11 @@ export default function AdminProducts() {
   ]
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b, 'fr'));
+  const imageKey = (image: { url: string; colorName: string | null }) =>
+    `${image.colorName ?? ''}|${image.url}`;
+  const existingImages = keepCurrentImages
+    ? (editing?.images ?? []).filter((image) => !removedExisting.includes(imageKey(image)))
+    : [];
 
   async function addCategory() {
     const name = newCategoryName.trim();
@@ -339,7 +345,7 @@ export default function AdminProducts() {
         colorName?: string;
         colorHex?: string;
       }> = [];
-      const retainedImageCount = keepCurrentImages ? (editing?.images.length ?? 0) : 0;
+      const retainedImageCount = existingImages.length;
       const selectedImageCount =
         generalUploads.length + colorDrafts.reduce((sum, group) => sum + group.uploads.length, 0);
       if (retainedImageCount + selectedImageCount > 8) {
@@ -367,7 +373,7 @@ export default function AdminProducts() {
         if (group.uploads.some((item) => !item.url))
           throw new Error(`Une image du coloris ${group.name} n’a pas pu être téléversée.`);
         const hasSavedImages = Boolean(
-          editing?.images.some((image) => image.colorName === group.name.trim()),
+          existingImages.some((image) => image.colorName === group.name.trim()),
         );
         if (!group.uploads.length && (!editing || !hasSavedImages))
           throw new Error(`Ajoutez au moins une image pour le coloris ${group.name}.`);
@@ -408,8 +414,6 @@ export default function AdminProducts() {
               },
             ],
       );
-      if (!editing && !warehouseId)
-        throw new Error('Créez ou sélectionnez un entrepôt avant d’enregistrer le stock.');
       const variantsWithStock = variants.map((variant) => {
         const quantity = Number(stockQuantities[variant.sku] ?? 0);
         if (!Number.isInteger(quantity) || quantity < 0)
@@ -428,7 +432,7 @@ export default function AdminProducts() {
           slug,
           price: Number(draft.price),
           tier: draft.tier,
-          ...(!editing ? { warehouseId } : {}),
+          ...(!editing && warehouseId ? { warehouseId } : {}),
           description: draft.description.trim(),
           descriptionEn: draft.descriptionEn.trim(),
           ...(draft.videoUrl.trim()
@@ -442,10 +446,10 @@ export default function AdminProducts() {
               ? { categoryIds: draft.categoryIds }
               : {}),
           ...(shouldReplaceVariants ? { variants: variantsWithStock } : {}),
-          ...(uploadedImages.length || (editing && !keepCurrentImages)
+          ...(uploadedImages.length || (editing && (!keepCurrentImages || removedExisting.length))
             ? {
                 images: [
-                  ...(keepCurrentImages ? (editing?.images ?? []) : []),
+                  ...existingImages,
                   ...uploadedImages.map((image) => ({
                     ...image,
                     altText: draft.name.trim(),
@@ -482,6 +486,7 @@ export default function AdminProducts() {
       setNewCategoryName('');
       setGeneralUploads([]);
       setKeepCurrentImages(true);
+      setRemovedExisting([]);
       setColorDrafts([]);
       setStockQuantities({});
       await load();
@@ -571,6 +576,7 @@ export default function AdminProducts() {
     });
     setGeneralUploads([]);
     setKeepCurrentImages(true);
+    setRemovedExisting([]);
     const existingColors = new Map<string, { name: string; hex: string }>();
     for (const image of product.images) {
       if (image.colorName) {
@@ -777,6 +783,7 @@ export default function AdminProducts() {
           setGeneralUploads([]);
           setColorDrafts([]);
           setKeepCurrentImages(false);
+          setRemovedExisting([]);
           setShowCreate(true);
         }}
       >
@@ -1290,12 +1297,11 @@ export default function AdminProducts() {
                 </p>
                 {warehouses.length ? (
                   <label className="admin-field">
-                    <span>Entrepôt *</span>
+                    <span>Entrepôt (facultatif)</span>
                     <select
                       className="admin-select"
                       value={warehouseId}
                       onChange={(event) => setWarehouseId(event.target.value)}
-                      required
                     >
                       {warehouses.map((warehouse) => (
                         <option key={warehouse.id} value={warehouse.id}>
@@ -1305,9 +1311,9 @@ export default function AdminProducts() {
                     </select>
                   </label>
                 ) : (
-                  <p className="auth__error" role="alert">
-                    Aucun entrepôt actif. Créez-en un dans la page Stock avant d’enregistrer le
-                    produit.
+                  <p className="admin-sub">
+                    Aucun entrepôt actif. Le produit sera enregistré sans stock initial ; vous
+                    pourrez ajouter le stock plus tard dans la page Stock.
                   </p>
                 )}
                 <div className="admin-stock-entry__grid">
@@ -1434,18 +1440,32 @@ export default function AdminProducts() {
                     />
                   </label>
                   <div className="admin-color-group__previews">
-                    {(keepCurrentImages
-                      ? (editing?.images ?? []).filter((image) => image.colorName === group.name)
-                      : []
-                    ).map((image, index) => (
-                      <img
-                        key={`${image.url}-${index}`}
-                        src={productImageSource(image.url)}
-                        alt={image.altText ?? group.name}
-                        width={80}
-                        height={80}
-                      />
-                    ))}
+                    {existingImages
+                      .filter((image) => image.colorName === group.name)
+                      .map((image, index) => (
+                        <div className="admin-upload" key={`${image.url}-${index}`}>
+                          <img
+                            src={productImageSource(image.url)}
+                            alt={image.altText ?? group.name}
+                            width={80}
+                            height={80}
+                          />
+                          <button
+                            className="admin-upload__remove"
+                            type="button"
+                            aria-label="Retirer cette image existante"
+                            title="Remplacer ou retirer cette image"
+                            onClick={() =>
+                              setRemovedExisting((current) => [
+                                ...current,
+                                imageKey(image),
+                              ])
+                            }
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
                     {group.uploads.map((item, index) => (
                       <div className="admin-upload" key={item.id}>
                         <img
@@ -1556,16 +1576,30 @@ export default function AdminProducts() {
               </label>
             ) : null}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {(keepCurrentImages ? (editing?.images ?? []) : []).map((image, index) => (
-                <img
-                  key={`${image.url}-${index}`}
-                  src={image.url}
-                  alt={image.altText ?? `Image actuelle ${index + 1}`}
-                  width={96}
-                  height={96}
-                  style={{ objectFit: 'cover', borderRadius: 12 }}
-                />
-              ))}
+              {existingImages
+                .filter((image) => !image.colorName)
+                .map((image, index) => (
+                  <div className="admin-upload" key={`${image.url}-${index}`}>
+                    <img
+                      src={productImageSource(image.url)}
+                      alt={image.altText ?? `Image actuelle ${index + 1}`}
+                      width={96}
+                      height={96}
+                      style={{ objectFit: 'cover', borderRadius: 12 }}
+                    />
+                    <button
+                      className="admin-upload__remove"
+                      type="button"
+                      aria-label="Retirer cette image existante"
+                      title="Remplacer ou retirer cette image"
+                      onClick={() =>
+                        setRemovedExisting((current) => [...current, imageKey(image)])
+                      }
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
               {generalUploads.map((item, index) => (
                 <div className="admin-upload" key={item.id}>
                   <img
@@ -1610,19 +1644,34 @@ export default function AdminProducts() {
                 </p>
               </div>
             ) : null}
-            <button
-              className="admin-btn admin-btn--solid"
-              type="submit"
-              disabled={creating || isUploadingMedia}
-            >
-              {creating
-                ? 'Enregistrement…'
-                : isUploadingMedia
-                  ? 'Téléversement en cours…'
-                  : editing
-                    ? 'Enregistrer les modifications'
-                    : 'Créer le produit'}
-            </button>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <button
+                className="admin-btn admin-btn--ghost"
+                type="button"
+                onClick={() => {
+                  if (editing) {
+                    editProduct(editing);
+                  } else {
+                    setShowCreate(false);
+                  }
+                }}
+              >
+                {editing ? 'Annuler les modifications' : 'Annuler'}
+              </button>
+              <button
+                className="admin-btn admin-btn--solid"
+                type="submit"
+                disabled={creating || isUploadingMedia}
+              >
+                {creating
+                  ? 'Enregistrement…'
+                  : isUploadingMedia
+                    ? 'Téléversement en cours…'
+                    : editing
+                      ? 'Enregistrer les modifications'
+                      : 'Créer le produit'}
+              </button>
+            </div>
           </form>
         </div>
       ) : null}

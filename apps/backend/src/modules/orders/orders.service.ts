@@ -537,7 +537,75 @@ export class OrdersService {
     void this.notifyAdministrators(order).catch(() =>
       this.logger.warn(`Administrator order email could not be queued for ${order.id}`),
     );
+    void this.notifyStockOutForVariants(ids).catch(() =>
+      this.logger.warn(`Stock alert could not be checked for order ${order.id}`),
+    );
     return order;
+  }
+
+  private async notifyStockOutForVariants(variantIds: string[]) {
+    if (!variantIds.length) return;
+    const admins = await this.prisma.user.findMany({
+      where: { status: 'ACTIVE', roles: { some: { role: { code: 'ADMIN' } } } },
+      select: { id: true },
+    });
+    if (!admins.length) return;
+    for (const variantId of variantIds) {
+      const [stockAggregate, soldAggregate, variant] = await Promise.all([
+        this.prisma.inventoryStock.aggregate({
+          where: { variantId },
+          _sum: { quantityOnHand: true },
+          _max: { reorderLevel: true },
+        }),
+        this.prisma.orderItem.aggregate({
+          where: {
+            variantId,
+            order: { status: { notIn: ['CANCELED', 'FAILED', 'RETURNED'] } },
+          },
+          _sum: { quantity: true },
+        }),
+        this.prisma.productVariant.findUnique({
+          where: { id: variantId },
+          select: { sku: true, name: true, product: { select: { name: true } } },
+        }),
+      ]);
+      if (!variant) continue;
+      const remaining = Math.max(
+        0,
+        (stockAggregate._sum.quantityOnHand ?? 0) - (soldAggregate._sum.quantity ?? 0),
+      );
+      const threshold = Math.max(5, stockAggregate._max.reorderLevel ?? 0);
+      if (remaining > threshold) continue;
+      const recent = await this.prisma.notification.findFirst({
+        where: {
+          template: 'stock-out',
+          createdAt: { gte: new Date(Date.now() - 12 * 60 * 60 * 1000) },
+          payload: { path: ['variantId'], equals: variantId },
+        },
+        select: { id: true },
+      });
+      if (recent) continue;
+      const type = remaining <= 0 ? 'RUPTURE DE STOCK' : 'STOCK BAS';
+      const message = `${type}: ${variant.product.name} — ${variant.name} (${variant.sku}) : ${remaining} restant(s). Seuil d'alerte : ${threshold}.`;
+      await this.prisma.notification.createMany({
+        data: admins.map((admin) => ({
+          userId: admin.id,
+          channel: 'PUSH',
+          status: 'SENT',
+          sentAt: new Date(),
+          template: 'stock-out',
+          payload: {
+            variantId,
+            sku: variant.sku,
+            variantName: variant.name,
+            productName: variant.product.name,
+            remaining,
+            threshold,
+            message,
+          },
+        })),
+      });
+    }
   }
 
   private async notifyAdministrators(order: {

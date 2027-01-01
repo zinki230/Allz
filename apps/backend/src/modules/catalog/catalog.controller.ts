@@ -337,6 +337,7 @@ export class CatalogController {
         },
         categories: { select: { category: { select: { id: true, name: true, slug: true } } } },
         variants: {
+          where: { isActive: true },
           orderBy: { createdAt: 'asc' },
           select: {
             id: true,
@@ -448,14 +449,19 @@ export class CatalogController {
       const stockedVariants = product.variants.filter(
         (variant) => (stockBySku.get(variant.sku) ?? 0) > 0,
       );
-      if (stockedVariants.length && !body.warehouseId)
-        throw new BadRequestException('Select a warehouse for the initial stock.');
-      if (body.warehouseId) {
-        const warehouse = await tx.warehouse.findFirst({
-          where: { id: body.warehouseId, isActive: true },
-        });
-        if (!warehouse) throw new BadRequestException('Selected warehouse is unavailable.');
-        for (const variant of stockedVariants) {
+      if (stockedVariants.length) {
+        const warehouse = body.warehouseId
+          ? await tx.warehouse.findFirst({
+              where: { id: body.warehouseId, isActive: true },
+            })
+          : await tx.warehouse.findFirst({
+              where: { isActive: true },
+              orderBy: { city: 'asc' },
+            });
+        if (body.warehouseId && !warehouse)
+          throw new BadRequestException('Selected warehouse is unavailable.');
+        if (warehouse)
+          for (const variant of stockedVariants) {
           const quantity = stockBySku.get(variant.sku)!;
           const stock = await tx.inventoryStock.create({
             data: { variantId: variant.id, warehouseId: warehouse.id, quantityOnHand: quantity },
@@ -489,6 +495,11 @@ export class CatalogController {
         variants: {
           select: {
             id: true,
+            sku: true,
+            name: true,
+            attributes: true,
+            priceOverride: true,
+            isActive: true,
             orderItems: { select: { id: true }, take: 1 },
             reservations: { select: { id: true }, take: 1 },
             stockMovements: { select: { id: true }, take: 1 },
@@ -497,40 +508,68 @@ export class CatalogController {
       },
     });
     if (!existing) throw new NotFoundException('Product not found');
-    if (
-      body.variants !== undefined &&
-      existing.variants.some(
-        (variant) =>
-          variant.orderItems.length || variant.reservations.length || variant.stockMovements.length,
-      )
-    ) {
-      throw new ConflictException(
-        'This product has order history and its variants cannot be replaced.',
-      );
-    }
     let descriptionEn: string | null | undefined;
     if (body.descriptionEn !== undefined) descriptionEn = body.descriptionEn.trim() || null;
     else if (body.description !== undefined)
       descriptionEn = await translateToEnglish(body.description.trim());
     return this.prisma.$transaction(async (tx) => {
       if (body.variants !== undefined) {
-        const variantIds = existing.variants.map(({ id: variantId }) => variantId);
-        await tx.cartItem.deleteMany({ where: { variantId: { in: variantIds } } });
-        await tx.inventoryStock.deleteMany({ where: { variantId: { in: variantIds } } });
-        await tx.productVariant.deleteMany({ where: { productId: id } });
-        if (body.variants.length) {
-          await tx.productVariant.createMany({
-            data: body.variants.map((variant) => ({
-              productId: id,
-              sku: variant.sku.trim(),
-              name: variant.name.trim(),
-              ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
-              ...(variant.priceOverride !== undefined
-                ? { priceOverride: variant.priceOverride }
-                : {}),
-            })),
-            skipDuplicates: true,
-          });
+        const proposed = body.variants.map((variant) => ({
+          sku: variant.sku.trim(),
+          name: variant.name.trim(),
+          ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
+          ...(variant.priceOverride !== undefined
+            ? { priceOverride: variant.priceOverride }
+            : {}),
+        }));
+        const proposedSkus = new Set(proposed.map((variant) => variant.sku));
+        const existingBySku = new Map(existing.variants.map((variant) => [variant.sku, variant]));
+        for (const variant of existing.variants) {
+          if (proposedSkus.has(variant.sku)) continue;
+          const hasHistory =
+            variant.orderItems.length ||
+            variant.reservations.length ||
+            variant.stockMovements.length;
+          await tx.cartItem.deleteMany({ where: { variantId: variant.id } });
+          if (hasHistory) {
+            await tx.productVariant.update({
+              where: { id: variant.id },
+              data: { isActive: false },
+            });
+          } else {
+            await tx.inventoryStock.deleteMany({ where: { variantId: variant.id } });
+            await tx.productVariant.delete({ where: { id: variant.id } });
+          }
+        }
+        for (const variant of proposed) {
+          const existingVariant = existingBySku.get(variant.sku);
+          if (existingVariant) {
+            await tx.productVariant.update({
+              where: { id: existingVariant.id },
+              data: {
+                name: variant.name,
+                ...(variant.attributes !== undefined
+                  ? { attributes: variant.attributes as object }
+                  : {}),
+                ...(variant.priceOverride !== undefined
+                  ? { priceOverride: variant.priceOverride }
+                  : {}),
+                isActive: true,
+              },
+            });
+          } else {
+            await tx.productVariant.create({
+              data: {
+                productId: id,
+                sku: variant.sku,
+                name: variant.name,
+                ...(variant.attributes ? { attributes: variant.attributes as object } : {}),
+                ...(variant.priceOverride !== undefined
+                  ? { priceOverride: variant.priceOverride }
+                  : {}),
+              },
+            });
+          }
         }
       }
       return tx.product.update({
