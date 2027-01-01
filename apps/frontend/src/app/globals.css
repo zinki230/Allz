@@ -6894,6 +6894,12 @@ html {
   font-weight: 600;
 }
 
+.admin-settings__error {
+  color: #c62828;
+  font-size: 14px;
+  font-weight: 600;
+}
+
 .admin-settings__danger {
   padding-top: 20px;
   border-top: 1px solid #e3e3e3;

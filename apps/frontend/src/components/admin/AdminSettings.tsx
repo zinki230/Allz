@@ -1,13 +1,53 @@
 'use client';
 
 import { useState } from 'react';
-import { resetAdminState, saveAdminSettings, useAdminState } from '@/lib/admin-store';
+import { saveAdminSettings, useAdminState } from '@/lib/admin-store';
+import { getAccessToken } from '@/lib/session';
+
+const API = process.env.NEXT_PUBLIC_API_BASE_URL?.replace(/\/$/, '');
 
 export default function AdminSettings() {
   const { settings } = useAdminState();
   const [draft, setDraft] = useState({ ...settings, yearlyRecap: settings.yearlyRecap ?? true });
   const [saved, setSaved] = useState(false);
-  const [recapSent, setRecapSent] = useState(false);
+  const [recapSending, setRecapSending] = useState(false);
+  const [recapMessage, setRecapMessage] = useState('');
+  const [recapError, setRecapError] = useState('');
+
+  async function sendYearlyRecap() {
+    const token = getAccessToken();
+    if (!API || !token) {
+      setRecapError('Session expirée. Reconnectez-vous.');
+      return;
+    }
+    setRecapSending(true);
+    setRecapMessage('');
+    setRecapError('');
+    try {
+      saveAdminSettings(draft);
+      const response = await fetch(`${API}/admin/reports/yearly-recap`, {
+        method: 'POST',
+        headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+        body: '{}',
+      });
+      if (!response.ok) throw new Error('Envoi refusé par l’API.');
+      const result = (await response.json()) as {
+        year: number;
+        customers: number;
+        queued: number;
+        failed: string[];
+      };
+      setRecapMessage(
+        result.customers === 0
+          ? `Aucun client avec commande en ${result.year}.`
+          : `Récapitulatif ${result.year} envoyé à ${result.queued} client(s) sur ${result.customers}${result.failed.length ? ` (${result.failed.length} échec(s))` : ''}.`,
+      );
+    } catch (err: unknown) {
+      setRecapError(err instanceof Error ? err.message : 'Envoi impossible.');
+    } finally {
+      setRecapSending(false);
+    }
+  }
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -97,8 +137,8 @@ export default function AdminSettings() {
           <h2>Récapitulatif annuel des clients</h2>
           <p>
             À la fin de l&apos;année, chaque client reçoit par e-mail un résumé de ses achats
-            (nombre de commandes, total dépensé, articles préférés). L&apos;envoi réel est fait par
-            le backend ; ici on règle l&apos;option et on prévisualise le déclenchement.
+            (nombre de commandes, total dépensé, article préféré). Le bouton ci-dessous lance
+            l&apos;envoi réel des e-mails pour l&apos;année en cours.
           </p>
           <label className="admin-check">
             <input
@@ -115,37 +155,14 @@ export default function AdminSettings() {
             <button
               className="admin-btn admin-btn--ghost"
               type="button"
-              onClick={() => {
-                saveAdminSettings(draft);
-                setRecapSent(true);
-              }}
+              disabled={recapSending || !draft.yearlyRecap}
+              onClick={() => void sendYearlyRecap()}
             >
-              Envoyer le récapitulatif maintenant (démo)
+              {recapSending ? 'Envoi en cours…' : 'Envoyer le récapitulatif maintenant'}
             </button>
-            {recapSent ? (
-              <span className="admin-settings__saved">
-                Envoi simulé — le backend enverra les e-mails.
-              </span>
-            ) : null}
+            {recapMessage ? <span className="admin-settings__saved">{recapMessage}</span> : null}
+            {recapError ? <span className="admin-settings__error">{recapError}</span> : null}
           </div>
-        </div>
-
-        <div className="admin-settings__danger">
-          <h2>Données de démonstration</h2>
-          <p>
-            Les produits, commandes et clients du backoffice sont stockés dans ce navigateur.
-            Réinitialiser remet les données de départ.
-          </p>
-          <button
-            className="admin-suspend"
-            type="button"
-            onClick={() => {
-              resetAdminState();
-              setDraft(settings);
-            }}
-          >
-            Réinitialiser les données
-          </button>
         </div>
       </section>
     </>

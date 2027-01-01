@@ -128,6 +128,9 @@ class AffiliateDto {
 class AttributionDto {
   @IsString() @MaxLength(40) code!: string;
 }
+class YearlyRecapDto {
+  @IsOptional() @IsInt() @Min(2000) year?: number;
+}
 class DeliveryCreateDto {
   @IsUUID() zoneId!: string;
   @IsOptional() @IsUUID() courierId?: string;
@@ -987,6 +990,104 @@ export class OperationsController {
         alerts: stock.alerts.slice(0, 10),
       },
     };
+  }
+
+  @Post('admin/reports/yearly-recap')
+  @Roles('ADMIN', 'REPORTS_MANAGER')
+  @Permissions('reports:read')
+  async sendYearlyRecap(
+    @Body() body: YearlyRecapDto,
+    @Req() req: Request & { user: AuthenticatedUser },
+  ) {
+    const year = body?.year ?? new Date().getFullYear();
+    if (year > 2100) throw new BadRequestException('Année invalide');
+    const from = new Date(Date.UTC(year, 0, 1));
+    const to = new Date(Date.UTC(year + 1, 0, 1));
+    const orders = await this.db.order.findMany({
+      where: {
+        createdAt: { gte: from, lt: to },
+        status: { notIn: ['CANCELED', 'FAILED', 'RETURNED'] },
+      },
+      select: {
+        total: true,
+        guestEmail: true,
+        guestName: true,
+        customer: { select: { id: true, email: true, fullName: true } },
+        items: { select: { productName: true, quantity: true } },
+      },
+    });
+    type Recap = {
+      userId?: string;
+      email: string;
+      name: string;
+      orders: number;
+      total: number;
+      products: Map<string, number>;
+    };
+    const recipients = new Map<string, Recap>();
+    for (const order of orders) {
+      const email = (order.customer?.email ?? order.guestEmail ?? '').trim().toLowerCase();
+      if (!email) continue;
+      const entry = recipients.get(email) ?? {
+        ...(order.customer?.id ? { userId: order.customer.id } : {}),
+        email,
+        name: order.customer?.fullName ?? order.guestName ?? '',
+        orders: 0,
+        total: 0,
+        products: new Map<string, number>(),
+      };
+      entry.orders += 1;
+      entry.total += Number(order.total);
+      for (const item of order.items) {
+        entry.products.set(
+          item.productName,
+          (entry.products.get(item.productName) ?? 0) + item.quantity,
+        );
+      }
+      recipients.set(email, entry);
+    }
+    let queued = 0;
+    const failed: string[] = [];
+    for (const entry of recipients.values()) {
+      const top =
+        [...entry.products.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      const greeting = entry.name ? `Bonjour ${entry.name},` : 'Bonjour,';
+      const text = [
+        greeting,
+        '',
+        `Voici votre récapitulatif Allz pour l’année ${year} :`,
+        `- Commandes : ${entry.orders}`,
+        `- Total dépensé : ${entry.total.toLocaleString('fr-FR')} FCFA`,
+        top ? `- Article préféré : ${top}` : null,
+        '',
+        'Merci de votre confiance.',
+        'L’équipe Allz',
+      ]
+        .filter((line): line is string => line !== null)
+        .join('\n');
+      try {
+        await this.notificationsService.enqueue({
+          ...(entry.userId ? { userId: entry.userId } : {}),
+          channel: 'EMAIL',
+          template: 'yearly-recap',
+          payload: {
+            to: entry.email,
+            subject: `Votre récapitulatif Allz ${year}`,
+            text,
+          },
+        });
+        queued += 1;
+      } catch {
+        failed.push(entry.email);
+      }
+    }
+    await this.audit(req.user.id, 'reports.yearly-recap.sent', 'report', String(year), {
+      year,
+      customers: recipients.size,
+      queued,
+      failed: failed.length,
+    });
+    return { year, customers: recipients.size, queued, failed };
   }
 
   @Get('admin/notifications')
