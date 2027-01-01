@@ -6141,9 +6141,9 @@ html {
 
 .admin-table-scroll__controls {
   display: flex;
-  justify-content: flex-end;
+  justify-content: center;
   gap: 8px;
-  margin-top: 10px;
+  margin-bottom: 10px;
 }
 
 .admin-table {

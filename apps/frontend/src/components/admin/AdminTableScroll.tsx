@@ -45,9 +45,6 @@ export default function AdminTableScroll({ children }: { children: ReactNode }) 
 
   return (
     <div className="admin-table-scroll">
-      <div className="admin-table-wrap" ref={wrapRef}>
-        {children}
-      </div>
       {hasOverflow ? (
         <div className="admin-table-scroll__controls">
           <button
@@ -70,6 +67,9 @@ export default function AdminTableScroll({ children }: { children: ReactNode }) 
           </button>
         </div>
       ) : null}
+      <div className="admin-table-wrap" ref={wrapRef}>
+        {children}
+      </div>
     </div>
   );
 }
