@@ -487,7 +487,11 @@ export class CatalogController {
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'PRODUCT_MANAGER')
   @Permissions('catalog:write')
-  async updateProduct(@Param('id') id: string, @Body() body: UpdateProductDto) {
+  async updateProduct(
+    @Param('id') id: string,
+    @Body() body: UpdateProductDto,
+    @Req() req: Request & { user: { id: string } },
+  ) {
     const existing = await this.prisma.product.findUnique({
       where: { id },
       select: {
@@ -569,6 +573,91 @@ export class CatalogController {
                   : {}),
               },
             });
+          }
+        }
+        const synced = await tx.productVariant.findMany({
+          where: { productId: id, isActive: true },
+          select: { id: true, sku: true },
+        });
+        const variantIdBySku = new Map(synced.map((variant) => [variant.sku, variant.id]));
+        for (const variant of body.variants) {
+          if (variant.initialStock === undefined) continue;
+          const variantId = variantIdBySku.get(variant.sku.trim());
+          if (!variantId) continue;
+          const stocks = await tx.inventoryStock.findMany({
+            where: { variantId },
+            orderBy: { quantityOnHand: 'desc' },
+          });
+          const current = stocks.reduce((sum, stock) => sum + stock.quantityOnHand, 0);
+          const delta = variant.initialStock - current;
+          if (delta === 0) continue;
+          const reason = 'Stock ajusté à la modification du produit';
+          if (delta > 0) {
+            let warehouse;
+            if (body.warehouseId) {
+              warehouse = await tx.warehouse.findFirst({
+                where: { id: body.warehouseId, isActive: true },
+              });
+            } else {
+              const primaryStock = stocks[0];
+              warehouse = primaryStock
+                ? await tx.warehouse.findUnique({ where: { id: primaryStock.warehouseId } })
+                : await tx.warehouse.findFirst({
+                    where: { isActive: true },
+                    orderBy: { city: 'asc' },
+                  });
+            }
+            if (body.warehouseId && !warehouse)
+              throw new BadRequestException('Selected warehouse is unavailable.');
+            if (!warehouse) continue;
+            const stock = await tx.inventoryStock.upsert({
+              where: { variantId_warehouseId: { variantId, warehouseId: warehouse.id } },
+              create: {
+                variantId,
+                warehouseId: warehouse.id,
+                quantityOnHand: delta,
+              },
+              update: { quantityOnHand: { increment: delta } },
+            });
+            await tx.stockMovement.create({
+              data: {
+                stockId: stock.id,
+                variantId,
+                warehouseId: warehouse.id,
+                type: 'RECEIPT',
+                quantity: delta,
+                reason,
+                actorId: req.user.id,
+              },
+            });
+          } else {
+            let remaining = -delta;
+            for (const stock of stocks) {
+              if (remaining <= 0) break;
+              const available = stock.quantityOnHand - stock.quantityReserved;
+              if (available <= 0) continue;
+              const take = Math.min(available, remaining);
+              await tx.inventoryStock.update({
+                where: { id: stock.id },
+                data: { quantityOnHand: { decrement: take } },
+              });
+              await tx.stockMovement.create({
+                data: {
+                  stockId: stock.id,
+                  variantId,
+                  warehouseId: stock.warehouseId,
+                  type: 'ISSUE',
+                  quantity: take,
+                  reason,
+                  actorId: req.user.id,
+                },
+              });
+              remaining -= take;
+            }
+            if (remaining > 0)
+              throw new BadRequestException(
+                'Quantité insuffisante pour cette réduction : des unités sont réservées ou vendues.',
+              );
           }
         }
       }

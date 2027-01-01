@@ -99,6 +99,7 @@ export default function AdminStock() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [query, setQuery] = useState('');
+  const [showGlobal, setShowGlobal] = useState(false);
 
   const [adjust, setAdjust] = useState({
     variantId: '',
@@ -356,25 +357,37 @@ export default function AdminStock() {
       <section className="admin-card" style={{ marginBottom: 20 }}>
         <header className="admin-card__head">
           <h2>Stock global</h2>
-          <button
-            className="admin-btn admin-btn--ghost admin-btn--sm"
-            type="button"
-            onClick={() => void load()}
-            disabled={loading}
-          >
-            Actualiser
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button
+              className="admin-btn admin-btn--ghost admin-btn--sm"
+              type="button"
+              aria-expanded={showGlobal}
+              onClick={() => setShowGlobal((current) => !current)}
+            >
+              {showGlobal ? 'Masquer la liste' : `Afficher la liste (${totals.variants})`}
+            </button>
+            <button
+              className="admin-btn admin-btn--ghost admin-btn--sm"
+              type="button"
+              onClick={() => void load()}
+              disabled={loading}
+            >
+              Actualiser
+            </button>
+          </div>
         </header>
-        <input
-          className="admin-input"
-          type="search"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Rechercher un article, une variante ou un SKU"
-          aria-label="Rechercher dans le stock"
-          style={{ marginBottom: 12 }}
-        />
-        {loading && !overview ? (
+        {showGlobal ? (
+          <input
+            className="admin-input"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Rechercher un article, une variante ou un SKU"
+            aria-label="Rechercher dans le stock"
+            style={{ marginBottom: 12 }}
+          />
+        ) : null}
+        {!showGlobal ? null : loading && !overview ? (
           <p>Chargement…</p>
         ) : (
           <div className="admin-table-wrap">

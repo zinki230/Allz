@@ -151,6 +151,26 @@ function sameVariantShapes(
   );
 }
 
+function variantStockOnHand(variant: Product['variants'][number]) {
+  return variant.stocks.reduce((sum, stock) => sum + stock.quantityOnHand, 0);
+}
+
+function activeVariantSkuByShape(variants: Product['variants']) {
+  const map = new Map<string, string>();
+  for (const variant of variants) {
+    if (!variant.isActive) continue;
+    const attributes =
+      variant.attributes && typeof variant.attributes === 'object'
+        ? (variant.attributes as Record<string, unknown>)
+        : {};
+    const size =
+      attributes.size ?? attributes.pointure ?? variant.name.match(/\d+(?:\.\d+)?/)?.[0];
+    const shape = variantShape(size, attributes.color);
+    if (shape) map.set(shape, variant.sku);
+  }
+  return map;
+}
+
 export default function AdminProducts() {
   const { user, isReady } = useAuth();
   const [products, setProducts] = useState<Product[]>([]);
@@ -197,6 +217,13 @@ export default function AdminProducts() {
   const existingImages = keepCurrentImages
     ? (editing?.images ?? []).filter((image) => !removedExisting.includes(imageKey(image)))
     : [];
+  const editingSkuByShape = editing
+    ? activeVariantSkuByShape(editing.variants)
+    : new Map<string, string>();
+  const editingStockBySku = new Map<string, number>();
+  if (editing)
+    for (const variant of editing.variants)
+      if (variant.isActive) editingStockBySku.set(variant.sku, variantStockOnHand(variant));
 
   async function addCategory() {
     const name = newCategoryName.trim();
@@ -399,31 +426,48 @@ export default function AdminProducts() {
           .replace(/^-|-$/g, '');
       const variants = sizes.flatMap((shoeSize) =>
         colorDrafts.length
-          ? colorDrafts.map((group) => ({
-              sku: `${slug}-${colorSlug(group.name)}-${shoeSize}`.toUpperCase().slice(0, 100),
-              name: `${group.name.trim()} · pointure ${shoeSize}`,
-              attributes: {
+          ? colorDrafts.map((group) => {
+              const attributes = {
                 size: shoeSize,
                 color: group.name.trim(),
                 colorHex: group.hex.toUpperCase(),
-              },
-            }))
+              };
+              return {
+                sku:
+                  editingSkuByShape.get(variantShape(shoeSize, attributes.color) ?? '') ??
+                  `${slug}-${colorSlug(group.name)}-${shoeSize}`.toUpperCase().slice(0, 100),
+                name: `${group.name.trim()} · pointure ${shoeSize}`,
+                attributes,
+              };
+            })
           : [
               {
-                sku: `${slug}-${shoeSize}`.toUpperCase().slice(0, 100),
+                sku:
+                  editingSkuByShape.get(variantShape(shoeSize, undefined) ?? '') ??
+                  `${slug}-${shoeSize}`.toUpperCase().slice(0, 100),
                 name: `Pointure ${shoeSize}`,
                 attributes: { size: shoeSize },
               },
             ],
       );
       const variantsWithStock = variants.map((variant) => {
-        const quantity = Number(stockQuantities[variant.sku] ?? 0);
+        const quantity = Number(
+          stockQuantities[variant.sku] ?? editingStockBySku.get(variant.sku) ?? 0,
+        );
         if (!Number.isInteger(quantity) || quantity < 0)
           throw new Error(
             `Stock invalide pour ${variant.name}. Saisissez un entier positif ou zéro.`,
           );
         return { ...variant, initialStock: quantity };
       });
+      const stockChanged = Boolean(
+        editing &&
+          variants.some(
+            (variant) =>
+              Number(stockQuantities[variant.sku] ?? editingStockBySku.get(variant.sku) ?? 0) !==
+              (editingStockBySku.get(variant.sku) ?? 0),
+          ),
+      );
       const shouldReplaceVariants = !editing || !sameVariantShapes(editing.variants, variants);
       const response = await fetch(editing ? `${API}/products/${editing.id}` : `${API}/products`, {
         method: editing ? 'PATCH' : 'POST',
@@ -434,7 +478,7 @@ export default function AdminProducts() {
           slug,
           price: Number(draft.price),
           tier: draft.tier,
-          ...(!editing && warehouseId ? { warehouseId } : {}),
+          ...(warehouseId ? { warehouseId } : {}),
           description: draft.description.trim(),
           descriptionEn: draft.descriptionEn.trim(),
           ...(draft.videoUrl.trim()
@@ -447,7 +491,7 @@ export default function AdminProducts() {
             : draft.categoryIds.length
               ? { categoryIds: draft.categoryIds }
               : {}),
-          ...(shouldReplaceVariants ? { variants: variantsWithStock } : {}),
+          ...(shouldReplaceVariants || stockChanged ? { variants: variantsWithStock } : {}),
           ...(uploadedImages.length || (editing && (!keepCurrentImages || removedExisting.length))
             ? {
                 images: [
@@ -552,6 +596,8 @@ export default function AdminProducts() {
   function editProduct(product: Product) {
     setSelectedProduct(null);
     setEditing(product);
+    setStockQuantities({});
+    setWarehouseId('');
     setDraft({
       name: product.name,
       brand: product.brand ?? '',
@@ -784,16 +830,26 @@ export default function AdminProducts() {
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, '-')
             .replace(/^-|-$/g, '');
+          const sku =
+            editingSkuByShape.get(variantShape(size, color.name) ?? '') ??
+            `${stockBaseSlug}-${colorSlug}-${size}`.toUpperCase().slice(0, 100);
           return {
-            sku: `${stockBaseSlug}-${colorSlug}-${size}`.toUpperCase().slice(0, 100),
+            sku,
+            initial: editingStockBySku.get(sku) ?? 0,
             label: `${color.name || 'Coloris'} · pointure ${size}`,
           };
         })
       : [
-          {
-            sku: `${stockBaseSlug}-${size}`.toUpperCase().slice(0, 100),
-            label: `Pointure ${size}`,
-          },
+          (() => {
+            const sku =
+              editingSkuByShape.get(variantShape(size, undefined) ?? '') ??
+              `${stockBaseSlug}-${size}`.toUpperCase().slice(0, 100);
+            return {
+              sku,
+              initial: editingStockBySku.get(sku) ?? 0,
+              label: `Pointure ${size}`,
+            };
+          })(),
         ],
   );
 
@@ -1343,62 +1399,57 @@ export default function AdminProducts() {
                 onChange={(event) => setDraft({ ...draft, sizes: event.target.value })}
               />
             </label>
-            {!editing ? (
-              <fieldset className="admin-stock-entry">
-                <legend>Stock disponible</legend>
-                <p className="admin-sub">
-                  Saisissez la quantité initiale pour chaque pointure et coloris. Elle sera gérée en
-                  interne et ne sera pas affichée aux clients.
-                </p>
-                {warehouses.length ? (
-                  <label className="admin-field">
-                    <span>Entrepôt (facultatif)</span>
-                    <select
-                      className="admin-select"
-                      value={warehouseId}
-                      onChange={(event) => setWarehouseId(event.target.value)}
-                    >
-                      {warehouses.map((warehouse) => (
-                        <option key={warehouse.id} value={warehouse.id}>
-                          {warehouse.name} · {warehouse.city}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                ) : (
-                  <p className="admin-sub">
-                    Aucun entrepôt actif. Le produit sera enregistré sans stock initial ; vous
-                    pourrez ajouter le stock plus tard dans la page Stock.
-                  </p>
-                )}
-                <div className="admin-stock-entry__grid">
-                  {stockVariantRows.map((row) => (
-                    <label className="admin-field" key={row.sku}>
-                      <span>{row.label}</span>
-                      <input
-                        className="admin-input"
-                        type="number"
-                        min="0"
-                        step="1"
-                        inputMode="numeric"
-                        value={stockQuantities[row.sku] ?? '0'}
-                        onChange={(event) =>
-                          setStockQuantities((current) => ({
-                            ...current,
-                            [row.sku]: event.target.value,
-                          }))
-                        }
-                      />
-                    </label>
-                  ))}
-                </div>
-              </fieldset>
-            ) : (
+            <fieldset className="admin-stock-entry">
+              <legend>Stock disponible</legend>
               <p className="admin-sub">
-                Pour modifier les quantités existantes, utilisez la page Stock afin de conserver
-                l’historique des mouvements.
+                {editing
+                  ? 'Modifiez la quantité disponible par pointure et coloris. Un mouvement de stock est enregistré pour chaque écart. Vous pouvez aussi passer par la page Stock.'
+                  : 'Saisissez la quantité initiale pour chaque pointure et coloris. Elle sera gérée en interne et ne sera pas affichée aux clients.'}
               </p>
-            )}
+              {warehouses.length ? (
+                <label className="admin-field">
+                  <span>Entrepôt (facultatif)</span>
+                  <select
+                    className="admin-select"
+                    value={warehouseId}
+                    onChange={(event) => setWarehouseId(event.target.value)}
+                  >
+                    {editing ? <option value="">Entrepôt actuel</option> : null}
+                    {warehouses.map((warehouse) => (
+                      <option key={warehouse.id} value={warehouse.id}>
+                        {warehouse.name} · {warehouse.city}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ) : (
+                <p className="admin-sub">
+                  Aucun entrepôt actif. Le produit sera enregistré sans stock initial ; vous
+                  pourrez ajouter le stock plus tard dans la page Stock.
+                </p>
+              )}
+              <div className="admin-stock-entry__grid">
+                {stockVariantRows.map((row) => (
+                  <label className="admin-field" key={row.sku}>
+                    <span>{row.label}</span>
+                    <input
+                      className="admin-input"
+                      type="number"
+                      min="0"
+                      step="1"
+                      inputMode="numeric"
+                      value={stockQuantities[row.sku] ?? String(row.initial)}
+                      onChange={(event) =>
+                        setStockQuantities((current) => ({
+                          ...current,
+                          [row.sku]: event.target.value,
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+            </fieldset>
             <section className="admin-field" aria-label="Coloris du produit">
               <span>Coloris et images associées</span>
               <p className="admin-sub">

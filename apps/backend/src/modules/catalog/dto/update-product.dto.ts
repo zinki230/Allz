@@ -7,6 +7,7 @@ import {
   IsEnum,
   IsOptional,
   IsString,
+  IsUUID,
   MaxLength,
   Min,
   ValidateNested,
@@ -84,4 +85,12 @@ export class UpdateProductDto {
   @ValidateNested({ each: true })
   @Type(() => CreateVariantDto)
   variants?: CreateVariantDto[];
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Warehouse that receives a positive stock adjustment on update.',
+  })
+  @IsOptional()
+  @IsUUID()
+  warehouseId?: string;
 }
