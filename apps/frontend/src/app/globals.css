@@ -8571,7 +8571,8 @@ html {
 
   .admin-report__filter select {
     width: 100%;
-
+  }
+}
 
 /* Rapport de ventes imprimable */
 .admin-report {
