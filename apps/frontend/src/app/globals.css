@@ -5965,6 +5965,12 @@ html {
   vertical-align: middle;
 }
 
+.admin-orders__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .admin-stats {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -69,6 +69,24 @@ export class OrdersController {
   @ApiBearerAuth()
   @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
   @Roles('ADMIN', 'ORDER_MANAGER')
+  @Permissions('orders:confirm')
+  @Patch('admin/:id/cancel')
+  cancelOrder(@Param('id') id: string) {
+    return this.orders.cancelOrderById(id);
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'ORDER_MANAGER')
+  @Permissions('orders:confirm')
+  @Delete('admin')
+  clearAdminOrders() {
+    return this.orders.clearAllOrders();
+  }
+
+  @ApiBearerAuth()
+  @UseGuards(AccessTokenGuard, RolesGuard, PermissionsGuard)
+  @Roles('ADMIN', 'ORDER_MANAGER')
   @Permissions('orders:read')
   @Get('admin')
   listForOperations(@Query('status') status?: string) {

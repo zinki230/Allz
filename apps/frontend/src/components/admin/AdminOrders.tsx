@@ -39,6 +39,7 @@ export default function AdminOrders() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [busyId, setBusyId] = useState('');
+  const [clearing, setClearing] = useState(false);
   const [saleAmounts, setSaleAmounts] = useState<Record<string, string>>({});
   const [invoiceStatus, setInvoiceStatus] = useState<Record<string, string>>({});
 
@@ -81,6 +82,59 @@ export default function AdminOrders() {
       setError(err instanceof Error ? err.message : 'Erreur API');
     } finally {
       setBusyId('');
+    }
+  }
+
+  async function cancelOrder(order: Order) {
+    const token = getAccessToken();
+    if (!API || !token) return;
+    if (!window.confirm(`Annuler la commande ${order.orderNumber} ?`)) return;
+    setBusyId(order.id);
+    setError('');
+    try {
+      const response = await fetch(`${API}/orders/admin/${order.id}/cancel`, {
+        method: 'PATCH',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('L’annulation a échoué.');
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur API');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function clearHistory() {
+    if (orders.length === 0) return;
+    if (
+      !window.confirm(
+        `Vider tout l’historique des commandes ?\n\nLes ${orders.length} commandes, leurs lignes, paiements, livraisons, réservations et commissions seront supprimés définitivement.`,
+      )
+    )
+      return;
+    if (
+      !window.confirm(
+        'Dernière confirmation : cette suppression est irréversible. Continuer ?',
+      )
+    )
+      return;
+    const token = getAccessToken();
+    if (!API || !token) return setError('Reconnectez-vous pour vider les commandes.');
+    setClearing(true);
+    setError('');
+    try {
+      const response = await fetch(`${API}/orders/admin`, {
+        method: 'DELETE',
+        headers: { authorization: `Bearer ${token}` },
+      });
+      if (!response.ok) throw new Error('Suppression de l’historique impossible.');
+      setOrders([]);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Erreur API');
+    } finally {
+      setClearing(false);
     }
   }
 
@@ -161,13 +215,25 @@ export default function AdminOrders() {
       <section className="admin-card">
         <header className="admin-card__head">
           <h2>Commandes récentes</h2>
-          <button
-            type="button"
-            className="admin-btn admin-btn--ghost admin-btn--sm"
-            onClick={() => void load().catch(() => setError('Actualisation impossible.'))}
-          >
-            Actualiser
-          </button>
+          <div className="admin-orders__actions">
+            <button
+              type="button"
+              className="admin-btn admin-btn--ghost admin-btn--sm"
+              onClick={() => void load().catch(() => setError('Actualisation impossible.'))}
+            >
+              Actualiser
+            </button>
+            {orders.length > 0 ? (
+              <button
+                type="button"
+                className="admin-btn admin-btn--danger admin-btn--sm"
+                disabled={clearing}
+                onClick={() => void clearHistory()}
+              >
+                {clearing ? 'Suppression…' : 'Vider l’historique'}
+              </button>
+            ) : null}
+          </div>
         </header>
         {loading ? (
           <p className="admin-empty">Chargement…</p>
@@ -223,6 +289,18 @@ export default function AdminOrders() {
                             onClick={() => void confirm(order)}
                           >
                             {busyId === order.id ? 'Confirmation…' : 'Confirmer'}
+                          </button>
+                        </p>
+                      ) : null}
+                      {['AWAITING_REVIEW', 'AWAITING_PAYMENT'].includes(order.status) ? (
+                        <p>
+                          <button
+                            className="admin-btn admin-btn--danger admin-btn--sm"
+                            type="button"
+                            disabled={busyId === order.id}
+                            onClick={() => void cancelOrder(order)}
+                          >
+                            {busyId === order.id ? 'Annulation…' : 'Annuler la commande'}
                           </button>
                         </p>
                       ) : null}

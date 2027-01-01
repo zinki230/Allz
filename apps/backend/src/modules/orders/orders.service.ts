@@ -26,14 +26,48 @@ export class OrdersService {
   async cancelMyOrder(userId: string, orderId: string) {
     const order = await this.prisma.order.findFirst({
       where: { id: orderId, customerId: userId },
-      select: { id: true, status: true, orderNumber: true, total: true, currency: true },
+      select: {
+        id: true,
+        status: true,
+        orderNumber: true,
+        total: true,
+        currency: true,
+        customerId: true,
+      },
     });
     if (!order) throw new NotFoundException('Commande introuvable');
+    return this.applyOrderCancellation(order);
+  }
+
+  async cancelOrderById(orderId: string) {
+    const order = await this.prisma.order.findUnique({
+      where: { id: orderId },
+      select: {
+        id: true,
+        status: true,
+        orderNumber: true,
+        total: true,
+        currency: true,
+        customerId: true,
+      },
+    });
+    if (!order) throw new NotFoundException('Commande introuvable');
+    return this.applyOrderCancellation(order);
+  }
+
+  private async applyOrderCancellation(order: {
+    id: string;
+    status: string;
+    orderNumber: string;
+    total: unknown;
+    currency: string;
+    customerId: string | null;
+  }) {
     if (order.status === 'CANCELED') return { id: order.id, status: 'CANCELED' };
     if (!['AWAITING_REVIEW', 'AWAITING_PAYMENT'].includes(order.status))
       throw new BadRequestException('Cette commande ne peut plus être annulée');
     const reservations = await this.prisma.inventoryReservation.findMany({
-      where: { orderId, status: 'ACTIVE' },
+      where: { orderId: order.id, status: 'ACTIVE' },
       select: { id: true, stockId: true, quantity: true },
     });
     await this.prisma.$transaction(async (tx) => {
@@ -47,20 +81,22 @@ export class OrdersService {
           data: { status: 'RELEASED', releasedAt: new Date() },
         });
       }
-      await tx.order.update({ where: { id: orderId }, data: { status: 'CANCELED' } });
+      await tx.order.update({ where: { id: order.id }, data: { status: 'CANCELED' } });
     });
-    void this.notifications
-      .enqueue({
-        userId,
-        channel: 'EMAIL',
-        template: 'order-canceled',
-        payload: {
-          subject: `Commande ${order.orderNumber} annulée`,
-          text: `Votre commande ${order.orderNumber} a été annulée. Montant : ${order.total} ${order.currency}.`,
-        },
-      })
-      .catch(() => this.logger.warn(`Cancel notification could not be queued for ${orderId}`));
-    return { id: orderId, status: 'CANCELED' };
+    if (order.customerId) {
+      void this.notifications
+        .enqueue({
+          userId: order.customerId,
+          channel: 'EMAIL',
+          template: 'order-canceled',
+          payload: {
+            subject: `Commande ${order.orderNumber} annulée`,
+            text: `Votre commande ${order.orderNumber} a été annulée. Montant : ${order.total} ${order.currency}.`,
+          },
+        })
+        .catch(() => this.logger.warn(`Cancel notification could not be queued for ${order.id}`));
+    }
+    return { id: order.id, status: 'CANCELED' };
   }
 
   async clearMyOrders(userId: string) {
@@ -85,6 +121,50 @@ export class OrdersService {
           data: { status: 'RELEASED', releasedAt: new Date() },
         });
       }
+      await tx.orderItem.deleteMany({ where: { orderId: { in: ids } } });
+      await tx.order.deleteMany({ where: { id: { in: ids } } });
+    });
+    return { deleted: ids.length };
+  }
+
+  async clearAllOrders() {
+    const orders = await this.prisma.order.findMany({
+      select: { id: true },
+    });
+    const ids = orders.map((o) => o.id);
+    if (!ids.length) return { deleted: 0 };
+    await this.prisma.$transaction(async (tx) => {
+      const reservations = await tx.inventoryReservation.findMany({
+        where: { orderId: { in: ids } },
+        select: { id: true, stockId: true, quantity: true, status: true },
+      });
+      for (const r of reservations) {
+        if (r.status === 'ACTIVE') {
+          await tx.inventoryStock.update({
+            where: { id: r.stockId },
+            data: { quantityReserved: { decrement: r.quantity } },
+          });
+        }
+        await tx.inventoryReservation.update({
+          where: { id: r.id },
+          data: { status: 'RELEASED', releasedAt: new Date() },
+        });
+      }
+      const deliveryIds = (
+        await tx.delivery.findMany({ where: { orderId: { in: ids } }, select: { id: true } })
+      ).map((d) => d.id);
+      if (deliveryIds.length) {
+        await tx.deliveryEvent.deleteMany({ where: { deliveryId: { in: deliveryIds } } });
+        await tx.delivery.deleteMany({ where: { orderId: { in: ids } } });
+      }
+      const paymentIds = (
+        await tx.payment.findMany({ where: { orderId: { in: ids } }, select: { id: true } })
+      ).map((p) => p.id);
+      if (paymentIds.length) {
+        await tx.paymentEvent.deleteMany({ where: { paymentId: { in: paymentIds } } });
+        await tx.payment.deleteMany({ where: { orderId: { in: ids } } });
+      }
+      await tx.commission.deleteMany({ where: { orderId: { in: ids } } });
       await tx.orderItem.deleteMany({ where: { orderId: { in: ids } } });
       await tx.order.deleteMany({ where: { id: { in: ids } } });
     });
